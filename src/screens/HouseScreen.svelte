@@ -1,11 +1,13 @@
 <script lang="ts">
   import { onMount } from 'svelte';
   import HouseWorld from '../art/scenes/HouseWorld.svelte';
+  import AnimalSprite from '../art/AnimalSprite.svelte';
+  import AdoptSheet from '../components/AdoptSheet.svelte';
   import BuildSheet from '../components/BuildSheet.svelte';
   import Coins from '../components/Coins.svelte';
   import Speaker from '../components/icons/Speaker.svelte';
   import UiIcon from '../components/icons/UiIcon.svelte';
-  import type { AreaDef, AreaId } from '../lib/catalog';
+  import { speciesDef, type AreaDef, type AreaId } from '../lib/catalog';
   import { DEMO, game, toggleSound } from '../lib/game.svelte';
   import { sfx } from '../lib/sound';
 
@@ -13,9 +15,13 @@
     onopen,
     onshop,
     onplay,
+    onalbum,
+    onparent,
     updateReady = false,
     onupdate,
   }: {
+    onalbum: () => void;
+    onparent: () => void;
     onopen: (a: AreaId) => void;
     onshop: () => void;
     onplay: () => void;
@@ -25,6 +31,8 @@
 
   let scroller: HTMLDivElement;
   let building: AreaDef | null = $state(null);
+  let adopting = $state(false);
+  const waiting = $derived(game.pending[0] ?? null);
 
   onMount(() => {
     // Start met het huis (x = 1300 van 3060) in het midden van het scherm.
@@ -52,6 +60,7 @@
       <Coins value={game.hearts} icon="heart" />
       <Coins value={game.coins} />
       <button class="ui-btn icon" onclick={toggleSound} aria-label="geluid aan/uit"><Speaker on={game.sound} size={28} /></button>
+      <button class="ui-btn icon" onclick={onparent} aria-label="voor ouders"><UiIcon name="gear" /></button>
     </div>
   </header>
 
@@ -59,10 +68,30 @@
     <button class="ui-btn navy update" onclick={onupdate}>Nieuwe versie! Tik om bij te werken</button>
   {/if}
 
+  {#if waiting}
+    <button class="waiting" onclick={() => (sfx.pop(), (adopting = true))}>
+      <span class="w-art"><AnimalSprite species={waiting} width={74} still /></span>
+      <span class="w-text"><strong>{speciesDef(waiting).label} wacht op een plekje!</strong><small>Tik om te kiezen waar het gaat wonen</small></span>
+    </button>
+  {/if}
+
   <footer>
-    <button class="ui-btn navy" onclick={onshop}><UiIcon name="shop" /> Winkel</button>
+    <span class="left">
+      <button class="ui-btn navy" onclick={onshop}><UiIcon name="shop" /> Winkel</button>
+      <button class="ui-btn" onclick={onalbum}><UiIcon name="book" /> Plakboek</button>
+    </span>
     <button class="ui-btn coral play" onclick={onplay}>Rekenen en verdienen</button>
   </footer>
+
+  {#if adopting && waiting}
+    <AdoptSheet
+      onclose={() => (adopting = false)}
+      onshop={() => {
+        adopting = false;
+        onshop();
+      }}
+    />
+  {/if}
 
   {#if building}
     <BuildSheet
@@ -127,6 +156,59 @@
     border-radius: 8px;
     padding: 2px 8px;
     font-size: 0.85rem;
+  }
+  .left {
+    display: flex;
+    gap: 10px;
+  }
+  .waiting {
+    position: absolute;
+    left: 50%;
+    top: 92px;
+    transform: translateX(-50%);
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 6px 20px 6px 8px;
+    border-radius: 22px;
+    background: var(--ui-paper);
+    box-shadow: var(--ui-shadow);
+    font-family: var(--font-body);
+    color: var(--ui-ink);
+    text-align: left;
+    animation: nudge 2.4s ease-in-out infinite;
+  }
+  .w-art {
+    display: grid;
+    place-items: end center;
+    width: 74px;
+    height: 80px;
+    border-radius: 16px;
+    background: #fdf0d8;
+  }
+  .w-text {
+    display: flex;
+    flex-direction: column;
+  }
+  .w-text strong {
+    font: 700 1.25rem var(--font);
+  }
+  .w-text small {
+    color: var(--ui-soft);
+    font-weight: 700;
+  }
+  @keyframes nudge {
+    0%,
+    80%,
+    100% {
+      transform: translateX(-50%);
+    }
+    85% {
+      transform: translateX(-50%) rotate(-2deg);
+    }
+    90% {
+      transform: translateX(-50%) rotate(2deg);
+    }
   }
   .play {
     font-size: 1.45rem;

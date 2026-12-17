@@ -103,7 +103,7 @@
     <g transform="translate(1300 930)">
       <rect x="-8" y="-10" width="16" height="70" fill="#8C6A4E" />
       <rect x="-150" y="-50" width="300" height="64" rx="14" fill="#FFFCF6" stroke={line} stroke-width="4" />
-      <text y="-8" text-anchor="middle" class="house-name">Het Dierenhuis</text>
+      <text y="-8" text-anchor="middle" class="house-name" textLength={save.settings.houseName.length > 14 ? 270 : undefined} lengthAdjust="spacingAndGlyphs">{save.settings.houseName}</text>
     </g>
   </g>
 

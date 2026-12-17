@@ -8,7 +8,7 @@ import * as world from './world';
 // Met #demo achter het adres speel je in een apart profiel met veel muntjes,
 // zodat je alles kunt uitproberen zonder de opvang van je dochter te veranderen.
 export const DEMO = typeof location !== 'undefined' && location.hash.includes('demo');
-const PROFILE = DEMO ? 'demo' : 'speler';
+export const PROFILE = DEMO ? 'demo' : 'speler';
 const LOCAL_KEY = `tafelspel:${PROFILE}`;
 const API = `/api/save/${PROFILE}`;
 

@@ -5,7 +5,9 @@
   import { syncFromServer } from './lib/game.svelte';
   import type { Level } from './lib/learn';
   import { sfx, unlockAudio } from './lib/sound';
+  import AlbumScreen from './screens/AlbumScreen.svelte';
   import HouseScreen from './screens/HouseScreen.svelte';
+  import ParentScreen from './screens/ParentScreen.svelte';
   import LearnScreen from './screens/LearnScreen.svelte';
   import PlayScreen from './screens/PlayScreen.svelte';
   import RoomScreen from './screens/RoomScreen.svelte';
@@ -17,6 +19,8 @@
     | { name: 'room'; area: AreaId }
     | { name: 'shop'; from: Screen }
     | { name: 'learn' }
+    | { name: 'album' }
+    | { name: 'parent' }
     | { name: 'play'; level: Level }
     | { name: 'style' };
 
@@ -57,7 +61,7 @@
 <svelte:window onpointerdown={unlockAudio} />
 
 {#if screen.name === 'house'}
-  <HouseScreen onopen={(area) => (screen = { name: 'room', area })} onshop={shop} onplay={learn} {updateReady} onupdate={() => applyUpdate?.()} />
+  <HouseScreen onopen={(area) => (screen = { name: 'room', area })} onshop={shop} onplay={learn} onalbum={() => (screen = { name: 'album' })} onparent={() => (screen = { name: 'parent' })} {updateReady} onupdate={() => applyUpdate?.()} />
 {:else if screen.name === 'room'}
   {#key screen.area}
     <RoomScreen area={screen.area} onback={house} onshop={shop} />
@@ -65,6 +69,10 @@
 {:else if screen.name === 'shop'}
   {@const from = screen.from}
   <ShopScreen onback={() => back(from)} onplay={learn} />
+{:else if screen.name === 'parent'}
+  <ParentScreen onback={house} />
+{:else if screen.name === 'album'}
+  <AlbumScreen onback={house} />
 {:else if screen.name === 'learn'}
   <LearnScreen onback={house} onplay={play} />
 {:else if screen.name === 'play'}
