@@ -75,13 +75,20 @@ Hoe de munt heet, kan je dochter zelf kiezen. Dat is maar één instelling.
 | Reeks van 5 goed op rij | +3 |
 | Nieuwe ster bij een stap | +15 |
 | **Tafeldiploma** | +50 en een **exclusief diertje** dat je niet kunt kopen (bv. tafel van 7 levert een uiltje op) |
-| Dagdoel (bv. 3 rondjes) | een cadeaukistje |
-| Weekdoel / reeks van dagen | een verrassingsei met een speciaal diertje |
+| Eerste ster op de grote mix / het meesterlevel | eenhoorntje / draakje |
+
+Dag- en weekdoelen (cadeaukistjes, verrassingseieren) zijn op verzoek **niet** gebouwd.
 
 Het doel is dat ze **elke speelsessie van ~10 minuten iets nieuws kan kopen of uitpakken**. De prijzen zijn daarop afgesteld: een eerste dier kost ~30 muntjes, een nieuw verblijf ~120, spulletjes 10 tot 40.
 
 ### 3.3 Het dierenhuis
 
+> **Stand nu:** het dierenhuis (4 kamers, 5 buitenverblijven) plus **het dorp** met 9 gebouwen:
+> dierenarts, bakkerij, speeltuin, school, gymzaal, bibliotheek, dierenkapper, ijssalon en
+> boerderij. Elk gebouw heeft een eigen binnenkant; alle dieren mogen in het dorp wonen. Er zijn
+> 41 spullen (18 speciaal voor het dorp), 14 dieren om te kopen (o.a. hamster, kuikentje, geitje,
+> kalfje, veulen) en 12 dieren die je alleen verdient (10 diploma's, 2 mixen).
+>
 > **Stand na stijlproef 2:** de opvang is nu een *dierenhuis*: een opengewerkt poppenhuis met
 > vier kamers (woonkamer, keuken, slaapkamer, speelkamer) en vijf buitenverblijven (tuin, weide,
 > vijver, bos, Australië). Je bouwt ze met muntjes, richt ze in met 17 spullen op vaste plekken, en
@@ -150,12 +157,12 @@ Vóór de rest bouwen we eerst een **stijlproef**: drie babydieren, één verbli
 |---|---|---|
 | **0. Fundament** ✅ | Projectopzet, PWA, server, deploy-script, Tailscale-instructies | Lege app staat op de iPad |
 | **1. Stijlproef** ✅ | Kleurenpalet, lettertype, 3 dieren, 1 verblijf, somscherm, cijfertoetsenbord | Stijl goedgekeurd |
-| **2. Rekenkern** | Sommengenerator, 5 stappen per tafel, beheersing per som, rondes, sterren | Speelbaar oefenen van alle tafels |
-| **3. Opvang MVP** | Muntjes, winkel, 2 verblijven, ~8 dieren, plaatsen van spulletjes, tikken en reageren | De kern-loop werkt: rekenen, verdienen, bouwen |
-| **4. Doelen** | Diploma's, exclusieve dieren, dag- en weekdoelen, cadeaukistjes, plakboek | Langetermijnmotivatie |
-| **5. Uitbreiden** | Alle 6 verblijven, ~25 dieren, ~80 decorstukken, gemengde levels en kaart | Inhoud voor heel groep 4 en 5 |
-| **6. Ouderdeel** | Ouderscherm (achter een volwassenensom): tafelvolgorde, heatmap van lastige sommen, back-up/herstel | Je ziet waar ze staat |
-| **7. Polish** | Geluid, muziek, onboarding, animaties, prestaties testen op de echte iPad | Af en mooi |
+| **2. Rekenkern** ✅ | Sommengenerator, 5 stappen per tafel, beheersing per som, rondes, sterren | Speelbaar oefenen van alle tafels |
+| **3. Opvang MVP** ✅ | Muntjes, winkel, 2 verblijven, ~8 dieren, plaatsen van spulletjes, tikken en reageren | De kern-loop werkt: rekenen, verdienen, bouwen |
+| **4. Doelen** ✅ | Diploma's, exclusieve dieren, plakboek en paspoort (dag- en weekdoelen geschrapt) | Langetermijnmotivatie |
+| **5. Uitbreiden** ✅ | 9 verblijven, het dorp met 9 gebouwen, 26 dieren, 41 spullen, gemengde levels | Inhoud voor heel groep 4 en 5 |
+| **6. Ouderdeel** ✅ | Ouderscherm (achter een volwassenensom): tafelvolgorde, heatmap van lastige sommen, back-up/herstel | Je ziet waar ze staat |
+| **7. Polish** ✅ | Geluid, muziek, welkomstuitleg, staande weergave, lazy laden. Nog te doen: testen op de echte iPad | Af en mooi |
 
 Na fase 3 is er al een spel dat ze echt kan spelen. Daarna kunnen we in kleine stappen uitbreiden en bijsturen op wat zij leuk vindt.
 

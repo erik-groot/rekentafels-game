@@ -21,6 +21,18 @@ Handige adressen:
 - `#stijl` opent de stijlproef: alle dieren, spullen en verblijven op één pagina.
 - `#demo` speelt in een apart demoprofiel met 2000 muntjes, om alles uit te proberen zonder de echte voortgang te veranderen.
 
+## Wat zit erin
+
+- **Oefenen:** per tafel 5 stappen (Snappen, Op volgorde, Door elkaar, Omgekeerd, Vlot) en een
+  diploma, plus 6 mixen, de grote mix en een meesterlevel. Sommen die lastig zijn komen vaker terug.
+- **Belonen:** muntjes per som, bonussen voor reeksen en sterren, een bijzonder dier bij elk diploma.
+- **Dierenhuis:** 4 kamers en 5 buitenverblijven om te bouwen en in te richten.
+- **Het dorp:** dierenarts, bakkerij, speeltuin, school, gymzaal, bibliotheek, dierenkapper,
+  ijssalon en boerderij. Alle dieren mogen hier wonen.
+- **Plakboek en paspoort:** alle dieren verzamelen, een naam geven, aaien voor vriendschap.
+- **Voor ouders** (tandwiel, achter een som): voortgang, lastige sommen, tafelvolgorde,
+  geluid/muziek en back-ups (de server bewaart 30 dagen een dagelijkse kopie).
+
 ## Opbouw
 
 | Map | Inhoud |
@@ -28,8 +40,8 @@ Handige adressen:
 | `src/lib/` | Spelkern: rondes, beloningen, catalogus, koop- en inrichtregels, opslag/back-up, geluid |
 | `src/art/animals/` | Babydieren als SVG |
 | `src/art/decor/` | Meubels en buitenspullen |
-| `src/art/scenes/` | Kamers, buitenverblijven en het hele dierenhuis |
+| `src/art/scenes/` | Kamers, buitenverblijven, het dierenhuis en het dorp |
 | `src/components/` | Knoppen, panelen, cijfertoetsenbord en andere UI-onderdelen |
-| `src/screens/` | Huis, kamer, winkel, rekenscherm en stijlgids |
+| `src/screens/` | Huis, dorp, kamer, winkel, oefenen, rekenscherm, plakboek, ouderscherm en stijlgids |
 | `server/` | Kleine Node-server: serveert de app en bewaart een back-up |
 | `scripts/` | Installeren en uitrollen op macOS, iconen maken |
