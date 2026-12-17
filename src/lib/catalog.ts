@@ -11,7 +11,7 @@ export type Species =
   | 'glider'
   | 'joey'
   | 'koala'
-  // alleen te verdienen met een diploma of een verrassingsei
+  // alleen te verdienen met een diploma of een mix
   | 'hedgehog'
   | 'fox'
   | 'penguin'
@@ -51,8 +51,8 @@ export interface SpeciesDef {
   price: number;
   /** 'binnen' = elke kamer in het huis; 'overal' = elk verblijf; anders één buitenverblijf. */
   home: 'binnen' | 'overal' | 'tuin' | 'weide' | 'vijver' | 'bos' | 'australie';
-  /** Niet te koop: verdien je met een tafeldiploma of een verrassingsei. */
-  exclusive?: 'diploma' | 'egg';
+  /** Niet te koop: verdien je met een tafeldiploma of een mix. */
+  exclusive?: 'diploma' | 'mix';
   /** Breedte in de scène (1600 × 1000). */
   width: number;
   names: string[];
@@ -68,7 +68,7 @@ export const SPECIES: SpeciesDef[] = [
   { id: 'glider', label: 'Suikereekhoorn', price: 70, home: 'bos', width: 210, names: ['Suiker', 'Snoepje', 'Zoefje', 'Glimmer', 'Mochi'] },
   { id: 'joey', label: 'Kangoeroe', price: 80, home: 'australie', width: 260, names: ['Joey', 'Skippy', 'Roo', 'Kira', 'Hopper'] },
   { id: 'koala', label: 'Koala', price: 90, home: 'australie', width: 250, names: ['Kobi', 'Mila', 'Koko', 'Eucy', 'Bluey'] },
-  // Diplomadieren (één per tafel) en eidieren
+  // Diplomadieren (één per tafel) en mixdieren
   { id: 'hedgehog', label: 'Egeltje', price: 0, home: 'overal', exclusive: 'diploma', width: 210, names: ['Prikkie', 'Stekel', 'Bolletje'] },
   { id: 'fox', label: 'Vosje', price: 0, home: 'overal', exclusive: 'diploma', width: 240, names: ['Vos', 'Roosje', 'Sly'] },
   { id: 'penguin', label: 'Pinguïn', price: 0, home: 'overal', exclusive: 'diploma', width: 200, names: ['Pingo', 'Tux', 'IJsje'] },
@@ -79,8 +79,8 @@ export const SPECIES: SpeciesDef[] = [
   { id: 'panda', label: 'Pandaatje', price: 0, home: 'overal', exclusive: 'diploma', width: 250, names: ['Bao', 'Mei', 'Bamboe'] },
   { id: 'elephant', label: 'Olifantje', price: 0, home: 'overal', exclusive: 'diploma', width: 280, names: ['Olly', 'Trompet', 'Dombo'] },
   { id: 'polarbear', label: 'IJsbeertje', price: 0, home: 'overal', exclusive: 'diploma', width: 260, names: ['Sneeuwvlok', 'Knut', 'Poolster'] },
-  { id: 'unicorn', label: 'Eenhoorntje', price: 0, home: 'overal', exclusive: 'egg', width: 270, names: ['Sterretje', 'Regenboog', 'Glitter'] },
-  { id: 'dragon', label: 'Draakje', price: 0, home: 'overal', exclusive: 'egg', width: 250, names: ['Vonkje', 'Smaug', 'Drakie'] },
+  { id: 'unicorn', label: 'Eenhoorntje', price: 0, home: 'overal', exclusive: 'mix', width: 270, names: ['Sterretje', 'Regenboog', 'Glitter'] },
+  { id: 'dragon', label: 'Draakje', price: 0, home: 'overal', exclusive: 'mix', width: 250, names: ['Vonkje', 'Smaug', 'Drakie'] },
 ];
 
 /** Welk dier je krijgt bij het diploma van een tafel. */
@@ -96,8 +96,8 @@ export const DIPLOMA_ANIMAL: Record<number, Species> = {
   9: 'elephant',
   10: 'polarbear',
 };
-/** Wat er in de verrassingseieren zit, in deze volgorde. */
-export const EGG_ANIMALS: Species[] = ['unicorn', 'dragon'];
+/** Welk dier je krijgt bij de eerste ster van een mix. */
+export const MIX_ANIMAL: Record<string, Species> = { groot: 'unicorn', meester: 'dragon' };
 
 export interface Slot {
   id: string;

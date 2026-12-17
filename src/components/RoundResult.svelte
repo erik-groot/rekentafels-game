@@ -18,9 +18,8 @@
     mistakes = 0,
     newStars = 0,
     starCoins = 0,
-    diploma = null,
-    chest = false,
-    egg = false,
+    animal = null,
+    diploma = false,
     level,
     species = 'kitten',
     next = null,
@@ -36,9 +35,8 @@
     mistakes?: number;
     newStars?: number;
     starCoins?: number;
-    diploma?: Species | null;
-    chest?: boolean;
-    egg?: boolean;
+    animal?: Species | null;
+    diploma?: boolean;
     level?: Level;
     species?: Species;
     next?: Level | null;
@@ -50,7 +48,7 @@
   const isDiplomaRound = $derived(level?.type === 'diploma');
   const failedDiploma = $derived(isDiplomaRound && mistakes > 0);
   const title = $derived(
-    diploma ? 'Diploma gehaald!' : failedDiploma ? 'Bijna!' : stars === 3 ? 'Foutloos!' : stars === 2 ? 'Goed gedaan!' : 'Ronde klaar!',
+    diploma ? 'Diploma gehaald!' : animal ? 'Nieuw dier verdiend!' : failedDiploma ? 'Bijna!' : stars === 3 ? 'Foutloos!' : stars === 2 ? 'Goed gedaan!' : 'Ronde klaar!',
   );
   const confettiColors = ['var(--pink)', 'var(--mint)', 'var(--sky)', 'var(--butter)', 'var(--lavender)', 'var(--peach)'];
   const confetti = Array.from({ length: 40 }, (_, i) => ({
@@ -71,22 +69,24 @@
 </script>
 
 <div class="backdrop">
-  {#if (stars >= 2 && !failedDiploma) || diploma}
+  {#if (stars >= 2 && !failedDiploma) || diploma || animal}
     <div class="confetti" aria-hidden="true">
       {#each confetti as c, i (i)}
         <i style="left:{c.left}%; background:{c.color}; animation-delay:{c.delay}s; animation-duration:{c.dur}s; --rot:{c.rot}deg; border-radius:{c.round ? '50%' : '3px'}"></i>
       {/each}
     </div>
   {/if}
-  <div class="card" class:gold={!!diploma}>
-    <div class="mascot"><AnimalSprite species={diploma ?? species} width={150} happy {bounce} /></div>
+  <div class="card" class:gold={diploma || !!animal}>
+    <div class="mascot"><AnimalSprite species={animal ?? species} width={150} happy {bounce} /></div>
     <h2>{title}</h2>
     {#if level}<p class="what">{levelTitle(level)}</p>{/if}
     {#if diploma}
       <p class="big-news">
         Je kent de hele tafel van {level?.type === 'diploma' ? level.table : ''}! Als beloning krijg je
-        <strong>{speciesDef(diploma).label.toLowerCase()}</strong> en {REWARD.diploma} muntjes.
+        {#if animal}<strong>{speciesDef(animal).label.toLowerCase()}</strong> en{/if} {REWARD.diploma} muntjes.
       </p>
+    {:else if animal}
+      <p class="big-news">Wat knap! Voor deze mix krijg je <strong>{speciesDef(animal).label.toLowerCase()}</strong>.</p>
     {:else if failedDiploma}
       <p class="big-news">Voor het diploma moet alles in één keer goed. Je had er {mistakes} fout. Probeer het nog eens!</p>
     {:else if !isDiplomaRound}
@@ -105,13 +105,7 @@
       {#if fast > 0}<span><Bolt size={22} /> {fast} bliksem</span>{/if}
       <span>bonus {bonus}</span>
     </div>
-    {#if chest || egg}
-      <div class="gifts">
-        {#if chest}<span>🎁 Dagdoel gehaald! Er staat een cadeaukistje in het huis.</span>{/if}
-        {#if egg}<span>🥚 Weekdoel gehaald! Er ligt een verrassingsei in het huis.</span>{/if}
-      </div>
-    {/if}
-    {#if diploma}<p class="hint">{speciesDef(diploma).label} wacht in het huis op een plekje.</p>{/if}
+    {#if animal}<p class="hint">{speciesDef(animal).label} wacht in het huis op een plekje.</p>{/if}
     <div class="actions">
       {#if next && onnext && !failedDiploma}
         {@const n = next}
@@ -170,17 +164,6 @@
     color: var(--pink-deep);
     font-weight: 650;
     font-size: 1.2rem;
-  }
-  .gifts {
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-    margin-top: 14px;
-    padding: 10px 14px;
-    border-radius: 18px;
-    background: var(--paper);
-    border: 3px dashed var(--butter-deep);
-    font-size: 1.1rem;
   }
   .hint {
     margin: 10px 0 0;

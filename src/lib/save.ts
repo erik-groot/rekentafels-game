@@ -14,8 +14,6 @@ export interface OwnedAnimal {
   lovedToday: number;
 }
 
-export type GoalState = 'none' | 'ready' | 'opened';
-
 export interface Settings {
   /** volgorde van de tafels (ouderscherm) */
   order: number[];
@@ -49,9 +47,6 @@ export interface SaveData {
   /** beheersing per som, sleutel "3x7" */
   facts: Record<string, FactStat>;
 
-  // --- doelen ---
-  daily: { day: string; rounds: number; chest: GoalState };
-  week: { id: string; days: string[]; egg: GoalState };
   /** verdiende dieren die nog een plekje moeten krijgen */
   pending: Species[];
 
@@ -75,8 +70,6 @@ export function emptySave(): SaveData {
     diplomas: [],
     mixStars: {},
     facts: {},
-    daily: { day: '', rounds: 0, chest: 'none' },
-    week: { id: '', days: [], egg: 'none' },
     pending: [],
     settings: { order: [...SCHOOL_ORDER], hidden: [], houseName: 'Het Dierenhuis', music: false },
   };
@@ -87,7 +80,6 @@ const num = (x: unknown, fallback: number) =>
 const int = (x: unknown, fallback: number) => Math.floor(num(x, fallback));
 const isObj = (x: unknown): x is Record<string, unknown> => !!x && typeof x === 'object' && !Array.isArray(x);
 const str = (x: unknown, fallback: string, max = 40) => (typeof x === 'string' ? x.slice(0, max) : fallback);
-const goal = (x: unknown): GoalState => (x === 'ready' || x === 'opened' ? x : 'none');
 const isTable = (x: unknown): x is number => typeof x === 'number' && TABLES.includes(x);
 
 const AREA_IDS = new Set<string>(AREAS.map((a) => a.id));
@@ -169,17 +161,6 @@ export function parseSave(raw: unknown): SaveData | null {
     for (const [k, val] of Object.entries(raw.facts))
       if (FACT_KEY.test(k) && isObj(val)) facts[k] = { box: Math.min(4, int(val.box, 0)), last: num(val.last, 0), ms: num(val.ms, 0) };
 
-  const daily = isObj(raw.daily)
-    ? { day: str(raw.daily.day, '', 10), rounds: int(raw.daily.rounds, 0), chest: goal(raw.daily.chest) }
-    : base.daily;
-  const week = isObj(raw.week)
-    ? {
-        id: str(raw.week.id, '', 10),
-        days: Array.isArray(raw.week.days) ? (raw.week.days as unknown[]).filter((d): d is string => typeof d === 'string').slice(0, 7) : [],
-        egg: goal(raw.week.egg),
-      }
-    : base.week;
-
   const pending = Array.isArray(raw.pending) ? (raw.pending as unknown[]).filter((s): s is Species => SPECIES_IDS.has(s as string)) : [];
 
   const rs = isObj(raw.settings) ? raw.settings : {};
@@ -208,8 +189,6 @@ export function parseSave(raw: unknown): SaveData | null {
     diplomas,
     mixStars,
     facts,
-    daily,
-    week,
     pending,
     settings,
   };

@@ -2,7 +2,7 @@
   import { onMount } from 'svelte';
   import { registerSW } from 'virtual:pwa-register';
   import type { AreaId } from './lib/catalog';
-  import { refreshDay, syncFromServer } from './lib/game.svelte';
+  import { syncFromServer } from './lib/game.svelte';
   import type { Level } from './lib/learn';
   import { sfx, unlockAudio } from './lib/sound';
   import HouseScreen from './screens/HouseScreen.svelte';
@@ -33,15 +33,13 @@
       applyUpdate = () => void update(true);
     }
     const onHash = () => (screen = fromHash());
-    // Nieuwe dag terwijl de app openstond? Dan beginnen de dagdoelen opnieuw.
-    const onVisible = () => document.visibilityState === 'visible' && refreshDay();
-    document.addEventListener('visibilitychange', onVisible);
+
     window.addEventListener('hashchange', onHash);
     const noGesture = (e: Event) => e.preventDefault();
     document.addEventListener('gesturestart', noGesture);
     return () => {
       window.removeEventListener('hashchange', onHash);
-      document.removeEventListener('visibilitychange', onVisible);
+
       document.removeEventListener('gesturestart', noGesture);
     };
   });

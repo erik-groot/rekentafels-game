@@ -83,7 +83,7 @@
                 <i class="pip s{stepStars(game, t, i)}"></i>
               {/each}
             </span>
-            <span class="label">{t === nextTable ? 'Nu oefenen' : total === 0 ? 'Nog niet' : `${total} sterren`}</span>
+            <span class="label">{t === nextTable ? 'Nu oefenen' : total === 0 ? 'Nog niet' : `${total} ${total === 1 ? 'ster' : 'sterren'}`}</span>
           </button>
         {/each}
       </div>
@@ -414,11 +414,13 @@
   .lockbox {
     display: grid;
     place-items: center;
-    width: 118px;
+    width: 132px;
     color: var(--ui-soft);
   }
   .steps .ui-btn {
-    width: 118px;
+    width: 132px;
+    white-space: nowrap;
+    padding: 0.5em 0.6em;
   }
   .reward {
     display: grid;

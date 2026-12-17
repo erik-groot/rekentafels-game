@@ -1,52 +1,23 @@
 import { describe, expect, it } from 'vitest';
-import {
-  adoptPending,
-  CHEST_COINS,
-  countRound,
-  dayKey,
-  friendship,
-  grantDiploma,
-  moveAnimal,
-  nextEggAnimal,
-  openChest,
-  openEgg,
-  pet,
-  PETS_PER_DAY,
-  renameAnimal,
-  weekKey,
-} from '../src/lib/goals';
+import { adoptPending, dayKey, friendship, grantDiploma, grantMixAnimal, moveAnimal, pet, PETS_PER_DAY, renameAnimal } from '../src/lib/goals';
 import { emptySave } from '../src/lib/save';
 
 const day = (d: number) => new Date(2026, 11, d, 15, 0);
 
-describe('dag- en weekdoel', () => {
-  it('na 3 rondes op een dag staat het cadeaukistje klaar', () => {
-    const s = emptySave();
-    expect(countRound(s, day(14)).chest).toBe(false);
-    countRound(s, day(14));
-    expect(countRound(s, day(14)).chest).toBe(true);
-    expect(s.daily.chest).toBe('ready');
-    const coins = s.coins;
-    expect(openChest(s).ok).toBe(true);
-    expect(s.coins).toBe(coins + CHEST_COINS);
-    expect(openChest(s).ok).toBe(false);
-    // de volgende dag opnieuw
-    countRound(s, day(15));
-    expect(s.daily).toMatchObject({ rounds: 1, chest: 'none' });
-  });
-  it('na 4 speeldagen in een week ligt er een ei klaar met een bekend dier', () => {
-    const s = emptySave();
-    for (const d of [14, 15, 16]) expect(countRound(s, day(d)).egg).toBe(false);
-    expect(countRound(s, day(17)).egg).toBe(true);
-    expect(nextEggAnimal(s)).toBe('unicorn');
-    expect(openEgg(s)).toMatchObject({ ok: true, species: 'unicorn' });
-    expect(s.pending).toEqual(['unicorn']);
-    expect(nextEggAnimal(s)).toBe('dragon');
-  });
-  it('rekent weken en dagen goed', () => {
-    expect(weekKey(new Date(2026, 11, 17))).toBe('2026-W51');
-    expect(weekKey(new Date(2027, 0, 1))).toBe('2026-W53');
+describe('datum', () => {
+  it('maakt een dagsleutel', () => {
     expect(dayKey(new Date(2026, 0, 5))).toBe('2026-01-05');
+  });
+});
+
+describe('mixdieren', () => {
+  it('Grote mix geeft het eenhoorntje, maar maar één keer', () => {
+    const s = emptySave();
+    expect(grantMixAnimal(s, 'mix1')).toBeNull();
+    expect(grantMixAnimal(s, 'groot')).toBe('unicorn');
+    expect(grantMixAnimal(s, 'groot')).toBeNull();
+    expect(grantMixAnimal(s, 'meester')).toBe('dragon');
+    expect(s.pending).toEqual(['unicorn', 'dragon']);
   });
 });
 

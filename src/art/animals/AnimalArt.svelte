@@ -12,6 +12,19 @@
   import Puppy from './Puppy.svelte';
   import Squirrel from './Squirrel.svelte';
 
+  import Hedgehog from './Hedgehog.svelte';
+  import Fox from './Fox.svelte';
+  import Penguin from './Penguin.svelte';
+  import Fawn from './Fawn.svelte';
+  import Piglet from './Piglet.svelte';
+  import Otter from './Otter.svelte';
+  import Owl from './Owl.svelte';
+  import Panda from './Panda.svelte';
+  import Elephant from './Elephant.svelte';
+  import Polarbear from './Polarbear.svelte';
+  import Unicorn from './Unicorn.svelte';
+  import Dragon from './Dragon.svelte';
+
   let { species, happy = false }: { species: Species; happy?: boolean } = $props();
 </script>
 
@@ -23,4 +36,16 @@
 {:else if species === 'glider'}<Glider {happy} />
 {:else if species === 'joey'}<Joey {happy} />
 {:else if species === 'koala'}<Koala {happy} />
+{:else if species === 'hedgehog'}<Hedgehog {happy} />
+{:else if species === 'fox'}<Fox {happy} />
+{:else if species === 'penguin'}<Penguin {happy} />
+{:else if species === 'fawn'}<Fawn {happy} />
+{:else if species === 'piglet'}<Piglet {happy} />
+{:else if species === 'otter'}<Otter {happy} />
+{:else if species === 'owl'}<Owl {happy} />
+{:else if species === 'panda'}<Panda {happy} />
+{:else if species === 'elephant'}<Elephant {happy} />
+{:else if species === 'polarbear'}<Polarbear {happy} />
+{:else if species === 'unicorn'}<Unicorn {happy} />
+{:else if species === 'dragon'}<Dragon {happy} />
 {:else}<Lamb {happy} />{/if}

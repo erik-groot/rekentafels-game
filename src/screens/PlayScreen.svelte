@@ -9,7 +9,7 @@
   import { answerOf, buildRound, levelTitle, nextLevel, type Level, type Question } from '../lib/learn';
   import { requeueIfWrong } from '../lib/round';
   import { coinsForAnswer, FAST_MS, praise, REWARD, roundBonus, STREAK_EVERY } from '../lib/rewards';
-  import { roundStars } from '../lib/learn';
+  import { diplomaUnlocked, roundStars, stepUnlocked } from '../lib/learn';
   import { sfx } from '../lib/sound';
 
   let { level, onhome, onnext }: { level: Level; onhome: () => void; onnext: (l: Level) => void } = $props();
@@ -128,7 +128,7 @@
         ...outcome,
         stars,
         bonus,
-        earned: earnedInRound + bonus + outcome.starCoins,
+        earned: earnedInRound + bonus + outcome.starCoins + (outcome.diploma ? REWARD.diploma : 0),
         correct: correctCount,
         fast: fastCount,
         mistakes,
@@ -141,7 +141,16 @@
     startedAt = performance.now();
   }
 
-  const upcoming = $derived(result ? nextLevel(game, game.settings.order.filter((t) => !game.settings.hidden.includes(t))) : null);
+  // Volgende oefening: liefst de volgende stap (of het diploma) van dezelfde tafel.
+  const upcoming = $derived.by((): Level | null => {
+    if (!result) return null;
+    if (level.type === 'step') {
+      const t = level.table;
+      if (level.step < 4 && stepUnlocked(game, t, level.step + 1)) return { type: 'step', table: t, step: level.step + 1 };
+      if (level.step === 4 && diplomaUnlocked(game, t) && !game.diplomas.includes(t)) return { type: 'diploma', table: t };
+    }
+    return nextLevel(game, game.settings.order.filter((t) => !game.settings.hidden.includes(t)));
+  });
 </script>
 
 <div class="play">

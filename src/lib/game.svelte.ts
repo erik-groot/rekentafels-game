@@ -24,7 +24,6 @@ function loadLocal(): SaveData | null {
 function initial(): SaveData {
   const s = loadLocal() ?? emptySave();
   if (DEMO && s.coins < 500) s.coins = 2000;
-  goals.rollOver(s, new Date());
   return s;
 }
 
@@ -86,7 +85,6 @@ export async function syncFromServer() {
     const local = $state.snapshot(game) as SaveData;
     const newer = pickNewer(local, remote);
     if (newer !== local) {
-      goals.rollOver(newer, new Date());
       Object.assign(game, newer);
       localStorage.setItem(LOCAL_KEY, JSON.stringify(newer));
     } else if (!remote || local.updatedAt > remote.updatedAt) {
@@ -112,20 +110,22 @@ export function noteAnswer(q: Question, correct: boolean, ms: number) {
 export interface RoundOutcome {
   newStars: number;
   starCoins: number;
-  diploma: Species | null;
-  chest: boolean;
-  egg: boolean;
+  /** verdiend dier (diploma of mix), wacht op een plekje */
+  animal: Species | null;
+  diploma: boolean;
 }
 
-/** Einde van een ronde: sterren, bonus, diploma en doelen. */
+/** Einde van een ronde: sterren, bonus, diploma en verdiende dieren. */
 export function completeRound(level: Level, stars: number, mistakes: number, bonus: number): RoundOutcome {
   const { newStars, diploma } = applyResult(game, level, stars, mistakes);
   const starCoins = newStars * REWARD.newStar;
   game.coins += bonus + starCoins;
-  const animal = diploma && level.type === 'diploma' ? goals.grantDiploma(game, level.table) : null;
-  const { chest, egg } = goals.countRound(game, new Date());
+  game.rounds += 1;
+  let animal: Species | null = null;
+  if (diploma && level.type === 'diploma') animal = goals.grantDiploma(game, level.table);
+  if (level.type === 'mix' && stars >= 1) animal = goals.grantMixAnimal(game, level.id);
   persist();
-  return { newStars, starCoins, diploma: animal, chest, egg };
+  return { newStars, starCoins, animal, diploma };
 }
 
 export function petAnimal(id: string): boolean {
@@ -153,17 +153,11 @@ export function markOnboarded() {
 export function restoreSave(raw: unknown): boolean {
   const data = parseSave(raw);
   if (!data) return false;
-  goals.rollOver(data, new Date());
   Object.assign(game, data);
   persist();
   return true;
 }
 
-export function refreshDay() {
-  const before = game.daily.day + game.week.id;
-  goals.rollOver(game, new Date());
-  if (game.daily.day + game.week.id !== before) persist();
-}
 
 function run(r: world.Result): world.Result {
   if (r.ok) persist();
@@ -175,12 +169,6 @@ export const buyDecor = (item: DecorId) => run(world.buyDecor(game, item));
 export const buyAnimal = (species: Species, area: AreaId) => run(world.buyAnimal(game, species, area));
 export const placeDecor = (area: AreaId, slot: string, item: DecorId) => run(world.placeDecor(game, area, slot, item));
 export const removeDecor = (area: AreaId, slot: string) => run(world.removeDecor(game, area, slot));
-export const openChest = () => run(goals.openChest(game));
-export const openEgg = () => {
-  const r = goals.openEgg(game);
-  if (r.ok) persist();
-  return r;
-};
 export const adoptPending = (index: number, area: AreaId) => run(goals.adoptPending(game, index, area));
 export const renameAnimal = (id: string, name: string) => run(goals.renameAnimal(game, id, name));
 export const moveAnimal = (id: string, area: AreaId) => run(goals.moveAnimal(game, id, area));
