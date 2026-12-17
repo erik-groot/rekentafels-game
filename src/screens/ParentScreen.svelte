@@ -64,7 +64,7 @@
   // --- back-up ---
   let note = $state('');
   let backups: { date: string; size: number }[] | null = $state(null);
-  let fileInput: HTMLInputElement;
+  let fileInput: HTMLInputElement | undefined = $state();
 
   function download() {
     const blob = new Blob([JSON.stringify($state.snapshot(game), null, 2)], { type: 'application/json' });
@@ -87,7 +87,7 @@
     } catch {
       note = 'Dit bestand is geen geldige back-up.';
     }
-    fileInput.value = '';
+    if (fileInput) fileInput.value = '';
   }
 
   async function loadBackups() {
@@ -237,7 +237,7 @@
         <p class="hint">De voortgang staat op de iPad én wordt automatisch op de Mac Mini bewaard. Hier kun je ook zelf een bestand bewaren of terugzetten.</p>
         <div class="toggles">
           <button class="ui-btn navy" onclick={download}><UiIcon name="download" size={22} /> Back-up downloaden</button>
-          <button class="ui-btn" onclick={() => fileInput.click()}><UiIcon name="upload" size={22} /> Bestand terugzetten</button>
+          <button class="ui-btn" onclick={() => fileInput?.click()}><UiIcon name="upload" size={22} /> Bestand terugzetten</button>
           <input bind:this={fileInput} type="file" accept="application/json,.json" hidden onchange={upload} />
         </div>
       </section>

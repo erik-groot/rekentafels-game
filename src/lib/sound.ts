@@ -58,3 +58,68 @@ export const sfx = {
   },
   pop: () => tone(520, 0, 0.09, 'sine', 0.12, 900),
 };
+
+// ---------- muziekje ----------
+// Een rustig, zelfgemaakt deuntje (pentatonisch, dus het klinkt nooit vals).
+// Speelt alleen als de ouder het aanzet; zachter dan de geluidjes.
+const MELODY = [0, 2, 4, 7, 4, 2, 9, 7, 0, 4, 7, 9, 7, 4, 2, 4];
+const CHORDS = [0, 9, 5, 7];
+const SCALE = [0, 2, 4, 7, 9, 12, 14, 16, 19, 21];
+const BEAT = 0.42; // seconden per tel
+let musicTimer: ReturnType<typeof setInterval> | undefined;
+let musicGain: GainNode | null = null;
+let step = 0;
+let nextAt = 0;
+
+function note(semi: number, at: number, dur: number, vol: number, type: OscillatorType) {
+  const c = ctx;
+  if (!c || !musicGain) return;
+  const osc = c.createOscillator();
+  const g = c.createGain();
+  osc.type = type;
+  osc.frequency.value = 261.63 * Math.pow(2, semi / 12);
+  g.gain.setValueAtTime(0.0001, at);
+  g.gain.exponentialRampToValueAtTime(vol, at + 0.03);
+  g.gain.exponentialRampToValueAtTime(0.0001, at + dur);
+  osc.connect(g).connect(musicGain);
+  osc.start(at);
+  osc.stop(at + dur + 0.05);
+}
+
+function schedule() {
+  const c = ctx;
+  if (!c) return;
+  // Plan steeds een halve seconde vooruit, zodat het niet hapert.
+  while (nextAt < c.currentTime + 0.6) {
+    const bar = Math.floor(step / 8) % CHORDS.length;
+    if (step % 2 === 0) note(MELODY[step % MELODY.length] + 12, nextAt, BEAT * 1.8, 0.5, 'triangle');
+    if (step % 8 === 0) {
+      note(CHORDS[bar] - 12, nextAt, BEAT * 7, 0.35, 'sine');
+      note(CHORDS[bar] - 5, nextAt, BEAT * 7, 0.2, 'sine');
+    }
+    if (step % 8 === 5) note(SCALE[(step * 3) % SCALE.length] + 12, nextAt, BEAT, 0.18, 'sine');
+    step++;
+    nextAt += BEAT;
+  }
+}
+
+export function startMusic() {
+  const c = ac();
+  if (!c || musicTimer) return;
+  musicGain = c.createGain();
+  musicGain.gain.value = 0.05;
+  musicGain.connect(c.destination);
+  nextAt = c.currentTime + 0.1;
+  musicTimer = setInterval(schedule, 200);
+}
+
+export function stopMusic() {
+  clearInterval(musicTimer);
+  musicTimer = undefined;
+  if (musicGain && ctx) {
+    const g = musicGain;
+    g.gain.setTargetAtTime(0.0001, ctx.currentTime, 0.2);
+    setTimeout(() => g.disconnect(), 800);
+  }
+  musicGain = null;
+}

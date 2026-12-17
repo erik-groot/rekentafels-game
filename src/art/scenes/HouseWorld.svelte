@@ -23,7 +23,7 @@
   ];
 </script>
 
-<svg viewBox="0 0 3060 1000" preserveAspectRatio="xMidYMax slice" class="world">
+<svg viewBox="0 0 3060 1000" preserveAspectRatio="xMidYMax meet" class="world">
   <defs>
     <linearGradient id="{uid}-sky" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="720">
       <stop offset="0" stop-color="#9FCDE6" />
@@ -134,8 +134,8 @@
   .world {
     display: block;
     height: 100%;
-    width: auto;
-    aspect-ratio: 3060 / 1000;
+    /* Liggend: vul de hoogte. Staand: houd het huis in beeld, de lucht vult de rest. */
+    width: min(calc(100dvh * 3.06), calc(88vw * 3.06));
   }
   .spot {
     cursor: pointer;

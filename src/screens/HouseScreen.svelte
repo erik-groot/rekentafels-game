@@ -4,6 +4,7 @@
   import AnimalSprite from '../art/AnimalSprite.svelte';
   import AdoptSheet from '../components/AdoptSheet.svelte';
   import BuildSheet from '../components/BuildSheet.svelte';
+  import Welcome from '../components/Welcome.svelte';
   import Coins from '../components/Coins.svelte';
   import Speaker from '../components/icons/Speaker.svelte';
   import UiIcon from '../components/icons/UiIcon.svelte';
@@ -82,6 +83,10 @@
     </span>
     <button class="ui-btn coral play" onclick={onplay}>Rekenen en verdienen</button>
   </footer>
+
+  {#if !game.onboarded}
+    <Welcome />
+  {/if}
 
   {#if adopting && waiting}
     <AdoptSheet

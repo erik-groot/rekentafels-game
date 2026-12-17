@@ -2,17 +2,15 @@
   import { onMount } from 'svelte';
   import { registerSW } from 'virtual:pwa-register';
   import type { AreaId } from './lib/catalog';
-  import { syncFromServer } from './lib/game.svelte';
+  import { game, syncFromServer } from './lib/game.svelte';
   import type { Level } from './lib/learn';
-  import { sfx, unlockAudio } from './lib/sound';
+  import { sfx, startMusic, stopMusic, unlockAudio } from './lib/sound';
   import AlbumScreen from './screens/AlbumScreen.svelte';
   import HouseScreen from './screens/HouseScreen.svelte';
-  import ParentScreen from './screens/ParentScreen.svelte';
   import LearnScreen from './screens/LearnScreen.svelte';
   import PlayScreen from './screens/PlayScreen.svelte';
   import RoomScreen from './screens/RoomScreen.svelte';
   import ShopScreen from './screens/ShopScreen.svelte';
-  import StyleGuide from './screens/StyleGuide.svelte';
 
   type Screen =
     | { name: 'house' }
@@ -48,6 +46,18 @@
     };
   });
 
+  // Muziekje: alleen als het aan staat, en pas na de eerste aanraking (iOS).
+  let touched = $state(false);
+  $effect(() => {
+    const on = touched && game.settings.music && game.sound;
+    if (on) startMusic();
+    else stopMusic();
+    // Op de achtergrond: stil.
+    const onVis = () => (document.visibilityState === 'hidden' ? stopMusic() : on && startMusic());
+    document.addEventListener('visibilitychange', onVis);
+    return () => document.removeEventListener('visibilitychange', onVis);
+  });
+
   const house = () => (screen = { name: 'house' });
   const shop = () => (screen = { name: 'shop', from: screen.name === 'shop' ? screen.from : screen });
   const learn = () => {
@@ -58,7 +68,12 @@
   const play = (level: Level) => (screen = { name: 'play', level });
 </script>
 
-<svelte:window onpointerdown={unlockAudio} />
+<svelte:window
+  onpointerdown={() => {
+    unlockAudio();
+    touched = true;
+  }}
+/>
 
 {#if screen.name === 'house'}
   <HouseScreen onopen={(area) => (screen = { name: 'room', area })} onshop={shop} onplay={learn} onalbum={() => (screen = { name: 'album' })} onparent={() => (screen = { name: 'parent' })} {updateReady} onupdate={() => applyUpdate?.()} />
@@ -70,7 +85,9 @@
   {@const from = screen.from}
   <ShopScreen onback={() => back(from)} onplay={learn} />
 {:else if screen.name === 'parent'}
-  <ParentScreen onback={house} />
+  {#await import('./screens/ParentScreen.svelte') then m}
+    <m.default onback={house} />
+  {/await}
 {:else if screen.name === 'album'}
   <AlbumScreen onback={house} />
 {:else if screen.name === 'learn'}
@@ -80,10 +97,12 @@
     <PlayScreen level={screen.level} onhome={house} onnext={play} />
   {/key}
 {:else}
-  <StyleGuide
-    onclose={() => {
-      history.replaceState(null, '', location.pathname);
-      house();
-    }}
-  />
+  {#await import('./screens/StyleGuide.svelte') then m}
+    <m.default
+      onclose={() => {
+        history.replaceState(null, '', location.pathname);
+        house();
+      }}
+    />
+  {/await}
 {/if}
