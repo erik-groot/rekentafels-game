@@ -1,5 +1,5 @@
 <script lang="ts">
-  // Het hele dierenhuis met tuin, weide en vijver. Scène 2200 × 1000.
+  // Het hele dierenhuis met alle buitenverblijven. Scène 3060 × 1000.
   import { AREAS, type AreaDef, type AreaId } from '../../lib/catalog';
   import type { SaveData } from '../../lib/save';
   import AreaScene from './AreaScene.svelte';
@@ -16,10 +16,14 @@
     { x: 330, y: 610, r: 80, c: '#8DB47A' },
     { x: 2080, y: 570, r: 120, c: '#7FA86E' },
     { x: 1900, y: 630, r: 70, c: '#8DB47A' },
+    { x: 2330, y: 560, r: 100, c: '#5F8F57' },
+    { x: 2500, y: 620, r: 74, c: '#6E9C62' },
+    { x: 2850, y: 580, r: 96, c: '#A9C2B2' },
+    { x: 2990, y: 630, r: 66, c: '#9DB8A6' },
   ];
 </script>
 
-<svg viewBox="0 0 2200 1000" preserveAspectRatio="xMidYMax slice" class="world">
+<svg viewBox="0 0 3060 1000" preserveAspectRatio="xMidYMax slice" class="world">
   <defs>
     <linearGradient id="{uid}-sky" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="720">
       <stop offset="0" stop-color="#9FCDE6" />
@@ -131,7 +135,7 @@
     display: block;
     height: 100%;
     width: auto;
-    aspect-ratio: 2200 / 1000;
+    aspect-ratio: 3060 / 1000;
   }
   .spot {
     cursor: pointer;

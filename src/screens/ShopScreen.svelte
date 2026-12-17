@@ -7,7 +7,7 @@
   import UiIcon from '../components/icons/UiIcon.svelte';
   import Sheet from '../components/Sheet.svelte';
   import Toast from '../components/Toast.svelte';
-  import { AREAS, areaDef, DECOR, homesFor, SPECIES, type AreaId, type DecorDef, type SpeciesDef } from '../lib/catalog';
+  import { AREAS, areaDef, DECOR, homesFor, SPECIES, theName, type AreaId, type DecorDef, type SpeciesDef } from '../lib/catalog';
   import { buyAnimal, buyArea, buyDecor, game } from '../lib/game.svelte';
   import { sfx } from '../lib/sound';
   import { freeHomes } from '../lib/world';
@@ -36,9 +36,9 @@
 
   function animalStatus(s: SpeciesDef): { ok: boolean; text: string } {
     const homes = homesFor(s.id);
-    if (!homes.some((h) => game.areas.includes(h))) return { ok: false, text: `Bouw eerst de ${areaDef(homes[0]).name}` };
+    if (!homes.some((h) => game.areas.includes(h))) return { ok: false, text: `Bouw eerst ${theName(homes[0])}` };
     if (freeHomes(game, s.id).length === 0) return { ok: false, text: 'Geen plek meer' };
-    return { ok: true, text: s.home === 'binnen' ? 'Woont in huis' : `Woont in de ${areaDef(s.home).name}` };
+    return { ok: true, text: s.home === 'binnen' ? 'Woont in huis' : `Woont in ${theName(s.home)}` };
   }
 
   function getAnimal(s: SpeciesDef) {
@@ -52,7 +52,7 @@
       choosing = null;
       sfx.fanfare();
       const a = game.animals[game.animals.length - 1];
-      say(`${a.name} woont nu in de ${areaDef(area).name}!`);
+      say(`${a.name} woont nu in ${theName(area)}!`);
     }
   }
 
@@ -66,7 +66,7 @@
   function getArea(id: AreaId) {
     if (buyArea(id).ok) {
       sfx.fanfare();
-      say(`De ${areaDef(id).name} is gebouwd!`);
+      say(`${theName(id, true)} is gebouwd!`);
     }
   }
 </script>

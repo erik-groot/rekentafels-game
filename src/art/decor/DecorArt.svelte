@@ -6,6 +6,8 @@
   import Bank from './Bank.svelte';
   import Bankje from './Bankje.svelte';
   import Bloemen from './Bloemen.svelte';
+  import Boomstam from './Boomstam.svelte';
+  import Eucalyptus from './Eucalyptus.svelte';
   import Hok from './Hok.svelte';
   import Hooi from './Hooi.svelte';
   import Klok from './Klok.svelte';
@@ -19,7 +21,7 @@
   import Voerbak from './Voerbak.svelte';
 
   let { id }: { id: DecorId } = $props();
-  const map = { bal: Bal, bank: Bank, bankje: Bankje, bloemen: Bloemen, hok: Hok, hooi: Hooi, klok: Klok, krabpaal: Krabpaal, lamp: Lamp, mand: Mand, plank: Plank, plant: Plant, schilderij: Schilderij, speelkist: Speelkist, voerbak: Voerbak };
+  const map = { bal: Bal, bank: Bank, bankje: Bankje, bloemen: Bloemen, boomstam: Boomstam, eucalyptus: Eucalyptus, hok: Hok, hooi: Hooi, klok: Klok, krabpaal: Krabpaal, lamp: Lamp, mand: Mand, plank: Plank, plant: Plant, schilderij: Schilderij, speelkist: Speelkist, voerbak: Voerbak };
   const Comp = $derived(map[id]);
 </script>
 

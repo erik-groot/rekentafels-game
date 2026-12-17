@@ -83,10 +83,12 @@ Het doel is dat ze **elke speelsessie van ~10 minuten iets nieuws kan kopen of u
 ### 3.3 Het dierenhuis
 
 > **Stand na stijlproef 2:** de opvang is nu een *dierenhuis*: een opengewerkt poppenhuis met
-> vier kamers (woonkamer, keuken, slaapkamer, speelkamer) en drie buitenverblijven (tuin, weide,
-> vijver). Je bouwt ze met muntjes, richt ze in met 15 spullen op vaste plekken, en koopt 5 soorten
-> babydieren die elk in hun eigen soort verblijf wonen. De tekenstijl is volwassener ("verhalenboek")
-> dan in stijlproef 1. De beschrijving hieronder is het oorspronkelijke idee.
+> vier kamers (woonkamer, keuken, slaapkamer, speelkamer) en vijf buitenverblijven (tuin, weide,
+> vijver, bos, Australië). Je bouwt ze met muntjes, richt ze in met 17 spullen op vaste plekken, en
+> koopt 9 soorten babydieren die elk in hun eigen soort verblijf wonen (eekhoorn en suikereekhoorn
+> in het bos, kangoeroe en koala in Australië). De tekenstijl is volwassener ("verhalenboek")
+> dan in stijlproef 1. Later uitbreiden: meer kamers, een extra huis of boerderij, meer dieren en
+> spullen. De beschrijving hieronder is het oorspronkelijke idee.
 
 #### Oorspronkelijk idee: de opvang
 - **Start:** een leeg grasveldje met een klein huisje en één gratis baby (een konijntje).

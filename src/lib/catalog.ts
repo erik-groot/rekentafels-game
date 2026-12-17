@@ -1,8 +1,8 @@
 // Alles wat je in het spel kunt hebben: verblijven, dieren en inrichting.
 // Coördinaten van plekken (slots) zijn in de scène van 1600 × 1000.
 
-export type Species = 'kitten' | 'puppy' | 'bunny' | 'duckling' | 'lamb';
-export type AreaId = 'woonkamer' | 'keuken' | 'slaapkamer' | 'speelkamer' | 'tuin' | 'weide' | 'vijver';
+export type Species = 'kitten' | 'puppy' | 'bunny' | 'duckling' | 'lamb' | 'squirrel' | 'glider' | 'joey' | 'koala';
+export type AreaId = 'woonkamer' | 'keuken' | 'slaapkamer' | 'speelkamer' | 'tuin' | 'weide' | 'vijver' | 'bos' | 'australie';
 export type Place = 'wall' | 'floor' | 'outdoor';
 export type DecorId =
   | 'bank'
@@ -16,6 +16,8 @@ export type DecorId =
   | 'plank'
   | 'klok'
   | 'hok'
+  | 'boomstam'
+  | 'eucalyptus'
   | 'hooi'
   | 'bloemen'
   | 'bankje'
@@ -26,7 +28,7 @@ export interface SpeciesDef {
   label: string;
   price: number;
   /** 'binnen' = elke kamer in het huis; anders één buitenverblijf. */
-  home: 'binnen' | 'tuin' | 'weide' | 'vijver';
+  home: 'binnen' | 'tuin' | 'weide' | 'vijver' | 'bos' | 'australie';
   /** Breedte in de scène (1600 × 1000). */
   width: number;
   names: string[];
@@ -38,6 +40,10 @@ export const SPECIES: SpeciesDef[] = [
   { id: 'bunny', label: 'Konijntje', price: 35, home: 'tuin', width: 230, names: ['Pluis', 'Hop', 'Wolkje', 'Flappie', 'Toet'] },
   { id: 'duckling', label: 'Eendje', price: 30, home: 'vijver', width: 200, names: ['Kwak', 'Dotje', 'Pien', 'Flap', 'Sopje'] },
   { id: 'lamb', label: 'Lammetje', price: 60, home: 'weide', width: 290, names: ['Wolly', 'Bella', 'Krul', 'Sneeuw', 'Mats'] },
+  { id: 'squirrel', label: 'Eekhoorn', price: 45, home: 'bos', width: 220, names: ['Nootje', 'Rakker', 'Pinda', 'Hazel', 'Eikel'] },
+  { id: 'glider', label: 'Suikereekhoorn', price: 70, home: 'bos', width: 210, names: ['Suiker', 'Snoepje', 'Zoefje', 'Glimmer', 'Mochi'] },
+  { id: 'joey', label: 'Kangoeroe', price: 80, home: 'australie', width: 260, names: ['Joey', 'Skippy', 'Roo', 'Kira', 'Hopper'] },
+  { id: 'koala', label: 'Koala', price: 90, home: 'australie', width: 250, names: ['Kobi', 'Mila', 'Koko', 'Eucy', 'Bluey'] },
 ];
 
 export interface Slot {
@@ -54,17 +60,19 @@ export interface Spot {
   feet: number;
 }
 
-export type Theme = 'sage' | 'cream-tiles' | 'dusty-blue' | 'mustard' | 'garden' | 'meadow' | 'pond';
+export type Theme = 'sage' | 'cream-tiles' | 'dusty-blue' | 'mustard' | 'garden' | 'meadow' | 'pond' | 'forest' | 'outback';
 
 export interface AreaDef {
   id: AreaId;
   name: string;
+  /** Lidwoord voor in zinnen ("de Tuin", "het Bos", "Australië"). Standaard "de". */
+  article?: 'de' | 'het' | '';
   kind: 'indoor' | 'outdoor';
   price: number;
   theme: Theme;
   slots: Slot[];
   spots: Spot[];
-  /** Plek in het huisoverzicht (scène 2200 × 1000). */
+  /** Plek in het huisoverzicht (scène 3060 × 1000). */
   box: { x: number; y: number; w: number; h: number };
 }
 
@@ -117,6 +125,8 @@ export const AREAS: AreaDef[] = [
     ],
     box: { x: 1770, y: 730, w: 400, h: 143 },
   },
+  { id: 'bos', name: 'Bos', article: 'het', kind: 'outdoor', price: 140, theme: 'forest', slots: OUTDOOR_SLOTS, spots: OUTDOOR_SPOTS, box: { x: 2200, y: 730, w: 400, h: 143 } },
+  { id: 'australie', name: 'Australië', article: '', kind: 'outdoor', price: 200, theme: 'outback', slots: OUTDOOR_SLOTS, spots: OUTDOOR_SPOTS, box: { x: 2630, y: 730, w: 400, h: 143 } },
 ];
 
 export interface DecorDef {
@@ -145,6 +155,8 @@ export const DECOR: DecorDef[] = [
   { id: 'bloemen', name: 'Bloembak', price: 15, place: 'outdoor', w: 300, h: 180 },
   { id: 'bankje', name: 'Tuinbankje', price: 25, place: 'outdoor', w: 380, h: 220 },
   { id: 'hok', name: 'Konijnenhok', price: 45, place: 'outdoor', w: 440, h: 360 },
+  { id: 'boomstam', name: 'Holle boomstam', price: 20, place: 'outdoor', w: 360, h: 160 },
+  { id: 'eucalyptus', name: 'Eucalyptusboompje', price: 30, place: 'outdoor', w: 300, h: 440 },
 ];
 
 export const speciesDef = (id: Species) => SPECIES.find((s) => s.id === id)!;
@@ -153,6 +165,19 @@ export const decorDef = (id: DecorId) => DECOR.find((d) => d.id === id)!;
 
 export function fitsSlot(item: DecorDef, slot: Slot): boolean {
   return item.place === slot.place && item.w <= slot.maxW;
+}
+
+/** Naam met lidwoord, bv. "de Tuin", "het Bos" of "Australië". */
+export function theName(id: AreaId, capital = false): string {
+  const a = areaDef(id);
+  const art = a.article ?? 'de';
+  if (!art) return a.name;
+  return `${capital ? art[0].toUpperCase() + art.slice(1) : art} ${a.name}`;
+}
+
+/** Welke dieren kunnen in dit verblijf wonen? */
+export function residentsOf(area: AreaDef): SpeciesDef[] {
+  return SPECIES.filter((s) => (s.home === 'binnen' ? area.kind === 'indoor' : s.home === area.id));
 }
 
 /** In welke verblijven kan dit dier wonen? */

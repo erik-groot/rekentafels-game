@@ -1,6 +1,6 @@
 <script lang="ts">
   import AreaScene from '../art/scenes/AreaScene.svelte';
-  import type { AreaDef } from '../lib/catalog';
+  import { residentsOf, type AreaDef } from '../lib/catalog';
   import { buyArea, game } from '../lib/game.svelte';
   import { sfx } from '../lib/sound';
   import Coin from './icons/Coin.svelte';
@@ -8,6 +8,12 @@
 
   let { area, onclose, onbuilt, onplay }: { area: AreaDef; onclose: () => void; onbuilt: (a: AreaDef) => void; onplay: () => void } = $props();
   const short = $derived(area.price - game.coins);
+  const plural = (w: string) => (w.endsWith('a') ? `${w}'s` : `${w}s`);
+  const residents = $derived(
+    residentsOf(area)
+      .map((s) => plural(s.label.toLowerCase()))
+      .join(' en '),
+  );
 
   function build() {
     if (buyArea(area.id).ok) {
@@ -25,7 +31,7 @@
     <div class="info">
       <p>
         {#if area.kind === 'indoor'}Een nieuwe kamer in het huis, met plek voor 3 dieren en 5 spullen.
-        {:else}Een buitenverblijf voor {area.id === 'tuin' ? 'konijntjes' : area.id === 'weide' ? 'lammetjes' : 'eendjes'}, met plek voor 3 dieren.{/if}
+        {:else}Een buitenverblijf voor {residents}, met plek voor 3 dieren.{/if}
       </p>
       <div class="price"><Coin size={40} /> {area.price}</div>
       {#if short > 0}

@@ -7,16 +7,27 @@
   const uid = $props.id();
   const line = '#5B4636';
   const tufts = Array.from({ length: 26 }, (_, i) => ({ x: (i * 397) % 1600, y: 480 + ((i * 173) % 480) }));
+  const ground = $derived(
+    theme === 'outback'
+      ? { top: '#E2B57E', bottom: '#D39A61', hill: '#C98A5C', tuft: '#B39A5A', sky: '#F3E6CF' }
+      : theme === 'forest'
+        ? { top: '#93B77A', bottom: '#7BA266', hill: '#6F9460', tuft: '#5E8A4E', sky: '#E4EEDF' }
+        : { top: '#A9C98A', bottom: '#8DB46F', hill: '#B7CFA0', tuft: '#6E9A5B', sky: '#E8EFE4' },
+  );
+  const trunks = [
+    { x: 90, w: 60, c: '#7A5A44' }, { x: 330, w: 44, c: '#8A6A50' }, { x: 560, w: 70, c: '#6E5040' },
+    { x: 1010, w: 50, c: '#8A6A50' }, { x: 1240, w: 76, c: '#6E5040' }, { x: 1470, w: 48, c: '#7A5A44' },
+  ];
 </script>
 
 <defs>
   <linearGradient id="{uid}-sky" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="460">
     <stop offset="0" stop-color="#8EC3E3" />
-    <stop offset="1" stop-color="#E8EFE4" />
+    <stop offset="1" stop-color={ground.sky} />
   </linearGradient>
   <linearGradient id="{uid}-grass" gradientUnits="userSpaceOnUse" x1="0" y1="430" x2="0" y2="1000">
-    <stop offset="0" stop-color="#A9C98A" />
-    <stop offset="1" stop-color="#8DB46F" />
+    <stop offset="0" stop-color={ground.top} />
+    <stop offset="1" stop-color={ground.bottom} />
   </linearGradient>
   <linearGradient id="{uid}-water" x1="0" y1="0" x2="0" y2="1">
     <stop offset="0" stop-color="#9BCAD8" />
@@ -26,7 +37,33 @@
 
 <rect x="-2000" y="-2000" width="5600" height="2500" fill="url(#{uid}-sky)" />
 <circle cx="1320" cy="150" r="60" fill="#FBE7A6" />
-<path d="M-2000 440 Q200 330 600 400 T1300 380 T3600 420 V600 H-2000 Z" fill="#B7CFA0" />
+{#if theme === 'outback'}
+  <!-- rode rots in de verte -->
+  <path d="M180 440 C 200 372 230 352 300 346 L 620 340 C 690 344 716 372 736 440 Z" fill="#C4673F" stroke="#8E4426" stroke-width="4" stroke-linejoin="round" />
+  <path d="M300 360 C 296 390 302 412 312 436 M480 350 C 474 380 480 410 492 438 M620 350 C 612 384 618 410 630 438" stroke="#A9532F" stroke-width="5" fill="none" stroke-linecap="round" />
+  <!-- eucalyptusboom achter de heuvel -->
+  <path d="M1370 520 C 1376 440 1366 380 1340 320 L 1362 312 C 1382 350 1392 380 1396 410 C 1410 370 1430 340 1460 316 L 1474 328 C 1440 360 1418 420 1412 520 Z" fill="#EDE6DA" stroke="#8C7B68" stroke-width="4" stroke-linejoin="round" />
+  <g stroke="#5D7A6A" stroke-width="4">
+    <ellipse cx="1340" cy="270" rx="120" ry="70" fill="#9DB8A6" />
+    <ellipse cx="1480" cy="280" rx="100" ry="64" fill="#A9C2B2" />
+    <ellipse cx="1410" cy="220" rx="110" ry="66" fill="#B5CBBC" />
+  </g>
+{:else if theme === 'forest'}
+  <!-- bomen op de achtergrond -->
+  {#each trunks as t, i (i)}
+    <rect x={t.x - t.w / 2} y="-40" width={t.w} height="530" fill={t.c} stroke="#4E3A2C" stroke-width="4" />
+    <path d="M{t.x - t.w / 4} 120 v80 M{t.x + t.w / 5} 260 v60" stroke="#4E3A2C" stroke-width="3" opacity=".5" stroke-linecap="round" />
+  {/each}
+  <g stroke="#3F6A42" stroke-width="4">
+    {#each [[60, 40, 170], [300, 10, 150], [540, 50, 180], [800, -10, 160], [1030, 40, 170], [1260, 0, 180], [1500, 40, 160]] as c, i (i)}
+      <circle cx={c[0]} cy={c[1]} r={c[2]} fill={i % 2 ? '#5F8F57' : '#6E9C62'} />
+    {/each}
+  </g>
+  {#each [[180, 70], [640, 110], [1120, 80], [1400, 120]] as l, i (i)}
+    <circle cx={l[0]} cy={l[1]} r="16" fill="#86B276" opacity=".7" />
+  {/each}
+{/if}
+<path d="M-2000 440 Q200 330 600 400 T1300 380 T3600 420 V600 H-2000 Z" fill={ground.hill} />
 <rect x="-2000" y="430" width="5600" height="3000" fill="url(#{uid}-grass)" />
 
 {#if theme === 'garden'}
@@ -61,6 +98,34 @@
   {#each [[200, 640], [520, 590], [1100, 640], [1380, 720], [300, 860], [1250, 930]] as f, i (i)}
     <g transform="translate({f[0]} {f[1]})"><circle r="7" fill="#fff" stroke="#A99C86" stroke-width="2" /><circle r="3" fill="#F2CC8F" /></g>
   {/each}
+{:else if theme === 'forest'}
+  <!-- varens en paddenstoelen -->
+  {#each [[120, 620, 1], [1480, 640, -1], [80, 930, 1], [1530, 940, -1]] as f, i (i)}
+    <g transform="translate({f[0]} {f[1]}) scale({f[2]} 1)" stroke="#3F6A42" stroke-width="3" fill="#6E9C62" stroke-linejoin="round">
+      <path d="M0 0 C -10 -50 -50 -80 -90 -90 C -60 -60 -30 -30 0 0 Z" />
+      <path d="M0 0 C 0 -60 10 -100 30 -120 C 30 -80 20 -40 0 0 Z" />
+      <path d="M0 0 C 20 -40 60 -60 100 -60 C 70 -36 40 -14 0 0 Z" />
+    </g>
+  {/each}
+  {#each [[300, 600], [1340, 610], [210, 880]] as m, i (i)}
+    <g stroke="#8A5A40" stroke-width="3" stroke-linejoin="round">
+      <rect x={m[0] - 6} y={m[1] - 22} width="12" height="24" rx="5" fill="#F4ECDD" />
+      <path d="M{m[0] - 20} {m[1] - 18} C {m[0] - 20} {m[1] - 44} {m[0] + 20} {m[1] - 44} {m[0] + 20} {m[1] - 18} Z" fill="#D9705A" />
+    </g>
+  {/each}
+  {#each [[1000, 520], [560, 540], [1180, 960]] as l, i (i)}
+    <ellipse cx={l[0]} cy={l[1]} rx="22" ry="10" fill="#D79A4E" opacity=".8" transform="rotate(-20 {l[0]} {l[1]})" />
+  {/each}
+{:else if theme === 'outback'}
+  <!-- rode steentjes en droge struikjes -->
+  {#each [[260, 640, 46], [330, 660, 28], [1180, 900, 40], [600, 560, 24]] as r, i (i)}
+    <ellipse cx={r[0]} cy={r[1]} rx={r[2]} ry={r[2] * 0.55} fill="#B8603C" stroke="#7E3B22" stroke-width="3" />
+  {/each}
+  {#each [[140, 520], [980, 540], [1460, 700], [120, 900]] as b, i (i)}
+    <g transform="translate({b[0]} {b[1]})" stroke="#8E7A3E" stroke-width="4" stroke-linecap="round" fill="none">
+      <path d="M0 0 C -6 -30 -24 -46 -40 -52 M0 0 C 0 -34 4 -54 10 -66 M0 0 C 10 -26 28 -40 46 -44 M0 0 C -14 -18 -34 -22 -50 -18" />
+    </g>
+  {/each}
 {:else}
   <!-- vijver -->
   <ellipse cx="800" cy="720" rx="520" ry="160" fill="#7E9A6A" />
@@ -79,11 +144,11 @@
   {/each}
 {/if}
 
-<g fill="#fff" opacity=".9">
+{#if theme !== 'forest'}<g fill="#fff" opacity=".9">
   <path d="M220 170 a30 30 0 0 1 54 -18 a36 36 0 0 1 66 10 a26 26 0 0 1 4 50 h-118 a24 24 0 0 1 -6 -42 z" />
   <path d="M900 110 a24 24 0 0 1 44 -14 a28 28 0 0 1 52 8 a20 20 0 0 1 3 38 h-92 a19 19 0 0 1 -7 -32 z" />
-</g>
-<g stroke="#6E9A5B" stroke-width="4" stroke-linecap="round" fill="none">
+</g>{/if}
+<g stroke={ground.tuft} stroke-width="4" stroke-linecap="round" fill="none">
   {#each tufts as t, i (i)}
     <path d="M{t.x} {t.y} l-6 -16 M{t.x + 6} {t.y} l0 -20 M{t.x + 12} {t.y} l6 -16" />
   {/each}

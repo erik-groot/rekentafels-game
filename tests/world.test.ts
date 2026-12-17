@@ -72,3 +72,33 @@ describe('inrichten', () => {
     }
   });
 });
+
+describe('catalogus', () => {
+  it('elk buitendier heeft een bestaand buitenverblijf', async () => {
+    const { SPECIES, areaDef, residentsOf } = await import('../src/lib/catalog');
+    for (const s of SPECIES.filter((s) => s.home !== 'binnen')) {
+      const a = areaDef(s.home as Parameters<typeof areaDef>[0]);
+      expect(a?.kind, s.id).toBe('outdoor');
+    }
+    for (const a of AREAS) expect(residentsOf(a).length, a.id).toBeGreaterThan(0);
+  });
+  it('nieuwe dieren kunnen in bos en Australië wonen', () => {
+    const s = rich();
+    expect(buyArea(s, 'bos').ok).toBe(true);
+    expect(buyAnimal(s, 'squirrel', 'bos').ok).toBe(true);
+    expect(buyAnimal(s, 'glider', 'bos').ok).toBe(true);
+    expect(buyAnimal(s, 'koala', 'bos').ok).toBe(false);
+    expect(buyArea(s, 'australie').ok).toBe(true);
+    expect(buyAnimal(s, 'joey', 'australie').ok).toBe(true);
+    expect(buyAnimal(s, 'koala', 'australie').ok).toBe(true);
+  });
+});
+
+describe('namen van verblijven', () => {
+  it('gebruikt het juiste lidwoord', async () => {
+    const { theName } = await import('../src/lib/catalog');
+    expect(theName('tuin')).toBe('de Tuin');
+    expect(theName('bos', true)).toBe('Het Bos');
+    expect(theName('australie', true)).toBe('Australië');
+  });
+});

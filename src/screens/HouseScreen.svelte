@@ -27,8 +27,8 @@
   let building: AreaDef | null = $state(null);
 
   onMount(() => {
-    // Start met het huis in het midden.
-    requestAnimationFrame(() => (scroller.scrollLeft = (scroller.scrollWidth - scroller.clientWidth) / 2));
+    // Start met het huis (x = 1300 van 3060) in het midden van het scherm.
+    requestAnimationFrame(() => (scroller.scrollLeft = (1300 / 3060) * scroller.scrollWidth - scroller.clientWidth / 2));
   });
 
   function area(a: AreaDef) {
