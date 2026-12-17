@@ -80,7 +80,15 @@ Hoe de munt heet, kan je dochter zelf kiezen. Dat is maar één instelling.
 
 Het doel is dat ze **elke speelsessie van ~10 minuten iets nieuws kan kopen of uitpakken**. De prijzen zijn daarop afgesteld: een eerste dier kost ~30 muntjes, een nieuw verblijf ~120, spulletjes 10 tot 40.
 
-### 3.3 De opvang
+### 3.3 Het dierenhuis
+
+> **Stand na stijlproef 2:** de opvang is nu een *dierenhuis*: een opengewerkt poppenhuis met
+> vier kamers (woonkamer, keuken, slaapkamer, speelkamer) en drie buitenverblijven (tuin, weide,
+> vijver). Je bouwt ze met muntjes, richt ze in met 15 spullen op vaste plekken, en koopt 5 soorten
+> babydieren die elk in hun eigen soort verblijf wonen. De tekenstijl is volwassener ("verhalenboek")
+> dan in stijlproef 1. De beschrijving hieronder is het oorspronkelijke idee.
+
+#### Oorspronkelijk idee: de opvang
 - **Start:** een leeg grasveldje met een klein huisje en één gratis baby (een konijntje).
 - **Verblijven** bouw je één voor één. Elk verblijf heeft vaste plekken voor spulletjes, zodat het altijd netjes blijft:
   - Knuffelhoek: kitten, puppy, cavia

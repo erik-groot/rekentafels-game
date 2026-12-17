@@ -16,16 +16,20 @@ npm run check    # typecheck
 npm run preview  # productiebuild + server op http://127.0.0.1:3000
 ```
 
-Met `#stijl` achter het adres open je de stijlproef: alle kleuren, dieren en inrichting op één pagina.
+Handige adressen:
+
+- `#stijl` opent de stijlproef: alle dieren, spullen en verblijven op één pagina.
+- `#demo` speelt in een apart demoprofiel met 2000 muntjes, om alles uit te proberen zonder de echte voortgang te veranderen.
 
 ## Opbouw
 
 | Map | Inhoud |
 |---|---|
-| `src/lib/` | Spelkern: rondes, beloningen, opslag/back-up, geluid |
-| `src/components/animals/` | Babydieren als SVG (met knipperen, hupje en hartjes) |
-| `src/components/decor/` | Inrichting: mandje, kussen, plant, wol |
-| `src/components/room/` | Verblijven (nu: de Knuffelhoek) |
-| `src/screens/` | Opvang, rekenscherm en stijlgids |
+| `src/lib/` | Spelkern: rondes, beloningen, catalogus, koop- en inrichtregels, opslag/back-up, geluid |
+| `src/art/animals/` | Babydieren als SVG |
+| `src/art/decor/` | Meubels en buitenspullen |
+| `src/art/scenes/` | Kamers, buitenverblijven en het hele dierenhuis |
+| `src/components/` | Knoppen, panelen, cijfertoetsenbord en andere UI-onderdelen |
+| `src/screens/` | Huis, kamer, winkel, rekenscherm en stijlgids |
 | `server/` | Kleine Node-server: serveert de app en bewaart een back-up |
 | `scripts/` | Installeren en uitrollen op macOS, iconen maken |

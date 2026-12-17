@@ -1,0 +1,347 @@
+<script lang="ts">
+  import AnimalSprite from '../art/AnimalSprite.svelte';
+  import DecorArt from '../art/decor/DecorArt.svelte';
+  import AreaScene from '../art/scenes/AreaScene.svelte';
+  import Coins from '../components/Coins.svelte';
+  import Coin from '../components/icons/Coin.svelte';
+  import UiIcon from '../components/icons/UiIcon.svelte';
+  import Sheet from '../components/Sheet.svelte';
+  import Toast from '../components/Toast.svelte';
+  import { AREAS, areaDef, DECOR, homesFor, SPECIES, type AreaId, type DecorDef, type SpeciesDef } from '../lib/catalog';
+  import { buyAnimal, buyArea, buyDecor, game } from '../lib/game.svelte';
+  import { sfx } from '../lib/sound';
+  import { freeHomes } from '../lib/world';
+
+  type Tab = 'dieren' | 'binnen' | 'buiten' | 'kamers';
+  let { onback, onplay }: { onback: () => void; onplay: () => void } = $props();
+
+  let tab: Tab = $state('dieren');
+  let toast = $state('');
+  let choosing: SpeciesDef | null = $state(null);
+
+  const tabs: { id: Tab; label: string }[] = [
+    { id: 'dieren', label: 'Dieren' },
+    { id: 'binnen', label: 'Binnen' },
+    { id: 'buiten', label: 'Buiten' },
+    { id: 'kamers', label: 'Bouwen' },
+  ];
+
+  const decorFor = (t: Tab) =>
+    DECOR.filter((d) => (t === 'binnen' ? d.place !== 'outdoor' : d.place === 'outdoor')).sort((a, b) => a.price - b.price);
+
+  function say(text: string) {
+    toast = '';
+    requestAnimationFrame(() => (toast = text));
+  }
+
+  function animalStatus(s: SpeciesDef): { ok: boolean; text: string } {
+    const homes = homesFor(s.id);
+    if (!homes.some((h) => game.areas.includes(h))) return { ok: false, text: `Bouw eerst de ${areaDef(homes[0]).name}` };
+    if (freeHomes(game, s.id).length === 0) return { ok: false, text: 'Geen plek meer' };
+    return { ok: true, text: s.home === 'binnen' ? 'Woont in huis' : `Woont in de ${areaDef(s.home).name}` };
+  }
+
+  function getAnimal(s: SpeciesDef) {
+    const homes = freeHomes(game, s.id);
+    if (homes.length > 1) choosing = s;
+    else if (homes.length === 1) adopt(s, homes[0]);
+  }
+
+  function adopt(s: SpeciesDef, area: AreaId) {
+    if (buyAnimal(s.id, area).ok) {
+      choosing = null;
+      sfx.fanfare();
+      const a = game.animals[game.animals.length - 1];
+      say(`${a.name} woont nu in de ${areaDef(area).name}!`);
+    }
+  }
+
+  function getDecor(d: DecorDef) {
+    if (buyDecor(d.id).ok) {
+      sfx.coin();
+      say(`${d.name} gekocht! Zet hem neer met Inrichten.`);
+    }
+  }
+
+  function getArea(id: AreaId) {
+    if (buyArea(id).ok) {
+      sfx.fanfare();
+      say(`De ${areaDef(id).name} is gebouwd!`);
+    }
+  }
+</script>
+
+<div class="shop">
+  <header>
+    <button class="ui-btn icon" onclick={onback} aria-label="terug"><UiIcon name="back" /></button>
+    <h1>Winkel</h1>
+    <nav>
+      {#each tabs as t (t.id)}
+        <button class="tab" class:active={tab === t.id} onclick={() => (tab = t.id)}>{t.label}</button>
+      {/each}
+    </nav>
+    <Coins value={game.coins} />
+  </header>
+
+  <main>
+    <div class="grid">
+      {#if tab === 'dieren'}
+        {#each SPECIES as s (s.id)}
+          {@const st = animalStatus(s)}
+          {@const short = s.price - game.coins}
+          <article class="card">
+            <div class="art animal-bg">
+              <AnimalSprite species={s.id} width={128} />
+            </div>
+            <h3>{s.label}</h3>
+            <p class="sub" class:warn={!st.ok}>{#if !st.ok}<UiIcon name="lock" size={18} />{/if}{st.text}</p>
+            <div class="buy">
+              <span class="price"><Coin size={28} />{s.price}</span>
+              {#if !st.ok}
+                <button class="ui-btn" disabled>Kopen</button>
+              {:else if short > 0}
+                <button class="ui-btn" disabled>Nog {short}</button>
+              {:else}
+                <button class="ui-btn coral" onclick={() => getAnimal(s)}>Kopen</button>
+              {/if}
+            </div>
+          </article>
+        {/each}
+      {:else if tab === 'binnen' || tab === 'buiten'}
+        {#each decorFor(tab) as d (d.id)}
+          {@const short = d.price - game.coins}
+          {@const owned = game.decor[d.id] ?? 0}
+          <article class="card">
+            <div class="art" class:outdoor-bg={d.place === 'outdoor'}>
+              <svg viewBox="-20 -20 {d.w + 40} {d.h + 40}" width="100%" height="100%" preserveAspectRatio="xMidYMax meet"><DecorArt id={d.id} /></svg>
+              {#if owned}<span class="owned">{owned}× in bezit</span>{/if}
+            </div>
+            <h3>{d.name}</h3>
+            <p class="sub">{d.place === 'wall' ? 'Aan de muur' : d.place === 'floor' ? 'Op de vloer' : 'Buiten'}</p>
+            <div class="buy">
+              <span class="price"><Coin size={28} />{d.price}</span>
+              {#if short > 0}
+                <button class="ui-btn" disabled>Nog {short}</button>
+              {:else}
+                <button class="ui-btn coral" onclick={() => getDecor(d)}>Kopen</button>
+              {/if}
+            </div>
+          </article>
+        {/each}
+      {:else}
+        {#each AREAS.filter((a) => a.price > 0) as a (a.id)}
+          {@const built = game.areas.includes(a.id)}
+          {@const short = a.price - game.coins}
+          <article class="card wide">
+            <div class="art scene">
+              <AreaScene area={a.id} mini preserve="xMidYMid slice" />
+            </div>
+            <h3>{a.name}</h3>
+            <p class="sub">{a.kind === 'indoor' ? 'Kamer in het huis' : 'Buitenverblijf'}</p>
+            <div class="buy">
+              {#if built}
+                <span class="done"><UiIcon name="check" size={22} /> Gebouwd</span>
+              {:else}
+                <span class="price"><Coin size={28} />{a.price}</span>
+                {#if short > 0}
+                  <button class="ui-btn" disabled>Nog {short}</button>
+                {:else}
+                  <button class="ui-btn sage" onclick={() => getArea(a.id)}>Bouwen</button>
+                {/if}
+              {/if}
+            </div>
+          </article>
+        {/each}
+      {/if}
+    </div>
+  </main>
+
+  <button class="ui-btn coral earn" onclick={onplay}>Muntjes verdienen</button>
+
+  {#if choosing}
+    {@const s = choosing}
+    <Sheet title="Waar gaat je {s.label.toLowerCase()} wonen?" onclose={() => (choosing = null)}>
+      <div class="homes">
+        {#each freeHomes(game, s.id) as h (h)}
+          <button class="home" onclick={() => adopt(s, h)}>
+            <div class="home-art"><AreaScene area={h} placed={game.placed[h]} animals={game.animals.filter((a) => a.area === h)} mini preserve="xMidYMid slice" /></div>
+            <span>{areaDef(h).name}</span>
+          </button>
+        {/each}
+      </div>
+    </Sheet>
+  {/if}
+
+  {#if toast}<Toast text={toast} />{/if}
+</div>
+
+<style>
+  .shop {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    background: var(--ui-sand);
+    font-family: var(--font-body);
+    color: var(--ui-ink);
+  }
+  header {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: max(16px, env(safe-area-inset-top)) max(20px, env(safe-area-inset-right)) 14px max(20px, env(safe-area-inset-left));
+    background: var(--ui-paper);
+    box-shadow: 0 2px 12px rgba(63, 50, 41, 0.1);
+    z-index: 1;
+  }
+  h1 {
+    margin: 0;
+    font: 700 1.8rem var(--font);
+  }
+  nav {
+    flex: 1;
+    display: flex;
+    justify-content: center;
+    gap: 6px;
+    padding: 5px;
+    border-radius: 16px;
+    background: var(--ui-sand);
+    max-width: 520px;
+    margin: 0 auto;
+  }
+  .tab {
+    flex: 1;
+    padding: 10px 12px;
+    border-radius: 12px;
+    font: 600 1.1rem var(--font);
+    color: var(--ui-soft);
+  }
+  .tab.active {
+    background: var(--ui-paper);
+    color: var(--ui-ink);
+    box-shadow: 0 2px 6px rgba(63, 50, 41, 0.15);
+  }
+  main {
+    flex: 1;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    padding: 22px max(20px, env(safe-area-inset-right)) 110px max(20px, env(safe-area-inset-left));
+  }
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+    gap: 18px;
+  }
+  .card {
+    display: flex;
+    flex-direction: column;
+    padding: 12px;
+    border-radius: 24px;
+    background: var(--ui-paper);
+    box-shadow: 0 4px 14px rgba(63, 50, 41, 0.1);
+  }
+  .card.wide {
+    grid-column: span 2;
+  }
+  .art {
+    position: relative;
+    display: grid;
+    place-items: end center;
+    height: 170px;
+    padding: 10px;
+    border-radius: 18px;
+    background: linear-gradient(#f3e9da, #eadcc6);
+    overflow: hidden;
+  }
+  .animal-bg {
+    background: radial-gradient(circle at 50% 70%, #f7efe2, #e9dcc7);
+  }
+  .outdoor-bg {
+    background: linear-gradient(#dfeccf, #c3d9a8);
+  }
+  .art.scene {
+    padding: 0;
+    height: 200px;
+  }
+  .art.scene :global(svg) {
+    width: 100%;
+    height: 100%;
+  }
+  .owned {
+    position: absolute;
+    top: 10px;
+    left: 10px;
+    padding: 3px 10px;
+    border-radius: 10px;
+    background: var(--ui-sage);
+    color: #fff;
+    font: 700 0.85rem var(--font);
+  }
+  h3 {
+    margin: 12px 4px 0;
+    font: 700 1.3rem var(--font);
+  }
+  .sub {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    margin: 2px 4px 10px;
+    color: var(--ui-soft);
+    font-size: 0.98rem;
+    font-weight: 600;
+  }
+  .sub.warn {
+    color: var(--ui-coral-d);
+  }
+  .buy {
+    margin-top: auto;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .price {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font: 700 1.35rem var(--font);
+  }
+  .done {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--ui-sage-d);
+    font: 700 1.15rem var(--font);
+    min-height: 3.2rem;
+  }
+  .earn {
+    position: absolute;
+    right: max(20px, env(safe-area-inset-right));
+    bottom: max(20px, env(safe-area-inset-bottom));
+    font-size: 1.3rem;
+  }
+  .homes {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+    gap: 16px;
+  }
+  .home {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 10px;
+    border-radius: 20px;
+    background: var(--ui-paper);
+    box-shadow: 0 4px 0 #e2d6c3;
+    font: 700 1.2rem var(--font);
+  }
+  .home-art {
+    border-radius: 14px;
+    overflow: hidden;
+    aspect-ratio: 1.6;
+  }
+  .home-art :global(svg) {
+    width: 100%;
+    height: 100%;
+  }
+</style>

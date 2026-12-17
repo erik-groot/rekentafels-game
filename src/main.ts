@@ -1,4 +1,5 @@
 import '@fontsource-variable/fredoka';
+import '@fontsource-variable/nunito';
 import './app.css';
 import { mount } from 'svelte';
 import App from './App.svelte';

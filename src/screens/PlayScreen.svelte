@@ -1,5 +1,5 @@
 <script lang="ts">
-  import AnimalSprite from '../components/animals/AnimalSprite.svelte';
+  import AnimalSprite from '../art/AnimalSprite.svelte';
   import CounterPill from '../components/CounterPill.svelte';
   import GroupsVisual from '../components/GroupsVisual.svelte';
   import Bolt from '../components/icons/Bolt.svelte';
@@ -32,6 +32,8 @@
   let popupId = 0;
 
   const q = $derived(queue[index]);
+  // Mascotte: het nieuwste dier uit het huis
+  const mascot = $derived(game.animals[game.animals.length - 1]?.species ?? 'kitten');
 
   function start() {
     queue = makeRound(table);
@@ -126,7 +128,7 @@
   </svg>
 
   <header>
-    <button class="btn round paper" onpointerdown={onhome} aria-label="terug naar de opvang">
+    <button class="btn round paper" onpointerdown={onhome} aria-label="terug naar het huis">
       <svg viewBox="0 0 48 48" width="28" height="28"><path d="M12 12 L36 36 M36 12 L12 36" stroke="var(--ink)" stroke-width="6" stroke-linecap="round" /></svg>
     </button>
     <div class="progress" aria-label="voortgang">
@@ -168,7 +170,7 @@
             <div class="bubble">{bubble}</div>
           {/key}
         {/if}
-        <AnimalSprite kind="duckling" width={170} happy={feedback === 'correct'} bounce={mascotBounce} />
+        <AnimalSprite species={mascot} width={180} happy={feedback === 'correct'} bounce={mascotBounce} />
       </div>
     </section>
     <section class="right">
@@ -177,7 +179,7 @@
   </main>
 
   {#if result}
-    <RoundResult {...result} onagain={start} {onhome} />
+    <RoundResult {...result} species={mascot} onagain={start} {onhome} />
   {/if}
 </div>
 
@@ -357,7 +359,7 @@
   }
   .bubble {
     position: absolute;
-    left: 170px;
+    left: 180px;
     top: 30px;
     background: var(--paper);
     border: 3.5px solid var(--ink);

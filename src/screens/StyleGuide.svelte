@@ -1,63 +1,59 @@
 <script lang="ts">
   // Stijlgids (open via #stijl): alle bouwstenen bij elkaar om de stijl te beoordelen.
-  import AnimalSprite from '../components/animals/AnimalSprite.svelte';
-  import type { AnimalKind } from '../components/animals/types';
-  import Basket from '../components/decor/Basket.svelte';
-  import Cushion from '../components/decor/Cushion.svelte';
-  import Plant from '../components/decor/Plant.svelte';
-  import Yarn from '../components/decor/Yarn.svelte';
+  import AnimalSprite from '../art/AnimalSprite.svelte';
+  import DecorArt from '../art/decor/DecorArt.svelte';
+  import AreaScene from '../art/scenes/AreaScene.svelte';
   import GroupsVisual from '../components/GroupsVisual.svelte';
   import Bolt from '../components/icons/Bolt.svelte';
   import Coin from '../components/icons/Coin.svelte';
   import Heart from '../components/icons/Heart.svelte';
   import Star from '../components/icons/Star.svelte';
+  import { AREAS, DECOR, SPECIES } from '../lib/catalog';
 
   let { onclose }: { onclose: () => void } = $props();
-
-  const colors = ['pink', 'mint', 'sky', 'butter', 'lavender', 'peach'];
-  const kinds: AnimalKind[] = ['bunny', 'kitten', 'duckling'];
+  const ui = ['coral', 'sage', 'navy', 'gold', 'ink', 'sand'];
 </script>
 
 <div class="guide">
-  <button class="btn paper close" onpointerdown={onclose}>Terug</button>
-  <h1>Stijlproef</h1>
+  <button class="ui-btn close" onclick={onclose}>Terug</button>
+  <h1>Stijlproef 2</h1>
 
-  <h2>Kleuren</h2>
+  <h2>Kleuren voor huis en winkel</h2>
   <div class="row">
-    {#each colors as c (c)}
-      <div class="swatch">
-        <span style="background: var(--{c})"></span><span style="background: var(--{c}-deep)"></span>
-        <small>{c}</small>
-      </div>
-    {/each}
-    <div class="swatch"><span style="background: var(--ink)"></span><span style="background: var(--cream)"></span><small>inkt / crème</small></div>
+    {#each ui as c (c)}<div class="swatch"><span style="background: var(--ui-{c})"></span><small>{c}</small></div>{/each}
   </div>
-
-  <h2>Letters</h2>
-  <p class="type-big">7 × 4 = 28</p>
-  <p class="type-body">Fredoka: rond, vriendelijk en goed leesbaar voor beginnende lezers.</p>
 
   <h2>Babydieren</h2>
   <div class="row">
-    {#each kinds as k (k)}
-      <div class="animal"><AnimalSprite kind={k} width={170} /></div>
-      <div class="animal"><AnimalSprite kind={k} width={170} happy /></div>
+    {#each SPECIES as s (s.id)}
+      <div class="tile"><AnimalSprite species={s.id} width={170} /><small>{s.label}</small></div>
+    {/each}
+  </div>
+  <div class="row">
+    {#each SPECIES as s (s.id)}
+      <div class="tile"><AnimalSprite species={s.id} width={120} happy /></div>
     {/each}
   </div>
 
-  <h2>Inrichting</h2>
+  <h2>Spullen</h2>
   <div class="row bottom">
-    <svg width="170" height="91" viewBox="0 0 300 160"><Basket part="back" /><Basket part="front" /></svg>
-    <svg width="200" height="100" viewBox="0 0 260 130"><Cushion /></svg>
-    <svg width="110" height="165" viewBox="0 0 160 240"><Plant /></svg>
-    <svg width="110" height="79" viewBox="0 0 140 100"><Yarn /></svg>
+    {#each DECOR as d (d.id)}
+      <div class="tile">
+        <svg width={d.w * 0.42} height={d.h * 0.42} viewBox="0 0 {d.w} {d.h}"><DecorArt id={d.id} /></svg>
+        <small>{d.name}</small>
+      </div>
+    {/each}
   </div>
 
-  <h2>Iconen en knoppen</h2>
-  <div class="row">
-    <Coin size={56} /><Heart size={56} /><Star size={56} /><Star size={56} on={false} /><Bolt size={56} />
-    {#each colors as c (c)}<button class="btn {c}">Knop</button>{/each}
+  <h2>Verblijven</h2>
+  <div class="rooms">
+    {#each AREAS as a (a.id)}
+      <div class="room"><AreaScene area={a.id} preserve="xMidYMid slice" /><small>{a.name}</small></div>
+    {/each}
   </div>
+
+  <h2>Iconen</h2>
+  <div class="row"><Coin size={56} /><Heart size={56} /><Star size={56} /><Star size={56} on={false} /><Bolt size={56} /></div>
 
   <h2>Uitleg bij een fout</h2>
   <GroupsVisual a={3} b={4} />
@@ -69,8 +65,9 @@
     inset: 0;
     overflow-y: auto;
     padding: 30px 40px 80px;
-    background: var(--cream);
-    -webkit-overflow-scrolling: touch;
+    background: var(--ui-sand);
+    font-family: var(--font-body);
+    color: var(--ui-ink);
   }
   .close {
     position: fixed;
@@ -80,57 +77,60 @@
   }
   h1 {
     margin: 0;
-    font-size: 2.6rem;
-    color: var(--pink-deep);
+    font: 700 2.4rem var(--font);
+    color: var(--ui-coral);
   }
   h2 {
-    margin: 34px 0 12px;
-    font-size: 1.5rem;
+    margin: 30px 0 12px;
+    font: 700 1.4rem var(--font);
   }
   .row {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 18px;
+    gap: 16px;
   }
   .row.bottom {
     align-items: flex-end;
   }
+  .tile {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    padding: 12px;
+    border-radius: 20px;
+    background: var(--ui-paper);
+    box-shadow: 0 3px 10px rgba(63, 50, 41, 0.08);
+  }
   .swatch {
     display: flex;
-    flex-wrap: wrap;
-    width: 120px;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
   }
   .swatch span {
-    width: 60px;
-    height: 60px;
-    border: 3px solid var(--ink);
+    width: 70px;
+    height: 70px;
+    border-radius: 18px;
+    box-shadow: inset 0 0 0 2px rgba(0, 0, 0, 0.08);
   }
-  .swatch span:first-child {
-    border-radius: 18px 0 0 18px;
+  .rooms {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+    gap: 16px;
   }
-  .swatch span:nth-child(2) {
-    border-radius: 0 18px 18px 0;
-    border-left: none;
+  .room {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
   }
-  .swatch small {
-    width: 100%;
-    text-align: center;
-    margin-top: 4px;
+  .room :global(svg) {
+    aspect-ratio: 1.6;
+    height: auto;
+    border-radius: 16px;
   }
-  .animal {
-    background: var(--paper);
-    border: 3px solid var(--ink);
-    border-radius: 28px;
-    padding: 14px 10px 4px;
-  }
-  .type-big {
-    font-size: 4rem;
-    font-weight: 650;
-    margin: 0;
-  }
-  .type-body {
-    font-size: 1.3rem;
-    margin: 0;
+  small {
+    font-weight: 700;
   }
 </style>

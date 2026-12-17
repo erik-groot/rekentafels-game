@@ -1,7 +1,8 @@
 <script lang="ts">
   import { onMount } from 'svelte';
   import { sfx } from '../lib/sound';
-  import AnimalSprite from './animals/AnimalSprite.svelte';
+  import AnimalSprite from '../art/AnimalSprite.svelte';
+  import type { Species } from '../lib/catalog';
   import Bolt from './icons/Bolt.svelte';
   import Coin from './icons/Coin.svelte';
   import Star from './icons/Star.svelte';
@@ -12,6 +13,7 @@
     fast,
     bonus,
     earned,
+    species = 'kitten',
     onagain,
     onhome,
   }: {
@@ -20,6 +22,7 @@
     fast: number;
     bonus: number;
     earned: number;
+    species?: Species;
     onagain: () => void;
     onhome: () => void;
   } = $props();
@@ -52,7 +55,7 @@
     </div>
   {/if}
   <div class="card">
-    <div class="mascot"><AnimalSprite kind="duckling" width={150} happy {bounce} /></div>
+    <div class="mascot"><AnimalSprite {species} width={150} happy {bounce} /></div>
     <h2>{title}</h2>
     <div class="stars">
       {#each [1, 2, 3] as s (s)}
@@ -69,7 +72,7 @@
     </div>
     <div class="actions">
       <button class="btn sky big" onpointerdown={onagain}>Nog een keer</button>
-      <button class="btn mint big" onpointerdown={onhome}>Naar de opvang</button>
+      <button class="btn mint big" onpointerdown={onhome}>Naar het huis</button>
     </div>
   </div>
 </div>

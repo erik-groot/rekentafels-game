@@ -1,0 +1,74 @@
+import { describe, expect, it } from 'vitest';
+import { AREAS, DECOR, fitsSlot } from '../src/lib/catalog';
+import { emptySave } from '../src/lib/save';
+import { available, buyAnimal, buyArea, buyDecor, freeHomes, placeDecor, removeDecor } from '../src/lib/world';
+
+const rich = () => ({ ...emptySave(), coins: 1000 });
+
+describe('verblijven bouwen', () => {
+  it('kost muntjes en kan maar één keer', () => {
+    const s = rich();
+    expect(buyArea(s, 'tuin').ok).toBe(true);
+    expect(s.coins).toBe(1000 - 60);
+    expect(buyArea(s, 'tuin').ok).toBe(false);
+  });
+  it('lukt niet zonder genoeg muntjes', () => {
+    const s = emptySave();
+    expect(buyArea(s, 'tuin')).toEqual({ ok: false, reason: 'Niet genoeg muntjes.' });
+    expect(s.areas).toEqual(['woonkamer']);
+  });
+});
+
+describe('dieren kopen', () => {
+  it('een konijntje kan pas als de tuin er is', () => {
+    const s = rich();
+    expect(freeHomes(s, 'bunny')).toEqual([]);
+    expect(buyAnimal(s, 'bunny', 'tuin').ok).toBe(false);
+    buyArea(s, 'tuin');
+    expect(buyAnimal(s, 'bunny', 'tuin').ok).toBe(true);
+    expect(s.animals.at(-1)).toMatchObject({ species: 'bunny', area: 'tuin', name: 'Pluis' });
+  });
+  it('een kitten mag in elke kamer, maar niet buiten', () => {
+    const s = rich();
+    buyArea(s, 'keuken');
+    buyArea(s, 'tuin');
+    expect(freeHomes(s, 'kitten')).toEqual(['woonkamer', 'keuken']);
+    expect(buyAnimal(s, 'kitten', 'tuin').ok).toBe(false);
+  });
+  it('een verblijf raakt vol', () => {
+    const s = rich();
+    expect(buyAnimal(s, 'puppy', 'woonkamer').ok).toBe(true);
+    expect(buyAnimal(s, 'puppy', 'woonkamer').ok).toBe(true);
+    expect(buyAnimal(s, 'puppy', 'woonkamer')).toEqual({ ok: false, reason: 'Daar is geen plek meer.' });
+  });
+  it('geeft elk dier een eigen naam', () => {
+    const s = rich();
+    buyAnimal(s, 'kitten', 'woonkamer');
+    expect(s.animals.map((a) => a.name)).toEqual(['Mimi', 'Saartje']);
+  });
+});
+
+describe('inrichten', () => {
+  it('zet gekochte spullen neer en haalt ze weer weg', () => {
+    const s = rich();
+    buyDecor(s, 'klok');
+    expect(available(s, 'klok')).toBe(1);
+    expect(placeDecor(s, 'woonkamer', 'w1', 'klok').ok).toBe(true);
+    expect(available(s, 'klok')).toBe(0);
+    expect(placeDecor(s, 'woonkamer', 'w2', 'klok').ok).toBe(false);
+    expect(removeDecor(s, 'woonkamer', 'w1').ok).toBe(true);
+    expect(available(s, 'klok')).toBe(1);
+  });
+  it('een bank past niet aan de muur of op de kleine plek', () => {
+    const s = rich();
+    buyDecor(s, 'bank');
+    expect(placeDecor(s, 'woonkamer', 'w1', 'bank').ok).toBe(false);
+    expect(placeDecor(s, 'woonkamer', 'f3', 'bank').ok).toBe(false);
+    expect(placeDecor(s, 'woonkamer', 'f2', 'bank').ok).toBe(true);
+  });
+  it('elk voorwerp past op minstens één plek', () => {
+    for (const d of DECOR) {
+      expect(AREAS.some((a) => a.slots.some((slot) => fitsSlot(d, slot))), d.id).toBe(true);
+    }
+  });
+});

@@ -1,6 +1,11 @@
+import type { AreaId, DecorId, Species } from './catalog';
 import { emptySave, parseSave, pickNewer, type SaveData } from './save';
+import * as world from './world';
 
-const PROFILE = 'speler';
+// Met #demo achter het adres speel je in een apart profiel met veel muntjes,
+// zodat je alles kunt uitproberen zonder de opvang van je dochter te veranderen.
+export const DEMO = typeof location !== 'undefined' && location.hash.includes('demo');
+const PROFILE = DEMO ? 'demo' : 'speler';
 const LOCAL_KEY = `tafelspel:${PROFILE}`;
 const API = `/api/save/${PROFILE}`;
 
@@ -13,14 +18,22 @@ function loadLocal(): SaveData | null {
   }
 }
 
-export const game: SaveData = $state(loadLocal() ?? emptySave());
+function initial(): SaveData {
+  const s = loadLocal() ?? emptySave();
+  if (DEMO && s.coins < 500) s.coins = 2000;
+  return s;
+}
+
+export const game: SaveData = $state(initial());
 
 let pushTimer: ReturnType<typeof setTimeout> | undefined;
+let pending: SaveData | null = null;
 
 async function pushRemote(data: SaveData) {
   try {
     await fetch(API, {
       method: 'PUT',
+      keepalive: true,
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify(data),
     });
@@ -40,7 +53,20 @@ export function persist() {
     /* opslag vol of geblokkeerd */
   }
   clearTimeout(pushTimer);
-  pushTimer = setTimeout(() => pushRemote(snapshot), 1500);
+  pending = snapshot;
+  pushTimer = setTimeout(flush, 1500);
+}
+
+function flush() {
+  clearTimeout(pushTimer);
+  if (pending) void pushRemote(pending);
+  pending = null;
+}
+
+// App naar de achtergrond (of dicht)? Meteen de back-up versturen.
+if (typeof document !== 'undefined') {
+  document.addEventListener('visibilitychange', () => document.visibilityState === 'hidden' && flush());
+  window.addEventListener('pagehide', flush);
 }
 
 /** Bij het opstarten: haal de back-up op en neem de nieuwste versie. */
@@ -89,3 +115,14 @@ export function toggleSound() {
   game.sound = !game.sound;
   persist();
 }
+
+function run(r: world.Result): world.Result {
+  if (r.ok) persist();
+  return r;
+}
+
+export const buyArea = (area: AreaId) => run(world.buyArea(game, area));
+export const buyDecor = (item: DecorId) => run(world.buyDecor(game, item));
+export const buyAnimal = (species: Species, area: AreaId) => run(world.buyAnimal(game, species, area));
+export const placeDecor = (area: AreaId, slot: string, item: DecorId) => run(world.placeDecor(game, area, slot, item));
+export const removeDecor = (area: AreaId, slot: string) => run(world.removeDecor(game, area, slot));

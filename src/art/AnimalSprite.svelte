@@ -1,13 +1,11 @@
 <script lang="ts">
   // Een levend diertje: knippert, ademt, beweegt oortjes en hupt bij aantikken.
   // Werkt los in HTML én genest in een grotere SVG-scène (via x/y/width).
-  import Bunny from './Bunny.svelte';
-  import Duckling from './Duckling.svelte';
-  import Kitten from './Kitten.svelte';
-  import type { AnimalKind } from './types';
+  import type { Species } from '../lib/catalog';
+  import AnimalArt from './animals/AnimalArt.svelte';
 
   let {
-    kind,
+    species,
     cx,
     feet,
     width = 200,
@@ -15,9 +13,10 @@
     happy = false,
     flip = false,
     bounce = 0,
+    still = false,
     ontap,
   }: {
-    kind: AnimalKind;
+    species: Species;
     /** Midden (x) en voetjes (y) in de scène. Leeg = losse tekening. */
     cx?: number;
     feet?: number;
@@ -28,13 +27,15 @@
     flip?: boolean;
     /** Verhoog dit getal om van buitenaf een hupje te laten doen. */
     bounce?: number;
+    /** Geen animaties (bijv. in het huisoverzicht) en niet aantikbaar. */
+    still?: boolean;
     ontap?: () => void;
   } = $props();
 
-  // viewBox is 240 × 280; de voetjes staan op 255/280 van de hoogte.
-  const height = $derived((width * 280) / 240);
+  // Tekening is 200 × 240 (voetjes op y=232); viewBox -20 -40 240 290.
+  const height = $derived((width * 290) / 240);
   const x = $derived(cx === undefined ? 0 : cx - width / 2);
-  const y = $derived(feet === undefined ? 0 : feet - (height * 255) / 280);
+  const y = $derived(feet === undefined ? 0 : feet - (height * 272) / 290);
   let showName = $state(false);
   let nameTimer: ReturnType<typeof setTimeout>;
   // Ieder dier een eigen ritme, zodat ze niet tegelijk knipperen.
@@ -59,6 +60,7 @@
   });
 
   function tap(e: PointerEvent) {
+    if (still) return;
     e.preventDefault();
     hop();
     tapHappy = true;
@@ -80,33 +82,28 @@
   {y}
   {width}
   {height}
-  viewBox="-20 -40 240 280"
+  viewBox="-20 -40 240 290"
   overflow="visible"
   class="sprite"
+  class:still
   style="--delay:{delay}s"
   role="button"
   tabindex="-1"
-  aria-label={kind}
+  aria-label={name ?? species}
   onpointerdown={tap}
 >
   <!-- schaduw -->
-  <ellipse cx="100" cy="216" rx="66" ry="10" fill="var(--ink)" opacity=".13" class="shadow" class:hopping />
+  <ellipse cx="100" cy="233" rx="62" ry="9" fill="#3B2A1E" opacity=".16" class="shadow" class:hopping />
   <g class="whole" class:hopping>
     <g transform={flip ? 'translate(200 0) scale(-1 1)' : undefined}>
-      {#if kind === 'bunny'}
-        <Bunny happy={happy || tapHappy} />
-      {:else if kind === 'kitten'}
-        <Kitten happy={happy || tapHappy} />
-      {:else}
-        <Duckling happy={happy || tapHappy} />
-      {/if}
+      <AnimalArt {species} happy={happy || tapHappy} />
     </g>
   </g>
   {#if showName && name}
     <g class="name-tag">
-      <rect x={100 - (name.length * 11 + 34) / 2} y="-34" width={name.length * 11 + 34} height="40" rx="20" fill="var(--paper)" stroke="var(--ink)" stroke-width="3.5" />
-      <path d="M92 5 L100 16 L108 5" fill="var(--paper)" stroke="var(--ink)" stroke-width="3.5" stroke-linejoin="round" />
-      <rect x="90" y="1" width="20" height="5" fill="var(--paper)" />
+      <rect x={100 - (name.length * 11 + 34) / 2} y="-34" width={name.length * 11 + 34} height="40" rx="20" fill="#FFFCF6" stroke="#5B4636" stroke-width="2.5" />
+      <path d="M92 5 L100 15 L108 5" fill="#FFFCF6" stroke="#5B4636" stroke-width="2.5" stroke-linejoin="round" />
+      <rect x="90" y="1" width="20" height="4" fill="#FFFCF6" />
       <text x="100" y="-6" text-anchor="middle" class="name-text">{name}</text>
     </g>
   {/if}
@@ -114,9 +111,9 @@
     <g class="heart" style="--dx:{h.dx}px">
       <path
         d="M100 40 C 86 31, 80 24, 80 17 C 80 11, 85 7, 90 7 C 94 7, 97 9, 100 12 C 103 9, 106 7, 110 7 C 115 7, 120 11, 120 17 C 120 24, 114 31, 100 40 Z"
-        fill="var(--pink-deep)"
-        stroke="var(--ink)"
-        stroke-width="3.5"
+        fill="#E07A5F"
+        stroke="#8C3F2B"
+        stroke-width="2.5"
         stroke-linejoin="round"
       />
     </g>
@@ -124,6 +121,11 @@
 </svg>
 
 <style>
+  .sprite.still,
+  .sprite.still :global(*) {
+    animation: none !important;
+    pointer-events: none;
+  }
   .sprite {
     cursor: pointer;
     -webkit-tap-highlight-color: transparent;
@@ -155,6 +157,9 @@
     transform-box: fill-box;
     transform-origin: 50% 100%;
   }
+  .sprite :global(.ear.flop) {
+    transform-origin: 50% 0;
+  }
   .sprite :global(.ear-l) {
     animation: twitch-l 7s ease-in-out infinite;
     animation-delay: var(--delay);
@@ -185,7 +190,7 @@
     font-family: var(--font);
     font-weight: 650;
     font-size: 22px;
-    fill: var(--ink);
+    fill: #3f3229;
   }
   @keyframes pop-in {
     from {
