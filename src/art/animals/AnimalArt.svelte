@@ -24,6 +24,11 @@
   import Polarbear from './Polarbear.svelte';
   import Unicorn from './Unicorn.svelte';
   import Dragon from './Dragon.svelte';
+  import Chick from './Chick.svelte';
+  import Calf from './Calf.svelte';
+  import Foal from './Foal.svelte';
+  import Goat from './Goat.svelte';
+  import Hamster from './Hamster.svelte';
 
   let { species, happy = false }: { species: Species; happy?: boolean } = $props();
 </script>
@@ -48,4 +53,9 @@
 {:else if species === 'polarbear'}<Polarbear {happy} />
 {:else if species === 'unicorn'}<Unicorn {happy} />
 {:else if species === 'dragon'}<Dragon {happy} />
+{:else if species === 'chick'}<Chick {happy} />
+{:else if species === 'calf'}<Calf {happy} />
+{:else if species === 'foal'}<Foal {happy} />
+{:else if species === 'goat'}<Goat {happy} />
+{:else if species === 'hamster'}<Hamster {happy} />
 {:else}<Lamb {happy} />{/if}

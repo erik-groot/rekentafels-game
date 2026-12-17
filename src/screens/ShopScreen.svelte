@@ -41,7 +41,7 @@
     const homes = homesFor(s.id);
     if (!homes.some((h) => game.areas.includes(h))) return { ok: false, text: `Bouw eerst ${theName(homes[0])}` };
     if (freeHomes(game, s.id).length === 0) return { ok: false, text: 'Geen plek meer' };
-    return { ok: true, text: s.home === 'binnen' ? 'Woont in huis of dorp' : s.home === 'overal' ? 'Woont overal' : `${theName(s.home, true)} of het dorp` };
+    return { ok: true, text: s.home === 'binnen' ? 'Woont in huis of dorp' : s.home === 'overal' ? 'Woont overal' : areaDef(s.home).village ? `Woont in ${theName(s.home)}` : `${theName(s.home, true)} of het dorp` };
   }
 
   function getAnimal(s: SpeciesDef) {

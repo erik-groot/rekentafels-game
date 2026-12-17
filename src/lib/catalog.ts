@@ -11,6 +11,11 @@ export type Species =
   | 'glider'
   | 'joey'
   | 'koala'
+  | 'hamster'
+  | 'chick'
+  | 'goat'
+  | 'calf'
+  | 'foal'
   // alleen te verdienen met een diploma of een mix
   | 'hedgehog'
   | 'fox'
@@ -95,7 +100,7 @@ export interface SpeciesDef {
   label: string;
   price: number;
   /** 'binnen' = elke kamer in het huis; 'overal' = elk verblijf; anders één buitenverblijf. */
-  home: 'binnen' | 'overal' | 'tuin' | 'weide' | 'vijver' | 'bos' | 'australie';
+  home: 'binnen' | 'overal' | 'tuin' | 'weide' | 'vijver' | 'bos' | 'australie' | 'boerderij';
   /** Niet te koop: verdien je met een tafeldiploma of een mix. */
   exclusive?: 'diploma' | 'mix';
   /** Breedte in de scène (1600 × 1000). */
@@ -113,6 +118,11 @@ export const SPECIES: SpeciesDef[] = [
   { id: 'glider', label: 'Suikereekhoorn', price: 70, home: 'bos', width: 210, names: ['Suiker', 'Snoepje', 'Zoefje', 'Glimmer', 'Mochi'] },
   { id: 'joey', label: 'Kangoeroe', price: 80, home: 'australie', width: 260, names: ['Joey', 'Skippy', 'Roo', 'Kira', 'Hopper'] },
   { id: 'koala', label: 'Koala', price: 90, home: 'australie', width: 250, names: ['Kobi', 'Mila', 'Koko', 'Eucy', 'Bluey'] },
+  { id: 'hamster', label: 'Hamster', price: 30, home: 'binnen', width: 200, names: ['Hammie', 'Pindakaas', 'Wangetje', 'Muis', 'Koekje'] },
+  { id: 'chick', label: 'Kuikentje', price: 40, home: 'boerderij', width: 180, names: ['Piep', 'Geeltje', 'Tjilp', 'Donsje', 'Kuiken'] },
+  { id: 'goat', label: 'Geitje', price: 70, home: 'boerderij', width: 240, names: ['Sikkie', 'Mekker', 'Heidi', 'Hupsie', 'Kaatje'] },
+  { id: 'calf', label: 'Kalfje', price: 90, home: 'boerderij', width: 270, names: ['Klara', 'Boe', 'Melkie', 'Vlekje', 'Bertha'] },
+  { id: 'foal', label: 'Veulen', price: 110, home: 'boerderij', width: 260, names: ['Storm', 'Pluk', 'Hazel', 'Sterre', 'Bliksem'] },
   // Diplomadieren (één per tafel) en mixdieren
   { id: 'hedgehog', label: 'Egeltje', price: 0, home: 'overal', exclusive: 'diploma', width: 210, names: ['Prikkie', 'Stekel', 'Bolletje'] },
   { id: 'fox', label: 'Vosje', price: 0, home: 'overal', exclusive: 'diploma', width: 240, names: ['Vos', 'Roosje', 'Sly'] },
@@ -348,5 +358,5 @@ export function homesFor(species: Species): AreaId[] {
   const home = speciesDef(species).home;
   if (home === 'overal') return AREAS.map((a) => a.id);
   const own = home === 'binnen' ? HOUSE_AREAS.filter((a) => a.kind === 'indoor').map((a) => a.id) : [home];
-  return [...own, ...VILLAGE_AREAS.map((a) => a.id)];
+  return [...own, ...VILLAGE_AREAS.map((a) => a.id).filter((id) => !own.includes(id))];
 }
