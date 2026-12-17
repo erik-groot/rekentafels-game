@@ -1,0 +1,161 @@
+# Plan: tafelspel met babydierenopvang
+
+Een rekenspel voor de iPad (groep 4) waarin je met tafelsommen muntjes verdient en daarmee je eigen opvang voor babydieren opbouwt.
+
+---
+
+## 1. Ontwerpprincipes
+
+1. **Leren eerst, spel als beloning.** Elke ronde is kort (10 sommen, 2 à 3 minuten). Daarna mag ze bouwen in de opvang. Muntjes verdien je alleen met rekenen.
+2. **Nooit straffen.** Een fout antwoord kost niets. Je ziet het goede antwoord met een plaatje, en die som komt later terug. Dieren worden nooit ziek, verdrietig of weggehaald als ze een paar dagen niet speelt (geen schuldgevoel).
+3. **Eerlijke beloningen.** Je kunt niets kopen met echt geld en er zijn geen gokelementen. Een "verrassingsei" verdien je alleen met een doel, en je weet vooraf wat erin kan zitten.
+4. **Snel en soepel op de iPad.** Grote knoppen, een eigen cijfertoetsenbord (niet het iOS-toetsenbord), werkt offline, laadt in een tel en draait op 60 fps.
+5. **Mooi en consequent.** Eén zachte, ronde "kawaii"-stijl met pastelkleuren voor alle dieren, kamers en knoppen.
+
+---
+
+## 2. De leercurve
+
+### 2.1 Stappen per tafel
+Elke tafel (1 t/m 10) heeft 5 stappen. Elke stap haal je met 1 tot 3 sterren.
+
+| Stap | Naam | Wat | Voorbeeld |
+|---|---|---|---|
+| 1 | **Snappen** | Tafel als groepjes, met plaatjes | 3 mandjes met 4 eendjes = ? |
+| 2 | **Op volgorde** | De tafel van boven naar beneden | 1×4, 2×4, 3×4 … |
+| 3 | **Door elkaar** | Dezelfde tafel, willekeurige volgorde | 7×4, 2×4, 9×4 … |
+| 4 | **Omgekeerd** | Ontbrekend getal (een opstapje naar delen) | ? × 4 = 28 |
+| 5 | **Vlot** | Door elkaar en snel (een bliksemster bij antwoord binnen ~4 s) | geen aftellende klok, alleen een bonus |
+
+**Tafeldiploma:** de hele tafel door elkaar, foutloos. Dat levert een grote beloning op (zie §3).
+
+### 2.2 Volgorde van de tafels
+Veel methodes doen in groep 4 eerst **1, 2, 10, 5**, daarna **3 en 4**, en in groep 5 **6, 7, 8 en 9**. Op het ouderscherm kun je de volgorde instellen, zodat het spel aansluit bij wat ze op school doet.
+
+### 2.3 Gemengde levels
+Je speelt een gemengd level vrij als de tafels erin minstens stap 3 hebben gehaald.
+
+| Level | Tafels |
+|---|---|
+| Mix 1 | 1, 2, 10 |
+| Mix 2 | 2, 5, 10 |
+| Mix 3 | 1 t/m 5 en 10 |
+| Mix 4 | 6 en 7 |
+| Mix 5 | 8 en 9 |
+| Mix 6 | 6 t/m 9 |
+| Grote mix | alle tafels |
+| Meesterlevel | alle tafels, vlot, ook omgekeerd |
+
+Het voelt als een kaart met eilandjes of paadjes door de opvang: elk level is een plekje dat je ontgrendelt.
+
+### 2.4 Slim herhalen (onder de motorkap)
+- Elk van de 100 sommen (1×1 t/m 10×10) heeft een eigen **beheersingsniveau** (Leitner-bakjes 0 t/m 4) en een gemiddelde antwoordtijd.
+- Een ronde bestaat voor ~70% uit sommen van het gekozen level en voor ~30% uit herhaling van sommen die ze nog lastig vindt of lang niet heeft gezien.
+- Een fout antwoord komt in dezelfde ronde nog één keer terug.
+- `3×7` en `7×3` tellen apart, maar het spel laat zien dat ze bij elkaar horen ("omdraaisom").
+
+---
+
+## 3. Gamification en economie
+
+### 3.1 Valuta
+- **Muntjes** 🪙: de gewone munt, voor dieren, kamers en spulletjes.
+- **Hartjes** 💗: verdien je met verzorgen (aaien, voeren, spelen). Ze verhogen de vriendschap met een dier, wat nieuwe animaties en accessoires vrijspeelt.
+- **Sterren** ⭐ (per stap) en **diploma's**: laten de voortgang zien en ontgrendelen nieuwe gebieden.
+
+Hoe de munt heet, kan je dochter zelf kiezen. Dat is maar één instelling.
+
+### 3.2 Beloningen (startwaarden, later bij te stellen)
+| Gebeurtenis | Beloning |
+|---|---|
+| Goed antwoord | 1 muntje |
+| Bliksemantwoord (< ~4 s) | +1 muntje |
+| Ronde klaar | +5 |
+| Ronde foutloos | +10 en een confetti-moment |
+| Reeks van 5 goed op rij | +3 |
+| Nieuwe ster bij een stap | +15 |
+| **Tafeldiploma** | +50 en een **exclusief diertje** dat je niet kunt kopen (bv. tafel van 7 levert een uiltje op) |
+| Dagdoel (bv. 3 rondjes) | een cadeaukistje |
+| Weekdoel / reeks van dagen | een verrassingsei met een speciaal diertje |
+
+Het doel is dat ze **elke speelsessie van ~10 minuten iets nieuws kan kopen of uitpakken**. De prijzen zijn daarop afgesteld: een eerste dier kost ~30 muntjes, een nieuw verblijf ~120, spulletjes 10 tot 40.
+
+### 3.3 De opvang
+- **Start:** een leeg grasveldje met een klein huisje en één gratis baby (een konijntje).
+- **Verblijven** bouw je één voor één. Elk verblijf heeft vaste plekken voor spulletjes, zodat het altijd netjes blijft:
+  - Knuffelhoek: kitten, puppy, cavia
+  - Weide: lammetje, veulen, kalfje, biggetje
+  - Vijver: eendje, otter, kikkertje
+  - Bos: vosje, egeltje, hertje, eekhoorntje
+  - IJsland: pinguïn, zeehondje, ijsbeertje
+  - Jungle: olifantje, panda, aapje, giraffe
+- **Inrichting:** mandjes, kussens, speeltjes, planten, lampjes, behang en vloertjes, per verblijf in een eigen thema.
+- **Verzorgen:** tik op een dier en het reageert (springt, knippert, maakt een geluidje). Voeren en spelen leveren hartjes op. Er zijn geen meters die leeglopen.
+- **Dierenpaspoort:** elk dier krijgt een naam die zij kiest, met een fotootje en een vriendschapslevel. Ook een plakboek met alle dieren die je kunt verzamelen (silhouetten van dieren die je nog niet hebt).
+- **Vrijspelen aan leren koppelen:** sommige verblijven vragen ook een diploma (de IJsland bijvoorbeeld de tafel van 3), zodat bouwen en leren samen oplopen.
+
+---
+
+## 4. Techniek
+
+| Onderdeel | Keuze | Waarom |
+|---|---|---|
+| Framework | **Svelte 5 + TypeScript + Vite** | Kleine bundel, erg snel, ingebouwde overgangen en animaties |
+| Graphics | **SVG-componenten** en CSS/Web Animations | Scherp op Retina, kleine bestanden, makkelijk te animeren en in te kleuren |
+| Opvangscène | DOM/SVG met gelaagde scène (lucht, achtergrond, verblijf, dieren) | Ruim snel genoeg. PixiJS alleen als het later nodig blijkt |
+| Geluid | Web Audio API en korte geluidseffecten | Muntjes, "goed!", dierengeluidjes. Muziek optioneel en uit te zetten |
+| Opslag | **IndexedDB** op de iPad, plus **back-up/sync naar de Mac Mini** | iOS kan opslag van websites opruimen. De server-back-up voorkomt dat haar opvang kwijtraakt |
+| Server | Kleine Node-server (Hono) die de app serveert en `/api/save` met SQLite | Eén proces op de Mac Mini, ook voor het ouderdashboard |
+| PWA | `vite-plugin-pwa`: manifest, service worker, offline, liggende modus, schermvullend | Op het beginscherm voelt het als een echte app |
+| Testen | Vitest voor de rekenkern en beloningen, Playwright voor iPad-schermafmetingen | De leerlogica moet kloppen |
+
+### Hosting met Tailscale
+1. Op de Mac Mini: Node 22 (of Docker), en Tailscale aan.
+2. App starten op poort 3000 (met launchd, zodat hij na een herstart vanzelf weer draait).
+3. `tailscale serve --bg 3000` levert `https://<mac-mini>.<tailnet>.ts.net` op, met een echt HTTPS-certificaat. Dat is nodig voor een PWA en service worker.
+4. iPad: Tailscale-app installeren en inloggen, dan in Safari *Deel → Zet op beginscherm*.
+5. Werkt Tailscale even niet? Dan draait de app gewoon offline vanaf de iPad en synchroniseert hij later.
+
+Updates uitrollen: `git pull && npm run build` op de Mac Mini (of een klein deploy-script). De PWA meldt een update en laadt de nieuwe versie bij de volgende start.
+
+---
+
+## 5. Visuele assets: de belangrijkste keuze
+
+| Route | Plus | Min |
+|---|---|---|
+| **A. Ik teken alles als SVG** (kawaii: rond, pastel, grote ogen, blosjes) | Volledig consequent, haarscherp, animeerbaar (knipperen, oren, staart), gratis, snel aan te passen | Vlakke illustratiestijl, geen geschilderde look |
+| **B. AI-gegenereerde illustraties** (beeldmodel naar keuze) | Rijker en "schilderachtiger" | Consistentie tussen tientallen dieren is lastig, achtergronden moeten eruit, minder makkelijk te animeren |
+| **C. Gekocht asset pack** (itch.io / Creative Market, ~€10–40) | Professioneel getekend | Je bent afhankelijk van welke dieren erin zitten, en de licentie moet je checken |
+
+**Advies:** begin met **A**. Alle assets staan in één manifest (`assets.ts`), dus elk dier of verblijf kun je later los vervangen door B of C. Voor route B kan ik een stijlgids met vaste prompts maken, plus een script dat afbeeldingen bijsnijdt, de achtergrond verwijdert en ze naar WebP omzet.
+
+Vóór de rest bouwen we eerst een **stijlproef**: drie babydieren, één verblijf en het somscherm. Daarmee kunnen jullie (en je dochter!) de stijl goedkeuren.
+
+---
+
+## 6. Fasering
+
+| Fase | Inhoud | Resultaat |
+|---|---|---|
+| **0. Fundament** | Projectopzet, PWA, server, deploy-script, Tailscale-instructies | Lege app staat op de iPad |
+| **1. Stijlproef** | Kleurenpalet, lettertype, 3 dieren, 1 verblijf, somscherm, cijfertoetsenbord | Stijl goedgekeurd |
+| **2. Rekenkern** | Sommengenerator, 5 stappen per tafel, beheersing per som, rondes, sterren | Speelbaar oefenen van alle tafels |
+| **3. Opvang MVP** | Muntjes, winkel, 2 verblijven, ~8 dieren, plaatsen van spulletjes, tikken en reageren | De kern-loop werkt: rekenen, verdienen, bouwen |
+| **4. Doelen** | Diploma's, exclusieve dieren, dag- en weekdoelen, cadeaukistjes, plakboek | Langetermijnmotivatie |
+| **5. Uitbreiden** | Alle 6 verblijven, ~25 dieren, ~80 decorstukken, gemengde levels en kaart | Inhoud voor heel groep 4 en 5 |
+| **6. Ouderdeel** | Ouderscherm (achter een volwassenensom): tafelvolgorde, heatmap van lastige sommen, back-up/herstel | Je ziet waar ze staat |
+| **7. Polish** | Geluid, muziek, onboarding, animaties, prestaties testen op de echte iPad | Af en mooi |
+
+Na fase 3 is er al een spel dat ze echt kan spelen. Daarna kunnen we in kleine stappen uitbreiden en bijsturen op wat zij leuk vindt.
+
+---
+
+## 7. Nodig van jou
+
+- **Mac Mini:** Node 22 (via Homebrew) of Docker, en Tailscale aan.
+- **iPad:** de Tailscale-app, ingelogd op hetzelfde tailnet. Welk model en welke iPadOS-versie het is, helpt bij het testen.
+- **Keuzes:**
+  - welke assetroute (A/B/C),
+  - welke tafels ze nu op school doet,
+  - eventueel: naam van de opvang, naam van de munt en haar favoriete dieren (leuk om haar zelf te laten kiezen).
