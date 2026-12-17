@@ -1,7 +1,7 @@
 <script lang="ts">
   import { onMount } from 'svelte';
   import { registerSW } from 'virtual:pwa-register';
-  import type { AreaId } from './lib/catalog';
+  import { areaDef, type AreaId } from './lib/catalog';
   import { game, syncFromServer } from './lib/game.svelte';
   import type { Level } from './lib/learn';
   import { sfx, startMusic, stopMusic, unlockAudio } from './lib/sound';
@@ -11,9 +11,11 @@
   import PlayScreen from './screens/PlayScreen.svelte';
   import RoomScreen from './screens/RoomScreen.svelte';
   import ShopScreen from './screens/ShopScreen.svelte';
+  import VillageScreen from './screens/VillageScreen.svelte';
 
   type Screen =
     | { name: 'house' }
+    | { name: 'village' }
     | { name: 'room'; area: AreaId }
     | { name: 'shop'; from: Screen }
     | { name: 'learn' }
@@ -59,6 +61,7 @@
   });
 
   const house = () => (screen = { name: 'house' });
+  const village = () => (screen = { name: 'village' });
   const shop = () => (screen = { name: 'shop', from: screen.name === 'shop' ? screen.from : screen });
   const learn = () => {
     sfx.pop();
@@ -76,11 +79,13 @@
 />
 
 {#if screen.name === 'house'}
-  <HouseScreen onopen={(area) => (screen = { name: 'room', area })} onshop={shop} onplay={learn} onalbum={() => (screen = { name: 'album' })} onparent={() => (screen = { name: 'parent' })} {updateReady} onupdate={() => applyUpdate?.()} />
+  <HouseScreen onopen={(area) => (screen = { name: 'room', area })} onshop={shop} onplay={learn} onalbum={() => (screen = { name: 'album' })} onparent={() => (screen = { name: 'parent' })} onvillage={village} {updateReady} onupdate={() => applyUpdate?.()} />
 {:else if screen.name === 'room'}
   {#key screen.area}
-    <RoomScreen area={screen.area} onback={house} onshop={shop} />
+    <RoomScreen area={screen.area} onback={areaDef(screen.area).village ? village : house} onshop={shop} />
   {/key}
+{:else if screen.name === 'village'}
+  <VillageScreen onopen={(area) => (screen = { name: 'room', area })} onhome={house} onshop={shop} onplay={learn} />
 {:else if screen.name === 'shop'}
   {@const from = screen.from}
   <ShopScreen onback={() => back(from)} onplay={learn} />

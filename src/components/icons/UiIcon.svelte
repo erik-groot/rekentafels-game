@@ -1,11 +1,13 @@
 <script lang="ts">
   // Lijn-iconen voor de UI.
-  type Name = 'home' | 'shop' | 'brush' | 'back' | 'pencil' | 'lock' | 'check' | 'paw' | 'book' | 'gear' | 'medal' | 'play' | 'move' | 'download' | 'upload';
+  type Name = 'home' | 'shop' | 'brush' | 'back' | 'pencil' | 'lock' | 'check' | 'paw' | 'book' | 'gear' | 'medal' | 'play' | 'move' | 'download' | 'upload' | 'village';
   let { name, size = 26 }: { name: Name; size?: number } = $props();
 </script>
 
 <svg width={size} height={size} viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-  {#if name === 'home'}
+  {#if name === 'village'}
+    <path d="M4 40 V24 L13 16 L22 24 V40" /><path d="M22 40 V18 L33 8 L44 18 V40" /><path d="M2 40 H46" /><path d="M30 40 V31 H36 V40" />
+  {:else if name === 'home'}
     <path d="M7 22 L24 8 L41 22" /><path d="M12 19 V40 H36 V19" /><path d="M20 40 V29 H28 V40" />
   {:else if name === 'shop'}
     <path d="M8 18 H40 L37 40 H11 Z" /><path d="M17 18 V14 a7 7 0 0 1 14 0 V18" />

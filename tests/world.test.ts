@@ -102,3 +102,30 @@ describe('namen van verblijven', () => {
     expect(theName('australie', true)).toBe('Australië');
   });
 });
+
+describe('het dorp', () => {
+  it('elk dier mag in een dorpsgebouw wonen', async () => {
+    const { SPECIES, VILLAGE_AREAS, homesFor, residentsOf } = await import('../src/lib/catalog');
+    expect(VILLAGE_AREAS.length).toBeGreaterThanOrEqual(8);
+    for (const sp of SPECIES) for (const a of VILLAGE_AREAS) expect(homesFor(sp.id), `${sp.id} in ${a.id}`).toContain(a.id);
+    for (const a of VILLAGE_AREAS) expect(residentsOf(a).length).toBe(SPECIES.filter((s) => !s.exclusive).length);
+  });
+  it('een eendje kan bij de bakker wonen, maar niet in de keuken', () => {
+    const s = rich();
+    expect(buyArea(s, 'bakkerij').ok).toBe(true);
+    expect(buyArea(s, 'keuken').ok).toBe(true);
+    expect(buyAnimal(s, 'duckling', 'keuken').ok).toBe(false);
+    expect(buyAnimal(s, 'duckling', 'bakkerij').ok).toBe(true);
+  });
+  it('dorpsspullen passen in de dorpsgebouwen', async () => {
+    const { DECOR, VILLAGE_AREAS } = await import('../src/lib/catalog');
+    for (const d of DECOR.filter((d) => d.village)) {
+      expect(VILLAGE_AREAS.some((a) => a.slots.some((slot) => fitsSlot(d, slot))), d.id).toBe(true);
+    }
+  });
+  it('het huisoverzicht bevat geen dorpsgebouwen', async () => {
+    const { HOUSE_AREAS } = await import('../src/lib/catalog');
+    expect(HOUSE_AREAS.some((a) => a.village)).toBe(false);
+    expect(HOUSE_AREAS.length).toBe(9);
+  });
+});

@@ -18,11 +18,13 @@
     onplay,
     onalbum,
     onparent,
+    onvillage,
     updateReady = false,
     onupdate,
   }: {
     onalbum: () => void;
     onparent: () => void;
+    onvillage: () => void;
     onopen: (a: AreaId) => void;
     onshop: () => void;
     onplay: () => void;
@@ -78,8 +80,9 @@
 
   <footer>
     <span class="left">
-      <button class="ui-btn navy" onclick={onshop}><UiIcon name="shop" /> Winkel</button>
-      <button class="ui-btn" onclick={onalbum}><UiIcon name="book" /> Plakboek</button>
+      <button class="ui-btn navy" onclick={onshop}><UiIcon name="shop" /><span class="lbl">Winkel</span></button>
+      <button class="ui-btn" onclick={onalbum}><UiIcon name="book" /><span class="lbl">Plakboek</span></button>
+      <button class="ui-btn sage" onclick={onvillage}><UiIcon name="village" /><span class="lbl">Dorp</span></button>
     </span>
     <button class="ui-btn coral play" onclick={onplay}>Rekenen en verdienen</button>
   </footer>
@@ -219,6 +222,11 @@
     font-size: 1.45rem;
     min-height: 3.8rem;
     padding: 0 1.4em;
+  }
+  @media (max-width: 900px) {
+    .lbl {
+      display: none;
+    }
   }
   .update {
     position: absolute;

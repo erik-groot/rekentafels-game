@@ -24,7 +24,26 @@ export type Species =
   | 'polarbear'
   | 'unicorn'
   | 'dragon';
-export type AreaId = 'woonkamer' | 'keuken' | 'slaapkamer' | 'speelkamer' | 'tuin' | 'weide' | 'vijver' | 'bos' | 'australie';
+export type AreaId =
+  | 'woonkamer'
+  | 'keuken'
+  | 'slaapkamer'
+  | 'speelkamer'
+  | 'tuin'
+  | 'weide'
+  | 'vijver'
+  | 'bos'
+  | 'australie'
+  // het dorp
+  | 'dierenarts'
+  | 'bakkerij'
+  | 'speeltuin'
+  | 'school'
+  | 'gymzaal'
+  | 'bibliotheek'
+  | 'kapper'
+  | 'ijssalon'
+  | 'boerderij';
 export type Place = 'wall' | 'floor' | 'outdoor';
 export type DecorId =
   | 'bank'
@@ -43,7 +62,33 @@ export type DecorId =
   | 'hooi'
   | 'bloemen'
   | 'bankje'
-  | 'voerbak';
+  | 'voerbak'
+  // extra spullen
+  | 'kussen'
+  | 'knuffel'
+  | 'slinger'
+  | 'aquarium'
+  | 'vogelhuisje'
+  | 'lantaarn'
+  // dorp
+  | 'onderzoekstafel'
+  | 'pleisterkast'
+  | 'taart'
+  | 'broodkast'
+  | 'schoolbank'
+  | 'wereldbol'
+  | 'trampoline'
+  | 'ballenbak'
+  | 'zitzak'
+  | 'boekenkast'
+  | 'badkuip'
+  | 'spiegel'
+  | 'ijskar'
+  | 'schommel'
+  | 'glijbaan'
+  | 'zandbak'
+  | 'trog'
+  | 'kruiwagen';
 
 export interface SpeciesDef {
   id: Species;
@@ -113,7 +158,26 @@ export interface Spot {
   feet: number;
 }
 
-export type Theme = 'sage' | 'cream-tiles' | 'dusty-blue' | 'mustard' | 'garden' | 'meadow' | 'pond' | 'forest' | 'outback';
+export type Theme =
+  | 'sage'
+  | 'cream-tiles'
+  | 'dusty-blue'
+  | 'mustard'
+  | 'garden'
+  | 'meadow'
+  | 'pond'
+  | 'forest'
+  | 'outback'
+  // dorp
+  | 'vet'
+  | 'bakery'
+  | 'school'
+  | 'gym'
+  | 'library'
+  | 'salon'
+  | 'icecream'
+  | 'playground'
+  | 'farm';
 
 export interface AreaDef {
   id: AreaId;
@@ -125,8 +189,12 @@ export interface AreaDef {
   theme: Theme;
   slots: Slot[];
   spots: Spot[];
-  /** Plek in het huisoverzicht (scène 3060 × 1000). */
+  /** Plek in het huisoverzicht (scène 3060 × 1000) of, in het dorp, het kavel (scène 3600 × 1000). */
   box: { x: number; y: number; w: number; h: number };
+  /** Staat in het dorp in plaats van bij het huis. Elk dier mag hier wonen. */
+  village?: boolean;
+  /** Kleuren van de gevel in het dorp. */
+  facade?: { wall: string; roof: string; trim: string };
 }
 
 const INDOOR_SLOTS: Slot[] = [
@@ -180,7 +248,20 @@ export const AREAS: AreaDef[] = [
   },
   { id: 'bos', name: 'Bos', article: 'het', kind: 'outdoor', price: 140, theme: 'forest', slots: OUTDOOR_SLOTS, spots: OUTDOOR_SPOTS, box: { x: 2200, y: 730, w: 400, h: 143 } },
   { id: 'australie', name: 'Australië', article: '', kind: 'outdoor', price: 200, theme: 'outback', slots: OUTDOOR_SLOTS, spots: OUTDOOR_SPOTS, box: { x: 2630, y: 730, w: 400, h: 143 } },
+  // Het dorp: gebouwen langs de straat (kavels in een scène van 3600 × 1000, grond op y = 800).
+  { id: 'dierenarts', name: 'Dierenarts', kind: 'indoor', price: 250, theme: 'vet', slots: INDOOR_SLOTS, spots: INDOOR_SPOTS, village: true, facade: { wall: '#F4F1EA', roof: '#81B29A', trim: '#4E7563' }, box: { x: 140, y: 800, w: 340, h: 380 } },
+  { id: 'bakkerij', name: 'Bakkerij', kind: 'indoor', price: 300, theme: 'bakery', slots: INDOOR_SLOTS, spots: INDOOR_SPOTS, village: true, facade: { wall: '#F2CC8F', roof: '#B5604B', trim: '#8C4F3A' }, box: { x: 530, y: 800, w: 320, h: 340 } },
+  { id: 'speeltuin', name: 'Speeltuin', kind: 'outdoor', price: 300, theme: 'playground', slots: OUTDOOR_SLOTS, spots: OUTDOOR_SPOTS, village: true, box: { x: 900, y: 800, w: 400, h: 200 } },
+  { id: 'school', name: 'School', kind: 'indoor', price: 350, theme: 'school', slots: INDOOR_SLOTS, spots: INDOOR_SPOTS, village: true, facade: { wall: '#C9705A', roof: '#5B6B7F', trim: '#F4ECDD' }, box: { x: 1350, y: 800, w: 400, h: 440 } },
+  { id: 'gymzaal', name: 'Gymzaal', kind: 'indoor', price: 400, theme: 'gym', slots: INDOOR_SLOTS, spots: INDOOR_SPOTS, village: true, facade: { wall: '#AFC2D4', roof: '#3D5A80', trim: '#26394F' }, box: { x: 1800, y: 800, w: 380, h: 340 } },
+  { id: 'bibliotheek', name: 'Bibliotheek', kind: 'indoor', price: 450, theme: 'library', slots: INDOOR_SLOTS, spots: INDOOR_SPOTS, village: true, facade: { wall: '#9C6B8E', roof: '#5E3F57', trim: '#F4ECDD' }, box: { x: 2230, y: 800, w: 340, h: 400 } },
+  { id: 'kapper', name: 'Dierenkapper', kind: 'indoor', price: 500, theme: 'salon', slots: INDOOR_SLOTS, spots: INDOOR_SPOTS, village: true, facade: { wall: '#F4C9D0', roof: '#C9607A', trim: '#8E3F54' }, box: { x: 2620, y: 800, w: 300, h: 330 } },
+  { id: 'ijssalon', name: 'IJssalon', kind: 'indoor', price: 550, theme: 'icecream', slots: INDOOR_SLOTS, spots: INDOOR_SPOTS, village: true, facade: { wall: '#CDE7DD', roof: '#E07A5F', trim: '#9C4D3B' }, box: { x: 2970, y: 800, w: 300, h: 320 } },
+  { id: 'boerderij', name: 'Boerderij', kind: 'outdoor', price: 600, theme: 'farm', slots: OUTDOOR_SLOTS, spots: OUTDOOR_SPOTS, village: true, box: { x: 3320, y: 800, w: 440, h: 200 } },
 ];
+
+export const HOUSE_AREAS = AREAS.filter((a) => !a.village);
+export const VILLAGE_AREAS = AREAS.filter((a) => a.village);
 
 export interface DecorDef {
   id: DecorId;
@@ -190,6 +271,8 @@ export interface DecorDef {
   /** Natuurlijke maat in de scène. */
   w: number;
   h: number;
+  /** Hoort bij een gebouw in het dorp (staat in de winkel onder "Dorp"). */
+  village?: boolean;
 }
 
 export const DECOR: DecorDef[] = [
@@ -210,6 +293,31 @@ export const DECOR: DecorDef[] = [
   { id: 'hok', name: 'Konijnenhok', price: 45, place: 'outdoor', w: 440, h: 360 },
   { id: 'boomstam', name: 'Holle boomstam', price: 20, place: 'outdoor', w: 360, h: 160 },
   { id: 'eucalyptus', name: 'Eucalyptusboompje', price: 30, place: 'outdoor', w: 300, h: 440 },
+  { id: 'kussen', name: 'Grote kussens', price: 15, place: 'floor', w: 320, h: 140 },
+  { id: 'knuffel', name: 'Knuffelbeer', price: 20, place: 'floor', w: 200, h: 220 },
+  { id: 'slinger', name: 'Vlaggetjes', price: 10, place: 'wall', w: 320, h: 120 },
+  { id: 'aquarium', name: 'Aquarium', price: 40, place: 'floor', w: 340, h: 330 },
+  { id: 'vogelhuisje', name: 'Vogelhuisje', price: 20, place: 'outdoor', w: 180, h: 380 },
+  { id: 'lantaarn', name: 'Lantaarn', price: 25, place: 'outdoor', w: 120, h: 470 },
+  // spullen voor het dorp (passen ook in het huis)
+  { id: 'onderzoekstafel', name: 'Onderzoekstafel', price: 40, place: 'floor', w: 420, h: 250, village: true },
+  { id: 'pleisterkast', name: 'Pleisterkastje', price: 20, place: 'wall', w: 220, h: 220, village: true },
+  { id: 'taart', name: 'Taart', price: 25, place: 'floor', w: 240, h: 230, village: true },
+  { id: 'broodkast', name: 'Broodkast', price: 35, place: 'floor', w: 400, h: 330, village: true },
+  { id: 'schoolbank', name: 'Schoolbankje', price: 30, place: 'floor', w: 360, h: 250, village: true },
+  { id: 'wereldbol', name: 'Wereldbol', price: 25, place: 'floor', w: 190, h: 270, village: true },
+  { id: 'trampoline', name: 'Trampoline', price: 45, place: 'floor', w: 420, h: 170, village: true },
+  { id: 'ballenbak', name: 'Ballenbak', price: 40, place: 'floor', w: 400, h: 200, village: true },
+  { id: 'zitzak', name: 'Zitzak', price: 25, place: 'floor', w: 280, h: 200, village: true },
+  { id: 'boekenkast', name: 'Boekenkast', price: 35, place: 'floor', w: 320, h: 440, village: true },
+  { id: 'badkuip', name: 'Badkuip met bubbels', price: 40, place: 'floor', w: 420, h: 260, village: true },
+  { id: 'spiegel', name: 'Grote spiegel', price: 25, place: 'wall', w: 200, h: 260, village: true },
+  { id: 'ijskar', name: 'IJskar', price: 50, place: 'floor', w: 400, h: 400, village: true },
+  { id: 'schommel', name: 'Schommel', price: 45, place: 'outdoor', w: 440, h: 400, village: true },
+  { id: 'glijbaan', name: 'Glijbaan', price: 50, place: 'outdoor', w: 460, h: 380, village: true },
+  { id: 'zandbak', name: 'Zandbak', price: 30, place: 'outdoor', w: 400, h: 150, village: true },
+  { id: 'trog', name: 'Drinktrog', price: 20, place: 'outdoor', w: 340, h: 140, village: true },
+  { id: 'kruiwagen', name: 'Kruiwagen', price: 25, place: 'outdoor', w: 360, h: 200, village: true },
 ];
 
 export const speciesDef = (id: Species) => SPECIES.find((s) => s.id === id)!;
@@ -228,14 +336,17 @@ export function theName(id: AreaId, capital = false): string {
   return `${capital ? art[0].toUpperCase() + art.slice(1) : art} ${a.name}`;
 }
 
-/** Welke dieren kunnen in dit verblijf wonen? */
+/** Welke dieren kunnen in dit verblijf wonen? In het dorp mag iedereen komen. */
 export function residentsOf(area: AreaDef): SpeciesDef[] {
-  return SPECIES.filter((s) => !s.exclusive && (s.home === 'binnen' ? area.kind === 'indoor' : s.home === area.id));
+  return SPECIES.filter(
+    (s) => !s.exclusive && (area.village || (s.home === 'binnen' ? area.kind === 'indoor' : s.home === area.id)),
+  );
 }
 
-/** In welke verblijven kan dit dier wonen? */
+/** In welke verblijven kan dit dier wonen? Eerst bij het huis, dan in het dorp. */
 export function homesFor(species: Species): AreaId[] {
   const home = speciesDef(species).home;
   if (home === 'overal') return AREAS.map((a) => a.id);
-  return home === 'binnen' ? AREAS.filter((a) => a.kind === 'indoor').map((a) => a.id) : [home];
+  const own = home === 'binnen' ? HOUSE_AREAS.filter((a) => a.kind === 'indoor').map((a) => a.id) : [home];
+  return [...own, ...VILLAGE_AREAS.map((a) => a.id)];
 }

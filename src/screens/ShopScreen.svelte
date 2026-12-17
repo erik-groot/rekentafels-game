@@ -12,7 +12,7 @@
   import { sfx } from '../lib/sound';
   import { freeHomes } from '../lib/world';
 
-  type Tab = 'dieren' | 'binnen' | 'buiten' | 'kamers';
+  type Tab = 'dieren' | 'binnen' | 'buiten' | 'dorp' | 'kamers';
   let { onback, onplay }: { onback: () => void; onplay: () => void } = $props();
 
   let tab: Tab = $state('dieren');
@@ -23,11 +23,14 @@
     { id: 'dieren', label: 'Dieren' },
     { id: 'binnen', label: 'Binnen' },
     { id: 'buiten', label: 'Buiten' },
+    { id: 'dorp', label: 'Dorp' },
     { id: 'kamers', label: 'Bouwen' },
   ];
 
   const decorFor = (t: Tab) =>
-    DECOR.filter((d) => (t === 'binnen' ? d.place !== 'outdoor' : d.place === 'outdoor')).sort((a, b) => a.price - b.price);
+    DECOR.filter((d) =>
+      t === 'dorp' ? d.village : !d.village && (t === 'binnen' ? d.place !== 'outdoor' : d.place === 'outdoor'),
+    ).sort((a, b) => a.price - b.price);
 
   function say(text: string) {
     toast = '';
@@ -38,7 +41,7 @@
     const homes = homesFor(s.id);
     if (!homes.some((h) => game.areas.includes(h))) return { ok: false, text: `Bouw eerst ${theName(homes[0])}` };
     if (freeHomes(game, s.id).length === 0) return { ok: false, text: 'Geen plek meer' };
-    return { ok: true, text: s.home === 'binnen' ? 'Woont in huis' : s.home === 'overal' ? 'Woont overal' : `Woont in ${theName(s.home)}` };
+    return { ok: true, text: s.home === 'binnen' ? 'Woont in huis of dorp' : s.home === 'overal' ? 'Woont overal' : `${theName(s.home, true)} of het dorp` };
   }
 
   function getAnimal(s: SpeciesDef) {
@@ -107,7 +110,7 @@
             </div>
           </article>
         {/each}
-      {:else if tab === 'binnen' || tab === 'buiten'}
+      {:else if tab === 'binnen' || tab === 'buiten' || tab === 'dorp'}
         {#each decorFor(tab) as d (d.id)}
           {@const short = d.price - game.coins}
           {@const owned = game.decor[d.id] ?? 0}
@@ -137,7 +140,7 @@
               <AreaScene area={a.id} mini preserve="xMidYMid slice" />
             </div>
             <h3>{a.name}</h3>
-            <p class="sub">{a.kind === 'indoor' ? 'Kamer in het huis' : 'Buitenverblijf'}</p>
+            <p class="sub">{a.village ? 'In het dorp' : a.kind === 'indoor' ? 'Kamer in het huis' : 'Buitenverblijf'}</p>
             <div class="buy">
               {#if built}
                 <span class="done"><UiIcon name="check" size={22} /> Gebouwd</span>

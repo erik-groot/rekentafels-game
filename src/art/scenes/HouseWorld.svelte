@@ -1,6 +1,6 @@
 <script lang="ts">
   // Het hele dierenhuis met alle buitenverblijven. Scène 3060 × 1000.
-  import { AREAS, type AreaDef, type AreaId } from '../../lib/catalog';
+  import { HOUSE_AREAS as AREAS, type AreaDef, type AreaId } from '../../lib/catalog';
   import type { SaveData } from '../../lib/save';
   import AreaScene from './AreaScene.svelte';
 

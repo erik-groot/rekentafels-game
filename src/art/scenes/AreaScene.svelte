@@ -6,6 +6,7 @@
   import AnimalSprite from '../AnimalSprite.svelte';
   import DecorArt from '../decor/DecorArt.svelte';
   import IndoorBg from './IndoorBg.svelte';
+  import VillageIndoorBg from './VillageIndoorBg.svelte';
   import OutdoorBg from './OutdoorBg.svelte';
 
   let {
@@ -67,7 +68,9 @@
 </script>
 
 <svg {x} {y} {width} {height} {viewBox} preserveAspectRatio={preserve} class="area" class:mini>
-  {#if def.kind === 'indoor'}
+  {#if def.kind === 'indoor' && def.village}
+    <VillageIndoorBg theme={def.theme} />
+  {:else if def.kind === 'indoor'}
     <IndoorBg theme={def.theme} />
   {:else}
     <OutdoorBg theme={def.theme} />
