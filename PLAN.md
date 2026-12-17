@@ -138,8 +138,8 @@ Vóór de rest bouwen we eerst een **stijlproef**: drie babydieren, één verbli
 
 | Fase | Inhoud | Resultaat |
 |---|---|---|
-| **0. Fundament** | Projectopzet, PWA, server, deploy-script, Tailscale-instructies | Lege app staat op de iPad |
-| **1. Stijlproef** | Kleurenpalet, lettertype, 3 dieren, 1 verblijf, somscherm, cijfertoetsenbord | Stijl goedgekeurd |
+| **0. Fundament** ✅ | Projectopzet, PWA, server, deploy-script, Tailscale-instructies | Lege app staat op de iPad |
+| **1. Stijlproef** ✅ | Kleurenpalet, lettertype, 3 dieren, 1 verblijf, somscherm, cijfertoetsenbord | Stijl goedgekeurd |
 | **2. Rekenkern** | Sommengenerator, 5 stappen per tafel, beheersing per som, rondes, sterren | Speelbaar oefenen van alle tafels |
 | **3. Opvang MVP** | Muntjes, winkel, 2 verblijven, ~8 dieren, plaatsen van spulletjes, tikken en reageren | De kern-loop werkt: rekenen, verdienen, bouwen |
 | **4. Doelen** | Diploma's, exclusieve dieren, dag- en weekdoelen, cadeaukistjes, plakboek | Langetermijnmotivatie |
