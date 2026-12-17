@@ -1,7 +1,29 @@
 // Alles wat je in het spel kunt hebben: verblijven, dieren en inrichting.
 // Coördinaten van plekken (slots) zijn in de scène van 1600 × 1000.
 
-export type Species = 'kitten' | 'puppy' | 'bunny' | 'duckling' | 'lamb' | 'squirrel' | 'glider' | 'joey' | 'koala';
+export type Species =
+  | 'kitten'
+  | 'puppy'
+  | 'bunny'
+  | 'duckling'
+  | 'lamb'
+  | 'squirrel'
+  | 'glider'
+  | 'joey'
+  | 'koala'
+  // alleen te verdienen met een diploma of een verrassingsei
+  | 'hedgehog'
+  | 'fox'
+  | 'penguin'
+  | 'fawn'
+  | 'piglet'
+  | 'otter'
+  | 'owl'
+  | 'panda'
+  | 'elephant'
+  | 'polarbear'
+  | 'unicorn'
+  | 'dragon';
 export type AreaId = 'woonkamer' | 'keuken' | 'slaapkamer' | 'speelkamer' | 'tuin' | 'weide' | 'vijver' | 'bos' | 'australie';
 export type Place = 'wall' | 'floor' | 'outdoor';
 export type DecorId =
@@ -27,8 +49,10 @@ export interface SpeciesDef {
   id: Species;
   label: string;
   price: number;
-  /** 'binnen' = elke kamer in het huis; anders één buitenverblijf. */
-  home: 'binnen' | 'tuin' | 'weide' | 'vijver' | 'bos' | 'australie';
+  /** 'binnen' = elke kamer in het huis; 'overal' = elk verblijf; anders één buitenverblijf. */
+  home: 'binnen' | 'overal' | 'tuin' | 'weide' | 'vijver' | 'bos' | 'australie';
+  /** Niet te koop: verdien je met een tafeldiploma of een verrassingsei. */
+  exclusive?: 'diploma' | 'egg';
   /** Breedte in de scène (1600 × 1000). */
   width: number;
   names: string[];
@@ -44,7 +68,36 @@ export const SPECIES: SpeciesDef[] = [
   { id: 'glider', label: 'Suikereekhoorn', price: 70, home: 'bos', width: 210, names: ['Suiker', 'Snoepje', 'Zoefje', 'Glimmer', 'Mochi'] },
   { id: 'joey', label: 'Kangoeroe', price: 80, home: 'australie', width: 260, names: ['Joey', 'Skippy', 'Roo', 'Kira', 'Hopper'] },
   { id: 'koala', label: 'Koala', price: 90, home: 'australie', width: 250, names: ['Kobi', 'Mila', 'Koko', 'Eucy', 'Bluey'] },
+  // Diplomadieren (één per tafel) en eidieren
+  { id: 'hedgehog', label: 'Egeltje', price: 0, home: 'overal', exclusive: 'diploma', width: 210, names: ['Prikkie', 'Stekel', 'Bolletje'] },
+  { id: 'fox', label: 'Vosje', price: 0, home: 'overal', exclusive: 'diploma', width: 240, names: ['Vos', 'Roosje', 'Sly'] },
+  { id: 'penguin', label: 'Pinguïn', price: 0, home: 'overal', exclusive: 'diploma', width: 200, names: ['Pingo', 'Tux', 'IJsje'] },
+  { id: 'fawn', label: 'Hertje', price: 0, home: 'overal', exclusive: 'diploma', width: 250, names: ['Bambi', 'Stip', 'Hazel'] },
+  { id: 'piglet', label: 'Biggetje', price: 0, home: 'overal', exclusive: 'diploma', width: 240, names: ['Knorrie', 'Roze', 'Babe'] },
+  { id: 'otter', label: 'Otter', price: 0, home: 'overal', exclusive: 'diploma', width: 230, names: ['Otto', 'Plons', 'Snorrie'] },
+  { id: 'owl', label: 'Uiltje', price: 0, home: 'overal', exclusive: 'diploma', width: 200, names: ['Oehoe', 'Wijsneus', 'Veertje'] },
+  { id: 'panda', label: 'Pandaatje', price: 0, home: 'overal', exclusive: 'diploma', width: 250, names: ['Bao', 'Mei', 'Bamboe'] },
+  { id: 'elephant', label: 'Olifantje', price: 0, home: 'overal', exclusive: 'diploma', width: 280, names: ['Olly', 'Trompet', 'Dombo'] },
+  { id: 'polarbear', label: 'IJsbeertje', price: 0, home: 'overal', exclusive: 'diploma', width: 260, names: ['Sneeuwvlok', 'Knut', 'Poolster'] },
+  { id: 'unicorn', label: 'Eenhoorntje', price: 0, home: 'overal', exclusive: 'egg', width: 270, names: ['Sterretje', 'Regenboog', 'Glitter'] },
+  { id: 'dragon', label: 'Draakje', price: 0, home: 'overal', exclusive: 'egg', width: 250, names: ['Vonkje', 'Smaug', 'Drakie'] },
 ];
+
+/** Welk dier je krijgt bij het diploma van een tafel. */
+export const DIPLOMA_ANIMAL: Record<number, Species> = {
+  1: 'hedgehog',
+  2: 'fox',
+  3: 'penguin',
+  4: 'fawn',
+  5: 'piglet',
+  6: 'otter',
+  7: 'owl',
+  8: 'panda',
+  9: 'elephant',
+  10: 'polarbear',
+};
+/** Wat er in de verrassingseieren zit, in deze volgorde. */
+export const EGG_ANIMALS: Species[] = ['unicorn', 'dragon'];
 
 export interface Slot {
   id: string;
@@ -177,11 +230,12 @@ export function theName(id: AreaId, capital = false): string {
 
 /** Welke dieren kunnen in dit verblijf wonen? */
 export function residentsOf(area: AreaDef): SpeciesDef[] {
-  return SPECIES.filter((s) => (s.home === 'binnen' ? area.kind === 'indoor' : s.home === area.id));
+  return SPECIES.filter((s) => !s.exclusive && (s.home === 'binnen' ? area.kind === 'indoor' : s.home === area.id));
 }
 
 /** In welke verblijven kan dit dier wonen? */
 export function homesFor(species: Species): AreaId[] {
   const home = speciesDef(species).home;
+  if (home === 'overal') return AREAS.map((a) => a.id);
   return home === 'binnen' ? AREAS.filter((a) => a.kind === 'indoor').map((a) => a.id) : [home];
 }

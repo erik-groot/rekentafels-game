@@ -2,7 +2,9 @@
   import { onMount } from 'svelte';
   import { sfx } from '../lib/sound';
   import AnimalSprite from '../art/AnimalSprite.svelte';
-  import type { Species } from '../lib/catalog';
+  import { speciesDef, type Species } from '../lib/catalog';
+  import { levelTitle, type Level } from '../lib/learn';
+  import { REWARD } from '../lib/rewards';
   import Bolt from './icons/Bolt.svelte';
   import Coin from './icons/Coin.svelte';
   import Star from './icons/Star.svelte';
@@ -13,21 +15,43 @@
     fast,
     bonus,
     earned,
+    mistakes = 0,
+    newStars = 0,
+    starCoins = 0,
+    diploma = null,
+    chest = false,
+    egg = false,
+    level,
     species = 'kitten',
+    next = null,
     onagain,
     onhome,
+    onnext,
   }: {
     stars: number;
     correct: number;
     fast: number;
     bonus: number;
     earned: number;
+    mistakes?: number;
+    newStars?: number;
+    starCoins?: number;
+    diploma?: Species | null;
+    chest?: boolean;
+    egg?: boolean;
+    level?: Level;
     species?: Species;
+    next?: Level | null;
     onagain: () => void;
     onhome: () => void;
+    onnext?: (l: Level) => void;
   } = $props();
 
-  const title = $derived(stars === 3 ? 'Foutloos!' : stars === 2 ? 'Goed gedaan!' : 'Ronde klaar!');
+  const isDiplomaRound = $derived(level?.type === 'diploma');
+  const failedDiploma = $derived(isDiplomaRound && mistakes > 0);
+  const title = $derived(
+    diploma ? 'Diploma gehaald!' : failedDiploma ? 'Bijna!' : stars === 3 ? 'Foutloos!' : stars === 2 ? 'Goed gedaan!' : 'Ronde klaar!',
+  );
   const confettiColors = ['var(--pink)', 'var(--mint)', 'var(--sky)', 'var(--butter)', 'var(--lavender)', 'var(--peach)'];
   const confetti = Array.from({ length: 40 }, (_, i) => ({
     left: Math.random() * 100,
@@ -47,21 +71,32 @@
 </script>
 
 <div class="backdrop">
-  {#if stars >= 2}
+  {#if (stars >= 2 && !failedDiploma) || diploma}
     <div class="confetti" aria-hidden="true">
       {#each confetti as c, i (i)}
         <i style="left:{c.left}%; background:{c.color}; animation-delay:{c.delay}s; animation-duration:{c.dur}s; --rot:{c.rot}deg; border-radius:{c.round ? '50%' : '3px'}"></i>
       {/each}
     </div>
   {/if}
-  <div class="card">
-    <div class="mascot"><AnimalSprite {species} width={150} happy {bounce} /></div>
+  <div class="card" class:gold={!!diploma}>
+    <div class="mascot"><AnimalSprite species={diploma ?? species} width={150} happy {bounce} /></div>
     <h2>{title}</h2>
-    <div class="stars">
-      {#each [1, 2, 3] as s (s)}
-        <span class="star" style="--i:{s}"><Star size={78} on={stars >= s} /></span>
-      {/each}
-    </div>
+    {#if level}<p class="what">{levelTitle(level)}</p>{/if}
+    {#if diploma}
+      <p class="big-news">
+        Je kent de hele tafel van {level?.type === 'diploma' ? level.table : ''}! Als beloning krijg je
+        <strong>{speciesDef(diploma).label.toLowerCase()}</strong> en {REWARD.diploma} muntjes.
+      </p>
+    {:else if failedDiploma}
+      <p class="big-news">Voor het diploma moet alles in één keer goed. Je had er {mistakes} fout. Probeer het nog eens!</p>
+    {:else if !isDiplomaRound}
+      <div class="stars">
+        {#each [1, 2, 3] as s (s)}
+          <span class="star" style="--i:{s}"><Star size={78} on={stars >= s} /></span>
+        {/each}
+      </div>
+      {#if newStars > 0}<p class="new">+{newStars} nieuwe {newStars === 1 ? 'ster' : 'sterren'}! (+{starCoins} muntjes)</p>{/if}
+    {/if}
     <div class="earned">
       <Coin size={52} /> <strong>+{earned}</strong>
     </div>
@@ -70,9 +105,20 @@
       {#if fast > 0}<span><Bolt size={22} /> {fast} bliksem</span>{/if}
       <span>bonus {bonus}</span>
     </div>
+    {#if chest || egg}
+      <div class="gifts">
+        {#if chest}<span>🎁 Dagdoel gehaald! Er staat een cadeaukistje in het huis.</span>{/if}
+        {#if egg}<span>🥚 Weekdoel gehaald! Er ligt een verrassingsei in het huis.</span>{/if}
+      </div>
+    {/if}
+    {#if diploma}<p class="hint">{speciesDef(diploma).label} wacht in het huis op een plekje.</p>{/if}
     <div class="actions">
+      {#if next && onnext && !failedDiploma}
+        {@const n = next}
+        <button class="btn mint big" onpointerdown={() => onnext(n)}>Volgende: {levelTitle(n).replace('Tafel van ', 'tafel ')}</button>
+      {/if}
       <button class="btn sky big" onpointerdown={onagain}>Nog een keer</button>
-      <button class="btn mint big" onpointerdown={onhome}>Naar het huis</button>
+      <button class="btn paper big" onpointerdown={onhome}>Naar het huis</button>
     </div>
   </div>
 </div>
@@ -104,6 +150,41 @@
     top: -110px;
     left: 50%;
     transform: translateX(-50%);
+  }
+  .card.gold {
+    background: #fff3d1;
+  }
+  .what {
+    margin: 4px 0 0;
+    color: var(--ink-soft);
+    font-size: 1.15rem;
+  }
+  .big-news {
+    margin: 14px auto 10px;
+    max-width: 440px;
+    font-size: 1.3rem;
+    line-height: 1.35;
+  }
+  .new {
+    margin: 0 0 8px;
+    color: var(--pink-deep);
+    font-weight: 650;
+    font-size: 1.2rem;
+  }
+  .gifts {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin-top: 14px;
+    padding: 10px 14px;
+    border-radius: 18px;
+    background: var(--paper);
+    border: 3px dashed var(--butter-deep);
+    font-size: 1.1rem;
+  }
+  .hint {
+    margin: 10px 0 0;
+    color: var(--ink-soft);
   }
   h2 {
     margin: 0;

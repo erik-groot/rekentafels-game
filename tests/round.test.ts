@@ -1,32 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { answerOf, makeRound, requeueIfWrong } from '../src/lib/round';
+import { requeueIfWrong } from '../src/lib/round';
 import { coinsForAnswer, FAST_MS, roundBonus, starsFor } from '../src/lib/rewards';
-
-describe('makeRound', () => {
-  it('bevat elke som van de tafel precies één keer', () => {
-    for (let t = 1; t <= 10; t++) {
-      const round = makeRound(t);
-      expect(round).toHaveLength(10);
-      expect(round.every((q) => q.b === t)).toBe(true);
-      expect(round.map((q) => q.a).sort((x, y) => x - y)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
-    }
-  });
-
-  it('husselt de volgorde', () => {
-    const orders = new Set(Array.from({ length: 20 }, () => makeRound(4).map((q) => q.a).join()));
-    expect(orders.size).toBeGreaterThan(1);
-  });
-
-  it('berekent het antwoord', () => {
-    expect(answerOf({ a: 7, b: 8 })).toBe(56);
-  });
-});
+import type { Question } from '../src/lib/learn';
 
 describe('requeueIfWrong', () => {
-  const q = { a: 3, b: 4 };
+  const q: Question = { a: 3, b: 4, kind: 'normal' };
   it('zet een fout antwoord één keer achteraan', () => {
     const once = requeueIfWrong([q], q, false);
-    expect(once).toEqual([q, { a: 3, b: 4, retry: true }]);
+    expect(once).toEqual([q, { a: 3, b: 4, kind: 'normal', retry: true }]);
     expect(requeueIfWrong(once, once[1], false)).toBe(once);
   });
   it('doet niets bij een goed antwoord', () => {

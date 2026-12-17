@@ -2,12 +2,16 @@
 export const REWARD = {
   correct: 1,
   fast: 1, // bliksembonus
+  streak: 3, // elke 5 goed op rij
   roundDone: 5,
   perfect: 10,
+  newStar: 15, // per nieuwe ster bij een stap of mix
+  diploma: 50,
 } as const;
 
 /** Antwoord sneller dan dit (ms) geeft een bliksembonus. */
 export const FAST_MS = 4000;
+export const STREAK_EVERY = 5;
 
 export function coinsForAnswer(correct: boolean, ms: number): number {
   if (!correct) return 0;

@@ -5,12 +5,14 @@
   import Bolt from '../components/icons/Bolt.svelte';
   import NumPad from '../components/NumPad.svelte';
   import RoundResult from '../components/RoundResult.svelte';
-  import { addCoins, finishRound, game } from '../lib/game.svelte';
-  import { answerOf, makeRound, requeueIfWrong, type Question } from '../lib/round';
-  import { coinsForAnswer, FAST_MS, praise, roundBonus, starsFor } from '../lib/rewards';
+  import { addCoins, completeRound, game, noteAnswer, type RoundOutcome } from '../lib/game.svelte';
+  import { answerOf, buildRound, levelTitle, nextLevel, type Level, type Question } from '../lib/learn';
+  import { requeueIfWrong } from '../lib/round';
+  import { coinsForAnswer, FAST_MS, praise, REWARD, roundBonus, STREAK_EVERY } from '../lib/rewards';
+  import { roundStars } from '../lib/learn';
   import { sfx } from '../lib/sound';
 
-  let { table, onhome }: { table: number; onhome: () => void } = $props();
+  let { level, onhome, onnext }: { level: Level; onhome: () => void; onnext: (l: Level) => void } = $props();
 
   type Mark = 'todo' | 'good' | 'oops';
 
@@ -21,28 +23,36 @@
   let feedback: 'none' | 'correct' | 'wrong' = $state('none');
   let shake = $state(false);
   let bubble = $state('');
-  let popups: { id: number; amount: number; fast: boolean }[] = $state([]);
+  let popups: { id: number; text: string; fast: boolean }[] = $state([]);
   let mascotBounce = $state(0);
   let startedAt = 0;
   let mistakes = 0;
   let correctCount = 0;
   let fastCount = 0;
+  let streak = 0;
+  let streakCoins = 0;
   let earnedInRound = 0;
-  let result: { stars: number; bonus: number; earned: number; correct: number; fast: number } | null = $state(null);
+  let firstTotal = 0;
+  let result: (RoundOutcome & { stars: number; bonus: number; earned: number; correct: number; fast: number; mistakes: number }) | null =
+    $state(null);
   let popupId = 0;
 
   const q = $derived(queue[index]);
+  const title = $derived(levelTitle(level));
+  const isDiploma = $derived(level.type === 'diploma');
+  const speedy = $derived(level.type === 'step' && level.step === 4);
   // Mascotte: het nieuwste dier uit het huis
   const mascot = $derived(game.animals[game.animals.length - 1]?.species ?? 'kitten');
 
   function start() {
-    queue = makeRound(table);
+    queue = buildRound(level, game);
+    firstTotal = queue.length;
     marks = queue.map(() => 'todo');
     index = 0;
     typed = '';
     feedback = 'none';
-    bubble = 'Daar gaan we!';
-    mistakes = correctCount = fastCount = earnedInRound = 0;
+    bubble = isDiploma ? 'Zet hem op!' : speedy ? 'Zo snel als je kunt!' : 'Daar gaan we!';
+    mistakes = correctCount = fastCount = earnedInRound = streak = streakCoins = 0;
     result = null;
     startedAt = performance.now();
   }
@@ -61,10 +71,17 @@
     sfx.key();
   }
 
+  function pop(text: string, fast = false) {
+    const id = popupId++;
+    popups = [...popups, { id, text, fast }];
+    setTimeout(() => (popups = popups.filter((p) => p.id !== id)), 1200);
+  }
+
   function ok() {
     if (feedback !== 'none' || typed === '' || !q) return;
     const ms = performance.now() - startedAt;
     const correct = Number(typed) === answerOf(q);
+    noteAnswer(q, correct, ms);
     if (correct) {
       feedback = 'correct';
       const coins = coinsForAnswer(true, ms);
@@ -74,17 +91,24 @@
       earnedInRound += coins;
       addCoins(coins);
       if (marks[index] === 'todo') marks[index] = 'good';
+      streak++;
       bubble = praise();
       mascotBounce++;
       sfx.correct();
       setTimeout(() => sfx.coin(), 180);
-      const id = popupId++;
-      popups = [...popups, { id, amount: coins, fast }];
-      setTimeout(() => (popups = popups.filter((p) => p.id !== id)), 1200);
+      pop(`+${coins}`, fast);
+      if (streak % STREAK_EVERY === 0) {
+        streakCoins += REWARD.streak;
+        earnedInRound += REWARD.streak;
+        addCoins(REWARD.streak);
+        bubble = `${streak} goed op rij!`;
+        setTimeout(() => pop(`+${REWARD.streak} reeks`), 350);
+      }
       setTimeout(next, 1000);
     } else {
       feedback = 'wrong';
       mistakes += q.retry ? 0 : 1;
+      streak = 0;
       marks[index] = 'oops';
       queue = requeueIfWrong(queue, q, false);
       if (marks.length < queue.length) marks = [...marks, 'todo'];
@@ -97,10 +121,18 @@
 
   function next() {
     if (index + 1 >= queue.length) {
-      const stars = starsFor(mistakes);
+      const stars = roundStars(level, mistakes, fastCount, firstTotal);
       const bonus = roundBonus(mistakes);
-      finishRound(table, stars, bonus);
-      result = { stars, bonus, earned: earnedInRound + bonus, correct: correctCount, fast: fastCount };
+      const outcome = completeRound(level, stars, mistakes, bonus);
+      result = {
+        ...outcome,
+        stars,
+        bonus,
+        earned: earnedInRound + bonus + outcome.starCoins,
+        correct: correctCount,
+        fast: fastCount,
+        mistakes,
+      };
       return;
     }
     index++;
@@ -108,6 +140,8 @@
     feedback = 'none';
     startedAt = performance.now();
   }
+
+  const upcoming = $derived(result ? nextLevel(game, game.settings.order.filter((t) => !game.settings.hidden.includes(t))) : null);
 </script>
 
 <div class="play">
@@ -142,26 +176,45 @@
   <main>
     <section class="left">
       <div class="card" class:correct={feedback === 'correct'} class:wrong={feedback === 'wrong'} class:shake>
-        <div class="table-tag">Tafel van {table}</div>
+        <div class="table-tag" class:gold={isDiploma}>{title}</div>
         {#if q}
+          {#if q.kind === 'groups' && feedback !== 'wrong'}
+            <div class="groups-hint">
+              <GroupsVisual a={q.a} b={q.b} />
+              <p>{q.a} {q.a === 1 ? 'groepje' : 'groepjes'} van {q.b}</p>
+            </div>
+          {/if}
           <div class="sum">
-            <span>{q.a}</span><span class="op">×</span><span>{q.b}</span><span class="op">=</span>
-            {#if feedback === 'wrong'}
-              <span class="answer fixed">{answerOf(q)}</span>
+            {#if q.kind === 'missing'}
+              {#if feedback === 'wrong'}
+                <span class="answer fixed">{answerOf(q)}</span>
+              {:else}
+                <span class="answer" class:empty={typed === ''}>{typed || '?'}</span>
+              {/if}
+              <span class="op">×</span><span>{q.b}</span><span class="op">=</span><span>{q.a * q.b}</span>
             {:else}
-              <span class="answer" class:empty={typed === ''}>{typed || '?'}</span>
+              <span>{q.a}</span><span class="op">×</span><span>{q.b}</span><span class="op">=</span>
+              {#if feedback === 'wrong'}
+                <span class="answer fixed">{answerOf(q)}</span>
+              {:else}
+                <span class="answer" class:empty={typed === ''}>{typed || '?'}</span>
+              {/if}
             {/if}
           </div>
+          {#if q.review && feedback === 'none'}<div class="review">Weet je deze nog?</div>{/if}
           {#if feedback === 'wrong'}
             <div class="explain">
               <GroupsVisual a={q.a} b={q.b} />
-              <p>{q.a} {q.a === 1 ? 'groepje' : 'groepjes'} van {q.b} is <strong>{answerOf(q)}</strong></p>
+              <p>
+                {q.a} {q.a === 1 ? 'groepje' : 'groepjes'} van {q.b} is <strong>{q.a * q.b}</strong>{#if q.kind === 'missing'}, dus er mist een <strong>{q.a}</strong>{/if}
+              </p>
+              {#if q.a !== q.b && q.a * q.b > 0}<p class="flip">En andersom: {q.b} × {q.a} = {q.a * q.b}</p>{/if}
               <button class="btn sky big" onpointerdown={next}>Verder</button>
             </div>
           {/if}
         {/if}
         {#each popups as p (p.id)}
-          <div class="popup">+{p.amount}{#if p.fast}<Bolt size={30} />{/if}</div>
+          <div class="popup">{p.text}{#if p.fast}<Bolt size={30} />{/if}</div>
         {/each}
       </div>
       <div class="mascot">
@@ -179,7 +232,15 @@
   </main>
 
   {#if result}
-    <RoundResult {...result} species={mascot} onagain={start} {onhome} />
+    <RoundResult
+      {...result}
+      {level}
+      species={mascot}
+      onagain={start}
+      {onhome}
+      next={upcoming && JSON.stringify(upcoming) !== JSON.stringify(level) ? upcoming : null}
+      onnext={(l) => onnext(l)}
+    />
   {/if}
 </div>
 
@@ -305,6 +366,27 @@
   }
   .op {
     color: var(--pink-deep);
+  }
+  .table-tag.gold {
+    background: var(--butter);
+  }
+  .groups-hint {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: 18px;
+  }
+  .groups-hint p,
+  .flip {
+    margin: 0;
+    font-size: 1.25rem;
+    color: #8a6a55;
+  }
+  .review {
+    margin-top: 12px;
+    font-size: 1.1rem;
+    color: #8a6a55;
   }
   .answer {
     min-width: 1.9em;

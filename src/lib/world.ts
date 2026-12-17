@@ -65,7 +65,7 @@ export function buyAnimal(s: SaveData, species: Species, area: AreaId, name?: st
   const taken = new Set(s.animals.map((a) => a.name));
   const free = def.names.find((n) => !taken.has(n)) ?? `${def.label} ${s.animals.length + 1}`;
   const id = `a${Date.now().toString(36)}${Math.floor(Math.random() * 1e4)}`;
-  s.animals.push({ id, species, name: name ?? free, area });
+  s.animals.push({ id, species, name: name ?? free, area, love: 0, lovedDay: '', lovedToday: 0 });
   return { ok: true };
 }
 

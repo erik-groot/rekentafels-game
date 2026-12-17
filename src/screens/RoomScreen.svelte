@@ -5,7 +5,7 @@
   import UiIcon from '../components/icons/UiIcon.svelte';
   import Sheet from '../components/Sheet.svelte';
   import { areaDef, DECOR, decorDef, fitsSlot, type AreaId, type Slot } from '../lib/catalog';
-  import { addHearts, game, placeDecor, removeDecor } from '../lib/game.svelte';
+  import { game, petAnimal, placeDecor, removeDecor } from '../lib/game.svelte';
   import { sfx } from '../lib/sound';
   import { available } from '../lib/world';
 
@@ -45,9 +45,9 @@
     {editing}
     preserve="xMidYMax slice"
     onslot={(s) => (slot = s)}
-    onpet={() => {
+    onpet={(a) => {
       sfx.squeak();
-      addHearts(1);
+      petAnimal(a.id);
     }}
   />
 

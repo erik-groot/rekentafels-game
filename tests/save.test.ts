@@ -4,7 +4,27 @@ import { emptySave, parseSave, pickNewer } from '../src/lib/save';
 describe('parseSave', () => {
   it('vult ontbrekende velden aan en negeert rommel', () => {
     const s = parseSave({ coins: 12, bestStars: { '3': 2, '11': 3, x: 1, '4': 9 }, hearts: -5 });
-    expect(s).toMatchObject({ coins: 12, hearts: 0, bestStars: { '3': 2 }, sound: true });
+    expect(s).toMatchObject({ coins: 12, hearts: 0, steps: { '3': [1, 1, 2, 0, 0] }, sound: true, v: 3 });
+    expect(Object.keys(s!.steps)).toEqual(['3']);
+  });
+  it('leest voortgang, sommen en instellingen en negeert rommel', () => {
+    const s = parseSave({
+      areas: ['woonkamer'],
+      steps: { '7': [3, 2, 9, 'x'], '12': [1] },
+      diplomas: [7, 7, 11],
+      facts: { '3x7': { box: 9, last: 5, ms: 2000 }, '0x3': { box: 1 } },
+      settings: { order: [1, 2, 3], hidden: [9, 9, 'x'], houseName: '  ', music: true },
+      pending: ['owl', 'draak'],
+      animals: [{ id: 'a1', species: 'kitten', name: 'Mimi', area: 'woonkamer', love: 7 }],
+    })!;
+    expect(s.steps).toEqual({ '7': [3, 2, 3, 0, 0] });
+    expect(s.diplomas).toEqual([7]);
+    expect(s.facts).toEqual({ '3x7': { box: 4, last: 5, ms: 2000 } });
+    expect(s.settings.order).toHaveLength(10);
+    expect(s.settings).toMatchObject({ hidden: [9], houseName: 'Het Dierenhuis', music: true });
+    expect(s.pending).toEqual(['owl']);
+    expect(s.animals[0]).toMatchObject({ love: 7, lovedToday: 0 });
+    expect(s.onboarded).toBe(false);
   });
   it('geeft null bij geen object', () => {
     expect(parseSave(null)).toBeNull();

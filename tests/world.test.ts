@@ -76,7 +76,7 @@ describe('inrichten', () => {
 describe('catalogus', () => {
   it('elk buitendier heeft een bestaand buitenverblijf', async () => {
     const { SPECIES, areaDef, residentsOf } = await import('../src/lib/catalog');
-    for (const s of SPECIES.filter((s) => s.home !== 'binnen')) {
+    for (const s of SPECIES.filter((s) => s.home !== 'binnen' && s.home !== 'overal')) {
       const a = areaDef(s.home as Parameters<typeof areaDef>[0]);
       expect(a?.kind, s.id).toBe('outdoor');
     }

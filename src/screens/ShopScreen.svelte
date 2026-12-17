@@ -38,7 +38,7 @@
     const homes = homesFor(s.id);
     if (!homes.some((h) => game.areas.includes(h))) return { ok: false, text: `Bouw eerst ${theName(homes[0])}` };
     if (freeHomes(game, s.id).length === 0) return { ok: false, text: 'Geen plek meer' };
-    return { ok: true, text: s.home === 'binnen' ? 'Woont in huis' : `Woont in ${theName(s.home)}` };
+    return { ok: true, text: s.home === 'binnen' ? 'Woont in huis' : s.home === 'overal' ? 'Woont overal' : `Woont in ${theName(s.home)}` };
   }
 
   function getAnimal(s: SpeciesDef) {
@@ -86,7 +86,7 @@
   <main>
     <div class="grid">
       {#if tab === 'dieren'}
-        {#each SPECIES as s (s.id)}
+        {#each SPECIES.filter((x) => !x.exclusive) as s (s.id)}
           {@const st = animalStatus(s)}
           {@const short = s.price - game.coins}
           <article class="card">

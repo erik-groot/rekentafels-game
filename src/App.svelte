@@ -1,11 +1,12 @@
 <script lang="ts">
   import { onMount } from 'svelte';
   import { registerSW } from 'virtual:pwa-register';
-  import TablePicker from './components/TablePicker.svelte';
   import type { AreaId } from './lib/catalog';
-  import { syncFromServer } from './lib/game.svelte';
+  import { refreshDay, syncFromServer } from './lib/game.svelte';
+  import type { Level } from './lib/learn';
   import { sfx, unlockAudio } from './lib/sound';
   import HouseScreen from './screens/HouseScreen.svelte';
+  import LearnScreen from './screens/LearnScreen.svelte';
   import PlayScreen from './screens/PlayScreen.svelte';
   import RoomScreen from './screens/RoomScreen.svelte';
   import ShopScreen from './screens/ShopScreen.svelte';
@@ -15,13 +16,13 @@
     | { name: 'house' }
     | { name: 'room'; area: AreaId }
     | { name: 'shop'; from: Screen }
-    | { name: 'play'; table: number; from: Screen }
+    | { name: 'learn' }
+    | { name: 'play'; level: Level }
     | { name: 'style' };
 
   const fromHash = (): Screen => (location.hash.includes('stijl') ? { name: 'style' } : { name: 'house' });
 
   let screen: Screen = $state(fromHash());
-  let picking: Screen | null = $state(null);
   let updateReady = $state(false);
   let applyUpdate: (() => void) | undefined;
 
@@ -32,46 +33,45 @@
       applyUpdate = () => void update(true);
     }
     const onHash = () => (screen = fromHash());
+    // Nieuwe dag terwijl de app openstond? Dan beginnen de dagdoelen opnieuw.
+    const onVisible = () => document.visibilityState === 'visible' && refreshDay();
+    document.addEventListener('visibilitychange', onVisible);
     window.addEventListener('hashchange', onHash);
     const noGesture = (e: Event) => e.preventDefault();
     document.addEventListener('gesturestart', noGesture);
     return () => {
       window.removeEventListener('hashchange', onHash);
+      document.removeEventListener('visibilitychange', onVisible);
       document.removeEventListener('gesturestart', noGesture);
     };
   });
 
   const house = () => (screen = { name: 'house' });
   const shop = () => (screen = { name: 'shop', from: screen.name === 'shop' ? screen.from : screen });
-  const play = () => {
+  const learn = () => {
     sfx.pop();
-    picking = screen;
+    screen = { name: 'learn' };
   };
-  const back = (to: Screen) => (screen = to.name === 'play' || to.name === 'shop' ? { name: 'house' } : to);
-
-  function pick(table: number) {
-    sfx.pop();
-    const from = picking ?? { name: 'house' };
-    picking = null;
-    screen = { name: 'play', table, from };
-  }
+  const back = (to: Screen) => (screen = to.name === 'shop' ? { name: 'house' } : to);
+  const play = (level: Level) => (screen = { name: 'play', level });
 </script>
 
 <svelte:window onpointerdown={unlockAudio} />
 
 {#if screen.name === 'house'}
-  <HouseScreen onopen={(area) => (screen = { name: 'room', area })} onshop={shop} onplay={play} {updateReady} onupdate={() => applyUpdate?.()} />
+  <HouseScreen onopen={(area) => (screen = { name: 'room', area })} onshop={shop} onplay={learn} {updateReady} onupdate={() => applyUpdate?.()} />
 {:else if screen.name === 'room'}
   {#key screen.area}
     <RoomScreen area={screen.area} onback={house} onshop={shop} />
   {/key}
 {:else if screen.name === 'shop'}
   {@const from = screen.from}
-  <ShopScreen onback={() => back(from)} onplay={play} />
+  <ShopScreen onback={() => back(from)} onplay={learn} />
+{:else if screen.name === 'learn'}
+  <LearnScreen onback={house} onplay={play} />
 {:else if screen.name === 'play'}
-  {@const from = screen.from}
-  {#key screen.table}
-    <PlayScreen table={screen.table} onhome={() => back(from)} />
+  {#key JSON.stringify(screen.level)}
+    <PlayScreen level={screen.level} onhome={house} onnext={play} />
   {/key}
 {:else}
   <StyleGuide
@@ -80,8 +80,4 @@
       house();
     }}
   />
-{/if}
-
-{#if picking}
-  <TablePicker onpick={pick} onclose={() => (picking = null)} />
 {/if}

@@ -1,6 +1,7 @@
 <script lang="ts">
   // Lijn-iconen voor de UI.
-  let { name, size = 26 }: { name: 'home' | 'shop' | 'brush' | 'back' | 'pencil' | 'lock' | 'check' | 'paw'; size?: number } = $props();
+  type Name = 'home' | 'shop' | 'brush' | 'back' | 'pencil' | 'lock' | 'check' | 'paw' | 'book' | 'gear' | 'medal' | 'play' | 'move' | 'download' | 'upload';
+  let { name, size = 26 }: { name: Name; size?: number } = $props();
 </script>
 
 <svg width={size} height={size} viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -18,6 +19,20 @@
     <rect x="10" y="21" width="28" height="20" rx="4" /><path d="M16 21 V15 a8 8 0 0 1 16 0 V21" />
   {:else if name === 'check'}
     <path d="M9 25 L20 36 L40 13" />
+  {:else if name === 'book'}
+    <path d="M24 12 Q16 7 7 9 V38 Q16 36 24 41 Q32 36 41 38 V9 Q32 7 24 12 Z" /><path d="M24 12 V41" />
+  {:else if name === 'gear'}
+    <circle cx="24" cy="24" r="6" /><path d="M24 6 V12 M24 36 V42 M6 24 H12 M36 24 H42 M11 11 L15 15 M33 33 L37 37 M37 11 L33 15 M15 33 L11 37" /><circle cx="24" cy="24" r="13" />
+  {:else if name === 'medal'}
+    <path d="M16 6 L22 20 M32 6 L26 20" /><circle cx="24" cy="30" r="11" /><path d="M24 25 V35 M21 27 L24 25" />
+  {:else if name === 'play'}
+    <path d="M15 9 L39 24 L15 39 Z" />
+  {:else if name === 'move'}
+    <path d="M8 24 H40 M32 16 L40 24 L32 32 M16 16 L8 24 L16 32" />
+  {:else if name === 'download'}
+    <path d="M24 8 V30 M14 21 L24 31 L34 21" /><path d="M9 38 H39" />
+  {:else if name === 'upload'}
+    <path d="M24 31 V9 M14 18 L24 8 L34 18" /><path d="M9 38 H39" />
   {:else}
     <circle cx="24" cy="31" r="8" /><circle cx="12" cy="20" r="4" /><circle cx="20" cy="12" r="4" /><circle cx="28" cy="12" r="4" /><circle cx="36" cy="20" r="4" />
   {/if}

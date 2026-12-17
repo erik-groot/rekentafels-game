@@ -1,5 +1,8 @@
 import type { AreaId, DecorId, Species } from './catalog';
-import { emptySave, parseSave, pickNewer, type SaveData } from './save';
+import * as goals from './goals';
+import { applyResult, recordAnswer, type Level, type Question } from './learn';
+import { REWARD } from './rewards';
+import { emptySave, parseSave, pickNewer, type SaveData, type Settings } from './save';
 import * as world from './world';
 
 // Met #demo achter het adres speel je in een apart profiel met veel muntjes,
@@ -21,6 +24,7 @@ function loadLocal(): SaveData | null {
 function initial(): SaveData {
   const s = loadLocal() ?? emptySave();
   if (DEMO && s.coins < 500) s.coins = 2000;
+  goals.rollOver(s, new Date());
   return s;
 }
 
@@ -82,6 +86,7 @@ export async function syncFromServer() {
     const local = $state.snapshot(game) as SaveData;
     const newer = pickNewer(local, remote);
     if (newer !== local) {
+      goals.rollOver(newer, new Date());
       Object.assign(game, newer);
       localStorage.setItem(LOCAL_KEY, JSON.stringify(newer));
     } else if (!remote || local.updatedAt > remote.updatedAt) {
@@ -98,22 +103,66 @@ export function addCoins(n: number) {
   persist();
 }
 
-export function addHearts(n: number) {
-  game.hearts += n;
+/** Na elk eerste antwoord op een som: beheersing bijwerken. */
+export function noteAnswer(q: Question, correct: boolean, ms: number) {
+  recordAnswer(game.facts, q, correct, ms, Date.now());
   persist();
 }
 
-export function finishRound(table: number, stars: number, bonus: number) {
-  game.rounds += 1;
-  game.coins += bonus;
-  const key = String(table);
-  if ((game.bestStars[key] ?? 0) < stars) game.bestStars[key] = stars;
+export interface RoundOutcome {
+  newStars: number;
+  starCoins: number;
+  diploma: Species | null;
+  chest: boolean;
+  egg: boolean;
+}
+
+/** Einde van een ronde: sterren, bonus, diploma en doelen. */
+export function completeRound(level: Level, stars: number, mistakes: number, bonus: number): RoundOutcome {
+  const { newStars, diploma } = applyResult(game, level, stars, mistakes);
+  const starCoins = newStars * REWARD.newStar;
+  game.coins += bonus + starCoins;
+  const animal = diploma && level.type === 'diploma' ? goals.grantDiploma(game, level.table) : null;
+  const { chest, egg } = goals.countRound(game, new Date());
   persist();
+  return { newStars, starCoins, diploma: animal, chest, egg };
+}
+
+export function petAnimal(id: string): boolean {
+  const ok = goals.pet(game, id, new Date());
+  if (ok) persist();
+  return ok;
 }
 
 export function toggleSound() {
   game.sound = !game.sound;
   persist();
+}
+
+export function updateSettings(patch: Partial<Settings>) {
+  Object.assign(game.settings, patch);
+  persist();
+}
+
+export function markOnboarded() {
+  game.onboarded = true;
+  persist();
+}
+
+/** Een back-up terugzetten (ouderscherm). */
+export function restoreSave(raw: unknown): boolean {
+  const data = parseSave(raw);
+  if (!data) return false;
+  goals.rollOver(data, new Date());
+  Object.assign(game, data);
+  persist();
+  return true;
+}
+
+export function refreshDay() {
+  const before = game.daily.day + game.week.id;
+  goals.rollOver(game, new Date());
+  if (game.daily.day + game.week.id !== before) persist();
 }
 
 function run(r: world.Result): world.Result {
@@ -126,3 +175,12 @@ export const buyDecor = (item: DecorId) => run(world.buyDecor(game, item));
 export const buyAnimal = (species: Species, area: AreaId) => run(world.buyAnimal(game, species, area));
 export const placeDecor = (area: AreaId, slot: string, item: DecorId) => run(world.placeDecor(game, area, slot, item));
 export const removeDecor = (area: AreaId, slot: string) => run(world.removeDecor(game, area, slot));
+export const openChest = () => run(goals.openChest(game));
+export const openEgg = () => {
+  const r = goals.openEgg(game);
+  if (r.ok) persist();
+  return r;
+};
+export const adoptPending = (index: number, area: AreaId) => run(goals.adoptPending(game, index, area));
+export const renameAnimal = (id: string, name: string) => run(goals.renameAnimal(game, id, name));
+export const moveAnimal = (id: string, area: AreaId) => run(goals.moveAnimal(game, id, area));
