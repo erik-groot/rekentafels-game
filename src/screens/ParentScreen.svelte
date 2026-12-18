@@ -3,7 +3,7 @@
   import UiIcon from '../components/icons/UiIcon.svelte';
   import { DIPLOMA_ANIMAL, speciesDef } from '../lib/catalog';
   import { game, PROFILE, restoreSave, toggleSound, updateSettings } from '../lib/game.svelte';
-  import { factKey, MIXES, needScore, SCHOOL_ORDER, STEPS, stepStars, TABLES, tableStars } from '../lib/learn';
+  import { factKey, LESSON_STEP, MIXES, needScore, SCHOOL_ORDER, STEPS, stepStars, TABLES, tableStars } from '../lib/learn';
 
   let { onback }: { onback: () => void } = $props();
 
@@ -187,7 +187,7 @@
               {#each game.settings.order as t (t)}
                 <tr>
                   <th>{t}</th>
-                  {#each STEPS as _, i (i)}<td>{'★'.repeat(stepStars(game, t, i)) || '·'}</td>{/each}
+                  {#each STEPS as _, i (i)}<td>{i === LESSON_STEP ? (stepStars(game, t, i) ? '✓' : '·') : '★'.repeat(stepStars(game, t, i)) || '·'}</td>{/each}
                   <td>{game.diplomas.includes(t) ? speciesDef(DIPLOMA_ANIMAL[t]).label : '·'}</td>
                 </tr>
               {/each}

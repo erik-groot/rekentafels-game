@@ -1,5 +1,6 @@
 <script lang="ts">
-  // Oefenkaart: per tafel twee vrije oefenvormen, vier stappen en een diploma, plus de gemengde levels.
+  // Oefenkaart: per tafel eerst de uitleg, dan twee vrije oefenvormen, dan vier stappen en het
+  // diploma. Plus de gemengde levels.
   import AnimalSprite from '../art/AnimalSprite.svelte';
   import Coins from '../components/Coins.svelte';
   import UiIcon from '../components/icons/UiIcon.svelte';
@@ -10,6 +11,7 @@
   import { game } from '../lib/game.svelte';
   import {
     diplomaUnlocked,
+    LESSON_STEP,
     levelTitle,
     MIXED_STEP,
     MIXES,
@@ -49,7 +51,9 @@
     return `Eerst "Door elkaar" bij tafel ${missing.join(', ')}`;
   }
 
-  const stepHint = (i: number) => (i === 0 ? '' : `Eerst een ster bij "${STEPS[i - 1].name}"`);
+  const stepHint = (i: number) => (i - 1 === LESSON_STEP ? 'Bekijk eerst de uitleg' : `Eerst een ster bij "${STEPS[i - 1].name}"`);
+  // De officiële stappen (alles behalve de uitleg), met hun echte index.
+  const diplomaSteps = STEPS.map((st, i) => ({ st, i })).filter(({ i }) => i !== LESSON_STEP);
 </script>
 
 <div class="learn">
@@ -123,8 +127,19 @@
     {@const t = open}
     {@const animal = DIPLOMA_ANIMAL[t]}
     {@const hasDiploma = game.diplomas.includes(t)}
+    {@const lessonDone = stepStars(game, t, LESSON_STEP) >= 1}
     <Sheet title="Tafel van {t}" onclose={() => (open = null)}>
-      <h3 class="part">Vrij oefenen <small>geen sterren, wel {REWARD.practiceDone} tot {REWARD.practiceDone + REWARD.practicePerfect} muntjes</small></h3>
+      <h3 class="part">Uitleg</h3>
+      <button class="lesson" class:fresh={!lessonDone} onclick={() => start({ type: 'step', table: t, step: LESSON_STEP })}>
+        <span class="idx butter"><UiIcon name="book" size={24} /></span>
+        <span class="what">
+          <strong>Hoe werkt de tafel van {t}?</strong>
+          <small>{STEPS[LESSON_STEP].desc}, met voorlezen</small>
+        </span>
+        {#if lessonDone}<span class="done"><UiIcon name="check" size={22} /> Gedaan</span>{/if}
+        <span class="ui-btn {lessonDone ? '' : 'coral'} fake">{lessonDone ? 'Nog eens' : 'Begin hier'}</span>
+      </button>
+      <h3 class="part">Oefenen <small>geen sterren, wel {REWARD.practiceDone} tot {REWARD.practiceDone + REWARD.practicePerfect} muntjes</small></h3>
       <div class="practice">
         {#each PRACTICE as pr (pr.mode)}
           <button class="pcard" onclick={() => start({ type: 'practice', table: t, mode: pr.mode })}>
@@ -139,11 +154,11 @@
       </div>
       <h3 class="part">Op weg naar je diploma</h3>
       <ol class="steps">
-        {#each STEPS as st, i (i)}
+        {#each diplomaSteps as { st, i }, n (i)}
           {@const ok = stepUnlocked(game, t, i)}
           {@const stars = stepStars(game, t, i)}
           <li class:locked={!ok}>
-            <span class="idx">{i + 1}</span>
+            <span class="idx">{n + 1}</span>
             <div class="what">
               <strong>{st.name}</strong>
               <small>{ok ? st.desc : stepHint(i)}</small>
@@ -165,7 +180,7 @@
             <small>
               {#if hasDiploma}Gehaald! {speciesDef(animal).label} woont bij je.
               {:else if diplomaUnlocked(game, t)}De hele tafel in één keer goed. Je verdient een {speciesDef(animal).label.toLowerCase()}!
-              {:else}Haal eerst bij elke stap een ster.{/if}
+              {:else}Bekijk de uitleg en haal bij elke stap een ster.{/if}
             </small>
           </div>
           <span class="reward" class:secret={!hasDiploma}><AnimalSprite species={animal} width={64} still /></span>
@@ -206,6 +221,39 @@
     grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
     gap: 10px;
     margin-bottom: 18px;
+  }
+  .lesson {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    margin-bottom: 18px;
+    padding: 10px 14px;
+    border-radius: 18px;
+    background: var(--ui-paper);
+    text-align: left;
+    color: inherit;
+  }
+  .lesson.fresh {
+    outline: 3px solid var(--ui-coral);
+    outline-offset: -3px;
+  }
+  .lesson .fake {
+    width: 132px;
+    white-space: nowrap;
+    padding: 0.5em 0.6em;
+    flex-shrink: 0;
+  }
+  .done {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    color: var(--ui-sage-d);
+    font: 700 1rem var(--font);
+  }
+  .idx.butter {
+    background: #fbe6b0;
+    color: #6b4a10;
   }
   .pcard {
     display: flex;

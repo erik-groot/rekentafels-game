@@ -25,14 +25,17 @@ export interface StepDef {
   desc: string;
 }
 
-/** De vijf stappen per tafel, op weg naar het diploma. */
+/** De vijf stappen per tafel. De eerste is de uitleg (een korte les, geen sterren om te halen:
+ *  klaar is klaar); de andere vier zijn de officiële stappen op weg naar het diploma. */
 export const STEPS: StepDef[] = [
-  { name: 'Snappen', short: 'Groepjes', desc: 'De tafel als groepjes, met plaatjes' },
+  { name: 'Uitleg', short: 'Uitleg', desc: 'Wat betekent keer, en een handig trucje' },
   { name: 'Op volgorde', short: 'Rijtje', desc: 'De tafel van boven naar beneden' },
   { name: 'Door elkaar', short: 'Mix', desc: 'Dezelfde tafel, door elkaar' },
   { name: 'Omgekeerd', short: '? ×', desc: 'Welk getal mist er?' },
   { name: 'Vlot', short: 'Bliksem', desc: 'Door elkaar en snel, voor bliksemsterren' },
 ];
+/** Index van de uitleg. */
+export const LESSON_STEP = 0;
 /** Index van "Door elkaar": die stap opent de mixen. */
 export const MIXED_STEP = 2;
 /** Index van "Vlot", de snelheidsstap. */

@@ -52,7 +52,7 @@ export interface SaveData {
   placed: Partial<Record<AreaId, PlacedDecor[]>>;
 
   // --- leren ---
-  /** sterren per stap per tafel: steps["7"] = [3, 2, 0, 0, 0] (Snappen, Op volgorde, Door elkaar, Omgekeerd, Vlot) */
+  /** sterren per stap per tafel: steps["7"] = [3, 2, 0, 0, 0] (Uitleg, Op volgorde, Door elkaar, Omgekeerd, Vlot) */
   steps: Record<string, number[]>;
   diplomas: number[];
   mixStars: Record<string, number>;

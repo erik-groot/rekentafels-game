@@ -3,7 +3,7 @@
   import { sfx } from '../lib/sound';
   import AnimalSprite from '../art/AnimalSprite.svelte';
   import { speciesDef, theName, type AreaId, type Species } from '../lib/catalog';
-  import { isSpeedRound, levelTitle, type Level } from '../lib/learn';
+  import { isSpeedRound, LESSON_STEP, levelTitle, type Level } from '../lib/learn';
   import { REWARD } from '../lib/rewards';
   import { game } from '../lib/game.svelte';
   import { nextDiplomaArea } from '../lib/goals';
@@ -52,6 +52,7 @@
   // Bliksem telt alleen bij Vlot en het Meesterlevel.
   const speedRound = $derived(!!level && isSpeedRound(level));
   const isPractice = $derived(level?.type === 'practice');
+  const isLesson = $derived(level?.type === 'step' && level.step === LESSON_STEP);
   const diplomaCount = $derived(game.diplomas.length);
   const nextArea = $derived(diploma ? nextDiplomaArea(game) : null);
   const isDiplomaRound = $derived(level?.type === 'diploma');
@@ -63,7 +64,9 @@
         ? 'Nieuw dier verdiend!'
         : failedDiploma
           ? 'Bijna!'
-          : isPractice
+          : isLesson
+            ? 'Uitleg klaar!'
+            : isPractice
             ? mistakes === 0
               ? 'Foutloos!'
               : 'Goed geoefend!'
@@ -92,7 +95,7 @@
 </script>
 
 <div class="backdrop">
-  {#if (stars >= 2 && !failedDiploma) || diploma || animal || (isPractice && mistakes === 0)}
+  {#if (stars >= 2 && !failedDiploma) || diploma || animal || (isPractice && mistakes === 0) || isLesson}
     <div class="confetti" aria-hidden="true">
       {#each confetti as c, i (i)}
         <i style="left:{c.left}%; background:{c.color}; animation-delay:{c.delay}s; animation-duration:{c.dur}s; --rot:{c.rot}deg; border-radius:{c.round ? '50%' : '3px'}"></i>
@@ -115,6 +118,11 @@
       <p class="big-news">Wat knap! Voor deze mix krijg je <strong>een {speciesDef(animal).label.toLowerCase()}</strong>.</p>
     {:else if failedDiploma}
       <p class="big-news">Voor het diploma moet alles in één keer goed. Je had er {mistakes} fout. Probeer het nog eens!</p>
+    {:else if isLesson}
+      <p class="big-news">
+        Nu weet je hoe de tafel van {level?.type === 'step' ? level.table : ''} werkt. Oefen hem maar met Slepen of Meerkeuze, en ga dan op weg naar je diploma!
+      </p>
+      {#if newStars > 0}<p class="new">Eerste keer: +{starCoins} muntjes extra</p>{/if}
     {:else if isPractice}
       <p class="big-news">
         {mistakes === 0 ? 'Alles in één keer goed!' : `${mistakes} keer was het nog niet goed. Oefenen helpt!`}

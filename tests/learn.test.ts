@@ -27,7 +27,7 @@ function seeded(seed = 1) {
 const NOW = Date.UTC(2026, 11, 17);
 
 describe('stappen per tafel', () => {
-  it('stap 1 (Snappen) is de hele tafel met plaatjes', () => {
+  it('stap 1 (de uitleg) heeft als ronde de hele tafel met plaatjes', () => {
     const r = buildRound({ type: 'step', table: 4, step: 0 }, empty(), NOW, seeded());
     expect(r).toHaveLength(10);
     expect(r.every((q) => q.kind === 'groups' && q.b === 4)).toBe(true);
@@ -38,7 +38,7 @@ describe('stappen per tafel', () => {
     expect(r.map((q) => q.a)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
   });
   it('stap 4 (Omgekeerd) vraagt het ontbrekende getal', () => {
-    expect(STEPS.map((s) => s.name)).toEqual(['Snappen', 'Op volgorde', 'Door elkaar', 'Omgekeerd', 'Vlot']);
+    expect(STEPS.map((s) => s.name)).toEqual(['Uitleg', 'Op volgorde', 'Door elkaar', 'Omgekeerd', 'Vlot']);
     const r = buildRound({ type: 'step', table: 6, step: 3 }, empty(), NOW, seeded());
     expect(r.every((q) => q.kind === 'missing')).toBe(true);
     expect(answerOf({ a: 7, b: 6, kind: 'missing' })).toBe(7);
