@@ -86,7 +86,7 @@ Het voelt als een kaart met eilandjes of paadjes door de opvang: elk level is ee
 - **Hartjes** 💗: verdien je met verzorgen (aaien, voeren, spelen). Ze verhogen de vriendschap met een dier, wat nieuwe animaties en accessoires vrijspeelt.
 - **Sterren** ⭐ (per stap) en **diploma's**: laten de voortgang zien en ontgrendelen nieuwe gebieden.
 
-Hoe de munt heet, kan je dochter zelf kiezen. Dat is maar één instelling.
+Hoe de munt heet, kan je kind zelf kiezen. Dat is maar één instelling.
 
 ### 3.2 Beloningen (bijgesteld na de eerste testronde, december 2026)
 | Gebeurtenis | Beloning |
@@ -203,7 +203,7 @@ Updates uitrollen: `git pull && npm run build` op de Mac Mini (of een klein depl
 
 **Advies:** begin met **A**. Alle assets staan in één manifest (`assets.ts`), dus elk dier of verblijf kun je later los vervangen door B of C. Voor route B kan ik een stijlgids met vaste prompts maken, plus een script dat afbeeldingen bijsnijdt, de achtergrond verwijdert en ze naar WebP omzet.
 
-Vóór de rest bouwen we eerst een **stijlproef**: drie babydieren, één verblijf en het somscherm. Daarmee kunnen jullie (en je dochter!) de stijl goedkeuren.
+Vóór de rest bouwen we eerst een **stijlproef**: drie babydieren, één verblijf en het somscherm. Daarmee kunnen jullie (en je kind!) de stijl goedkeuren.
 
 ---
 

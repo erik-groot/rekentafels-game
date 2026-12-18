@@ -2,7 +2,7 @@
   // Ouderscherm, achter een "volwassenensom": voortgang, instellingen en back-ups.
   import UiIcon from '../components/icons/UiIcon.svelte';
   import { DIPLOMA_ANIMAL, speciesDef } from '../lib/catalog';
-  import { game, PROFILE, restoreSave, toggleSound, updateSettings } from '../lib/game.svelte';
+  import { game, PROFILE, restoreSave, SERVER_SYNC, toggleSound, updateSettings } from '../lib/game.svelte';
   import { factKey, LESSON_STEP, MIXES, needScore, SCHOOL_ORDER, STEPS, stepStars, TABLES, tableStars } from '../lib/learn';
 
   let { onback }: { onback: () => void } = $props();
@@ -111,7 +111,7 @@
   }
 
   $effect(() => {
-    if (unlocked && tab === 'backup' && backups === null) void loadBackups();
+    if (SERVER_SYNC && unlocked && tab === 'backup' && backups === null) void loadBackups();
   });
 </script>
 
@@ -233,28 +233,39 @@
       </section>
     {:else}
       <section class="panel">
-        <h2>Back-up op deze iPad</h2>
-        <p class="hint">De voortgang staat op de iPad én wordt automatisch op de Mac Mini bewaard. Hier kun je ook zelf een bestand bewaren of terugzetten.</p>
+        {#if SERVER_SYNC}
+          <h2>Back-up op deze iPad</h2>
+          <p class="hint">De voortgang staat op de iPad én wordt automatisch op de Mac Mini bewaard. Hier kun je ook zelf een bestand bewaren of terugzetten.</p>
+        {:else}
+          <h2>Back-up op dit apparaat</h2>
+          <p class="hint">
+            De voortgang staat alleen op dit apparaat, in deze browser. Download af en toe een back-up: raakt het apparaat zoek of
+            worden de websitegegevens gewist, dan zet je hem hier weer terug. Open het spel vanaf het beginscherm, dan blijft de
+            voortgang ook bewaard als je een tijdje niet speelt.
+          </p>
+        {/if}
         <div class="toggles">
           <button class="ui-btn navy" onclick={download}><UiIcon name="download" size={22} /> Back-up downloaden</button>
           <button class="ui-btn" onclick={() => fileInput?.click()}><UiIcon name="upload" size={22} /> Bestand terugzetten</button>
           <input bind:this={fileInput} type="file" accept="application/json,.json" hidden onchange={upload} />
         </div>
       </section>
-      <section class="panel">
-        <h2>Dagkopieën op de server</h2>
-        {#if backups === null}
-          <p class="hint">Laden…</p>
-        {:else if backups.length === 0}
-          <p class="hint">Nog geen dagkopieën gevonden.</p>
-        {:else}
-          <ul class="backups">
-            {#each backups as b (b.date)}
-              <li><span>{b.date}</span><small>{Math.round(b.size / 1024)} kB</small><button class="ui-btn" onclick={() => restoreFrom(b.date)}>Terugzetten</button></li>
-            {/each}
-          </ul>
-        {/if}
-      </section>
+      {#if SERVER_SYNC}
+        <section class="panel">
+          <h2>Dagkopieën op de server</h2>
+          {#if backups === null}
+            <p class="hint">Laden…</p>
+          {:else if backups.length === 0}
+            <p class="hint">Nog geen dagkopieën gevonden.</p>
+          {:else}
+            <ul class="backups">
+              {#each backups as b (b.date)}
+                <li><span>{b.date}</span><small>{Math.round(b.size / 1024)} kB</small><button class="ui-btn" onclick={() => restoreFrom(b.date)}>Terugzetten</button></li>
+              {/each}
+            </ul>
+          {/if}
+        </section>
+      {/if}
       {#if note}<p class="note">{note}</p>{/if}
     {/if}
   </main>
