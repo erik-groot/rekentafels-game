@@ -2,14 +2,16 @@
   // Een levend diertje: knippert, ademt, beweegt oortjes en hupt bij aantikken.
   // Werkt los in HTML én genest in een grotere SVG-scène (via x/y/width).
   import type { Species } from '../lib/catalog';
-  import type { AccessoryId, Slot, TrickId } from '../lib/village';
+  import type { AccessoryId, Move, Slot, TrickId } from '../lib/village';
   import AnimalArt from './animals/AnimalArt.svelte';
 
   /** Iets wat het dier van buitenaf laat doen. Verhoog n om het (opnieuw) af te spelen. */
   export interface Reaction {
     n: number;
-    kind: 'eat' | 'fav' | 'full' | 'trick' | 'love' | 'say';
+    kind: 'eat' | 'fav' | 'full' | 'trick' | 'move' | 'love' | 'say';
     trick?: TrickId;
+    /** één losse beweging van een kunstje (school) */
+    move?: Move;
     text?: string;
     hearts?: number;
   }
@@ -145,6 +147,9 @@
     } else if (r.kind === 'trick' && r.trick) {
       trick(r.trick);
       if (r.text) say(r.text, 1800);
+    } else if (r.kind === 'move' && r.move) {
+      animate(`move-${r.move}`, 850);
+      if (r.text) say(r.text, 1200);
     } else if (r.kind === 'love') {
       hop();
       tapHappy = true;
@@ -273,8 +278,26 @@
   .whole.trick-highfive {
     animation: highfive 1.1s cubic-bezier(0.3, 0.7, 0.4, 1);
   }
+  .whole.move-poot {
+    animation: paw 0.8s ease-in-out;
+  }
+  .whole.move-draai {
+    animation: spin 0.8s ease-in-out;
+  }
+  .whole.move-spring {
+    animation: highfive 0.8s cubic-bezier(0.3, 0.7, 0.4, 1);
+  }
+  .whole.move-buig {
+    animation: bow 0.85s ease-in-out;
+  }
   .crumb {
     animation: crumb 0.9s ease-in forwards;
+  }
+  @keyframes bow {
+    35%,
+    65% {
+      transform: rotate(-14deg) scale(1.02, 0.9);
+    }
   }
   .heart {
     opacity: 0;

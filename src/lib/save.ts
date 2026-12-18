@@ -310,7 +310,8 @@ export function parseSave(raw: unknown): SaveData | null {
       ids.add(key);
       used[id] = (used[id] ?? 0) + 1;
       const pos = snapDecor(item, e.x, e.y);
-      (placed[area as AreaId] ??= []).push({ id: key, item: id, ...pos, ...(e.flip === true ? { flip: true } : {}) });
+      const list = (placed[area as AreaId] ??= []);
+      list.push({ id: key, item: id, ...pos, ...(e.flip === true ? { flip: true } : {}) });
     }
   }
 

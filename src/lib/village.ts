@@ -394,7 +394,9 @@ export function learnTrick(s: SaveData, animalId: string, trick: TrickId): Resul
   if (!a) return fail('Dit dier bestaat niet.');
   const next = nextTrick(a);
   if (next.trick !== trick) return fail(next.trick === null ? next.reason : 'Eerst een ander kunstje.');
-  (a.tricks ??= []).push(trick);
+  // niet (a.tricks ??= []).push(...): bij het spel (een $state-proxy) gaat die push naar een los lijstje
+  a.tricks ??= [];
+  a.tricks.push(trick);
   a.love += HEARTS.trick;
   s.hearts += HEARTS.trick;
   stamp(s, 'kunstje');
