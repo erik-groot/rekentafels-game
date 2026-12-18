@@ -1,6 +1,7 @@
 <script lang="ts">
   import AreaScene from '../art/scenes/AreaScene.svelte';
-  import { decorDef, residentsOf, type AreaDef } from '../lib/catalog';
+  import { BASE_SPOTS, decorDef, type AreaDef } from '../lib/catalog';
+  import { ACTIVITIES } from '../lib/village';
   import { buyArea, game } from '../lib/game.svelte';
   import { sfx } from '../lib/sound';
   import Coin from './icons/Coin.svelte';
@@ -8,12 +9,7 @@
 
   let { area, onclose, onbuilt, onplay }: { area: AreaDef; onclose: () => void; onbuilt: (a: AreaDef) => void; onplay: () => void } = $props();
   const short = $derived(area.price - game.coins);
-  const plural = (w: string) => (w.endsWith('a') ? `${w}'s` : `${w}s`);
-  const residents = $derived(
-    residentsOf(area)
-      .map((s) => plural(s.label.toLowerCase()))
-      .join(' en '),
-  );
+  const act = $derived(area.activity ? ACTIVITIES[area.activity] : null);
 
   function build() {
     if (buyArea(area.id).ok) {
@@ -40,9 +36,9 @@
         <button class="ui-btn coral" onclick={onplay}>Oefenen voor een diploma</button>
       {:else}
       <p>
-        {#if area.village}Een {area.kind === 'indoor' ? 'gebouw' : 'plek'} in het dorp. Alle dieren mogen hier komen, met plek voor 3 dieren en zoveel spullen als je wilt.
-        {:else if area.kind === 'indoor'}Een nieuwe kamer in het huis, met plek voor 3 dieren en zoveel spullen als je wilt.
-        {:else}Een buitenverblijf voor {residents}, met plek voor 3 dieren.{/if}
+        {#if area.village && act}Een {area.kind === 'indoor' ? 'gebouw' : 'plek'} in het dorp. {act.about} Je maatjes mogen mee naar binnen.
+        {:else if area.kind === 'indoor'}Een nieuwe kamer in het huis, met plek voor {BASE_SPOTS} dieren en zoveel spullen als je wilt.
+        {:else}Een nieuw buitenverblijf, met plek voor {BASE_SPOTS} dieren. Elk dier mag hier wonen.{/if}
       </p>
       <div class="price"><Coin size={40} /> {area.price}</div>
       {#if short > 0}

@@ -9,9 +9,16 @@
   import Heart from '../components/icons/Heart.svelte';
   import Star from '../components/icons/Star.svelte';
   import { AREAS, DECOR, SPECIES } from '../lib/catalog';
+  import type { AccessoryId, Slot } from '../lib/village';
 
   let { onclose }: { onclose: () => void } = $props();
   const ui = ['coral', 'sage', 'navy', 'gold', 'ink', 'sand'];
+  /** Proef voor de ankerpunten: zitten hoedjes, brillen en sjaals goed op elk dier? */
+  const OUTFITS: Partial<Record<Slot, AccessoryId>>[] = [
+    { head: 'petje', face: 'brilletje', neck: 'sjaal' },
+    { head: 'strik-roze', neck: 'vlinderdas' },
+    { head: 'strohoed', face: 'zonnebril', neck: 'bandana' },
+  ];
 </script>
 
 <div class="guide">
@@ -34,6 +41,15 @@
       <div class="tile"><AnimalSprite species={s.id} width={120} happy /></div>
     {/each}
   </div>
+
+  <h2>Accessoires van de kapper</h2>
+  {#each OUTFITS as wear, i (i)}
+    <div class="row" data-outfit={i}>
+      {#each SPECIES.filter((x) => !x.art) as s (s.id)}
+        <div class="tile"><AnimalSprite species={s.id} width={130} {wear} still /></div>
+      {/each}
+    </div>
+  {/each}
 
   <h2>Spullen</h2>
   <div class="row bottom">

@@ -14,11 +14,13 @@
   import RoomScreen from './screens/RoomScreen.svelte';
   import ShopScreen from './screens/ShopScreen.svelte';
   import VillageScreen from './screens/VillageScreen.svelte';
+  import ActivityScreen from './screens/village/ActivityScreen.svelte';
 
   type Screen =
     | { name: 'house' }
     | { name: 'village' }
     | { name: 'room'; area: AreaId }
+    | { name: 'activity'; area: AreaId }
     | { name: 'shop'; from: Screen }
     | { name: 'learn' }
     | { name: 'album' }
@@ -84,8 +86,12 @@
   <HouseScreen onopen={(area) => (screen = { name: 'room', area })} onshop={shop} onplay={learn} onalbum={() => (screen = { name: 'album' })} onparent={() => (screen = { name: 'parent' })} onvillage={village} {updateReady} onupdate={() => applyUpdate?.()} />
 {:else if screen.name === 'room'}
   {#key screen.area}
-    <RoomScreen area={screen.area} onback={areaDef(screen.area).village ? village : house} onshop={shop} />
+    {@const area = screen.area}
+    <RoomScreen {area} onback={areaDef(area).village ? village : house} onshop={shop} onactivity={() => (screen = { name: 'activity', area })} />
   {/key}
+{:else if screen.name === 'activity'}
+  {@const area = screen.area}
+  <ActivityScreen {area} onback={() => (screen = { name: 'room', area })} />
 {:else if screen.name === 'village'}
   <VillageScreen onopen={(area) => (screen = { name: 'room', area })} onhome={house} onshop={shop} onplay={learn} />
 {:else if screen.name === 'shop'}

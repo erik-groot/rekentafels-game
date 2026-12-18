@@ -3,6 +3,7 @@ import * as goals from './goals';
 import { applyResult, recordAnswer, type Level, type Question } from './learn';
 import { REWARD } from './rewards';
 import { emptySave, parseSave, pickNewer, type SaveData, type Settings } from './save';
+import * as village from './village';
 import * as world from './world';
 
 // Met #demo achter het adres speel je in een apart profiel met veel muntjes,
@@ -185,3 +186,33 @@ export const removeDecor = (area: AreaId, id: string) => run(world.removeDecor(g
 export const adoptPending = (index: number, area: AreaId) => run(goals.adoptPending(game, index, area));
 export const renameAnimal = (id: string, name: string) => run(goals.renameAnimal(game, id, name));
 export const moveAnimal = (id: string, area: AreaId) => run(goals.moveAnimal(game, id, area));
+export const buyUpgrade = (area: AreaId) => run(world.buyUpgrade(game, area));
+
+// --- het dorp ---
+function keep<R extends { ok: boolean }>(r: R): R {
+  if (r.ok) persist();
+  return r;
+}
+const now = () => new Date();
+export const setCompanions = (ids: string[]) => keep(village.setCompanions(game, ids));
+export const buyIceCream = (cone: village.Cone, scoops: village.Flavor[], topping: village.Topping) =>
+  keep(village.buyIceCream(game, cone, scoops, topping));
+export const bakeCookies = (shape: village.CookieShape, icing: village.Icing, n: number) => keep(village.bakeCookies(game, shape, icing, n));
+export const feed = (animalId: string, index: number) => keep(village.feed(game, animalId, index, now()));
+export const checkup = (animalId: string, weight: number, height: number) => keep(village.checkup(game, animalId, weight, height, now()));
+export const wash = (animalId: string) => keep(village.wash(game, animalId, now()));
+export const buyAccessory = (id: village.AccessoryId) => keep(village.buyAccessory(game, id));
+export const wear = (animalId: string, slot: village.Slot, id: village.AccessoryId | null) => keep(village.wear(game, animalId, slot, id));
+export const play = (animalId: string, toy: village.Toy) => keep(village.play(game, animalId, toy, now()));
+export const gym = (animalId: string, mistakes: number) => keep(village.gym(game, animalId, mistakes, now()));
+export const learnTrick = (animalId: string, trick: village.TrickId) => keep(village.learnTrick(game, animalId, trick));
+export const harvest = (what: Exclude<village.Produce, 'lolly'>) => keep(village.harvest(game, what, now()));
+export const readBook = (id: string, total: number) => keep(village.readBook(game, id, total));
+export const findConstellation = (id: string) => keep(village.findConstellation(game, id));
+export const crown = (animalId: string) => keep(village.crown(game, animalId, now()));
+export const dream = (animalId: string) => keep(village.dream(game, animalId, now()));
+/** Cadeaus van de Dorpspas zijn getoond. */
+export function seePassGifts() {
+  for (const g of village.passGiftsWaiting(game)) game.passSeen.push(g);
+  persist();
+}

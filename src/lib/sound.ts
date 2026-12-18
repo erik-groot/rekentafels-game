@@ -57,6 +57,26 @@ export const sfx = {
     tone(1319, 0.48, 0.5, 'triangle', 0.12);
   },
   pop: () => tone(520, 0, 0.09, 'sine', 0.12, 900),
+  /** smikkelen: drie hapjes */
+  munch: () => [0, 0.14, 0.28].forEach((t) => tone(220 + Math.random() * 60, t, 0.07, 'triangle', 0.1, 160)),
+  /** ting! (oven, wekker) */
+  ding: () => {
+    tone(1568, 0, 0.5, 'sine', 0.12);
+    tone(2349, 0.02, 0.4, 'sine', 0.05);
+  },
+  /** plopje voor een bolletje ijs of een gewichtje */
+  plop: () => tone(300, 0, 0.12, 'sine', 0.14, 140),
+  /** knopje van een lamp */
+  click: () => tone(1800, 0, 0.03, 'square', 0.04),
+  /** een kort deuntje op de piano (pentatonisch, klinkt altijd goed) */
+  piano: () => {
+    const start = [0, 2, 4, 7, 9][Math.floor(Math.random() * 5)];
+    [0, 2, 4, 2, 7].forEach((d, i) => tone(262 * Math.pow(2, ([0, 2, 4, 7, 9, 12, 14, 16][(start + d) % 8] ?? 0) / 12), i * 0.18, 0.4, 'triangle', 0.1));
+  },
+  /** spetters van de fontein */
+  splash: () => [0, 0.08, 0.16, 0.26].forEach((t) => tone(700 + Math.random() * 900, t, 0.08, 'sine', 0.05, 300)),
+  /** belletjes in het aquarium */
+  bubble: () => [0, 0.15, 0.3].forEach((t) => tone(400 + Math.random() * 200, t, 0.1, 'sine', 0.07, 900)),
 };
 
 // ---------- muziekje ----------
