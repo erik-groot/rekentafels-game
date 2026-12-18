@@ -1,6 +1,6 @@
 <script lang="ts">
   import AreaScene from '../art/scenes/AreaScene.svelte';
-  import { residentsOf, type AreaDef } from '../lib/catalog';
+  import { decorDef, residentsOf, type AreaDef } from '../lib/catalog';
   import { buyArea, game } from '../lib/game.svelte';
   import { sfx } from '../lib/sound';
   import Coin from './icons/Coin.svelte';
@@ -23,12 +23,22 @@
   }
 </script>
 
-<Sheet title="{area.name} bouwen" {onclose}>
+<Sheet title={area.diplomas ? area.name : `${area.name} bouwen`} {onclose}>
   <div class="body">
     <div class="preview">
       <AreaScene area={area.id} mini preserve="xMidYMid slice" />
     </div>
     <div class="info">
+      {#if area.diplomas}
+        {@const left = Math.max(0, area.diplomas - game.diplomas.length)}
+        <p>
+          Een bijzonder gebouw op het Diplomaplein. Dit kun je <strong>niet kopen</strong>: je krijgt het vanzelf als je
+          <strong>{area.diplomas} tafeldiploma's</strong> hebt{#if area.gift}, met een {decorDef(area.gift.item).name.toLowerCase()} erin als cadeau{/if}.
+        </p>
+        <div class="price medal">{game.diplomas.length} / {area.diplomas} diploma's</div>
+        <p class="short">Nog {left} {left === 1 ? 'diploma' : "diploma's"} te gaan!</p>
+        <button class="ui-btn coral" onclick={onplay}>Oefenen voor een diploma</button>
+      {:else}
       <p>
         {#if area.village}Een {area.kind === 'indoor' ? 'gebouw' : 'plek'} in het dorp. Alle dieren mogen hier komen, met plek voor 3 dieren en {area.slots.length} spullen.
         {:else if area.kind === 'indoor'}Een nieuwe kamer in het huis, met plek voor 3 dieren en 5 spullen.
@@ -40,6 +50,7 @@
         <button class="ui-btn coral" onclick={onplay}>Muntjes verdienen</button>
       {:else}
         <button class="ui-btn sage" onclick={build}>Bouwen!</button>
+      {/if}
       {/if}
     </div>
   </div>
@@ -73,6 +84,10 @@
     gap: 8px;
     font: 700 2rem var(--font);
     margin-bottom: 14px;
+  }
+  .medal {
+    font-size: 1.6rem;
+    color: #a0782a;
   }
   .short {
     color: var(--ui-coral-d);

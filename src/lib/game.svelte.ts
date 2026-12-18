@@ -113,6 +113,8 @@ export interface RoundOutcome {
   /** verdiend dier (diploma of mix), wacht op een plekje */
   animal: Species | null;
   diploma: boolean;
+  /** verdiende diplomagebouwen */
+  areas: AreaId[];
 }
 
 /** Einde van een ronde: sterren, bonus, diploma en verdiende dieren. */
@@ -122,10 +124,14 @@ export function completeRound(level: Level, stars: number, mistakes: number, bon
   game.coins += bonus + starCoins;
   game.rounds += 1;
   let animal: Species | null = null;
-  if (diploma && level.type === 'diploma') animal = goals.grantDiploma(game, level.table);
+  let areas: AreaId[] = [];
+  if (diploma && level.type === 'diploma') {
+    animal = goals.grantDiploma(game, level.table);
+    areas = goals.grantDiplomaAreas(game);
+  }
   if (level.type === 'mix' && stars >= 1) animal = goals.grantMixAnimal(game, level.id);
   persist();
-  return { newStars, starCoins, animal, diploma };
+  return { newStars, starCoins, animal, diploma, areas };
 }
 
 export function petAnimal(id: string): boolean {

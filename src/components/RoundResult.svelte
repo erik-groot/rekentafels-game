@@ -2,9 +2,11 @@
   import { onMount } from 'svelte';
   import { sfx } from '../lib/sound';
   import AnimalSprite from '../art/AnimalSprite.svelte';
-  import { speciesDef, type Species } from '../lib/catalog';
-  import { levelTitle, type Level } from '../lib/learn';
+  import { speciesDef, theName, type AreaId, type Species } from '../lib/catalog';
+  import { levelTitle, mixDef, type Level } from '../lib/learn';
   import { REWARD } from '../lib/rewards';
+  import { game } from '../lib/game.svelte';
+  import { nextDiplomaArea } from '../lib/goals';
   import Bolt from './icons/Bolt.svelte';
   import Coin from './icons/Coin.svelte';
   import Star from './icons/Star.svelte';
@@ -20,6 +22,7 @@
     starCoins = 0,
     animal = null,
     diploma = false,
+    areas = [],
     level,
     species = 'kitten',
     next = null,
@@ -37,6 +40,7 @@
     starCoins?: number;
     animal?: Species | null;
     diploma?: boolean;
+    areas?: AreaId[];
     level?: Level;
     species?: Species;
     next?: Level | null;
@@ -45,6 +49,10 @@
     onnext?: (l: Level) => void;
   } = $props();
 
+  // Bliksem telt alleen bij Vlot en het Meesterlevel.
+  const speedRound = $derived((level?.type === 'step' && level.step === 4) || (level?.type === 'mix' && !!mixDef(level.id)?.master));
+  const diplomaCount = $derived(game.diplomas.length);
+  const nextArea = $derived(diploma ? nextDiplomaArea(game) : null);
   const isDiplomaRound = $derived(level?.type === 'diploma');
   const failedDiploma = $derived(isDiplomaRound && mistakes > 0);
   const title = $derived(
@@ -83,10 +91,13 @@
     {#if diploma}
       <p class="big-news">
         Je kent de hele tafel van {level?.type === 'diploma' ? level.table : ''}! Als beloning krijg je
-        {#if animal}<strong>{speciesDef(animal).label.toLowerCase()}</strong> en{/if} {REWARD.diploma} muntjes.
+        {#if animal}<strong>een {speciesDef(animal).label.toLowerCase()}</strong> en{/if} {REWARD.diploma} muntjes.
       </p>
+      {#each areas as a (a)}
+        <p class="big-news extra">En je hebt nu {diplomaCount} diploma's: <strong>{theName(a)}</strong> staat voor je klaar op het Diplomaplein in het dorp!</p>
+      {/each}
     {:else if animal}
-      <p class="big-news">Wat knap! Voor deze mix krijg je <strong>{speciesDef(animal).label.toLowerCase()}</strong>.</p>
+      <p class="big-news">Wat knap! Voor deze mix krijg je <strong>een {speciesDef(animal).label.toLowerCase()}</strong>.</p>
     {:else if failedDiploma}
       <p class="big-news">Voor het diploma moet alles in één keer goed. Je had er {mistakes} fout. Probeer het nog eens!</p>
     {:else if !isDiplomaRound}
@@ -102,10 +113,11 @@
     </div>
     <div class="details">
       <span>{correct} goed</span>
-      {#if fast > 0}<span><Bolt size={22} /> {fast} bliksem</span>{/if}
+      {#if fast > 0 && speedRound}<span><Bolt size={22} /> {fast} bliksem</span>{/if}
       <span>bonus {bonus}</span>
     </div>
     {#if animal}<p class="hint">{speciesDef(animal).label} wacht in het huis op een plekje.</p>{/if}
+    {#if diploma && nextArea}<p class="hint">Nog {nextArea.left} {nextArea.left === 1 ? 'diploma' : "diploma's"} tot {theName(nextArea.area.id)}.</p>{/if}
     <div class="actions">
       {#if next && onnext && !failedDiploma}
         {@const n = next}
@@ -118,6 +130,9 @@
 </div>
 
 <style>
+  .extra {
+    margin-top: 6px;
+  }
   .backdrop {
     position: fixed;
     inset: 0;

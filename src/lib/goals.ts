@@ -1,7 +1,7 @@
 // Grote beloningen: tafeldiploma's en mixen leveren een exclusief dier op.
 // En vriendschap met je dieren.
 // Puur, zodat het te testen is: alles werkt op een SaveData-object.
-import { DIPLOMA_ANIMAL, MIX_ANIMAL, homesFor, speciesDef, type AreaId, type Species } from './catalog';
+import { DIPLOMA_ANIMAL, DIPLOMA_AREAS, MIX_ANIMAL, homesFor, speciesDef, type AreaId, type Species } from './catalog';
 import { REWARD } from './rewards';
 import type { SaveData } from './save';
 import { hasRoomFor, type Result } from './world';
@@ -19,6 +19,36 @@ export function grantDiploma(s: SaveData, table: number): Species {
   const sp = DIPLOMA_ANIMAL[table];
   if (!owns(s, sp)) s.pending.push(sp);
   return sp;
+}
+
+/** Diplomagebouwen die je nu verdiend hebt (bij 3, 6 en 10 diploma's). Geeft de nieuwe terug. */
+export function grantDiplomaAreas(s: SaveData): AreaId[] {
+  const won: AreaId[] = [];
+  for (const a of DIPLOMA_AREAS) {
+    if (s.diplomas.length < a.diplomas! || s.areas.includes(a.id)) continue;
+    s.areas.push(a.id);
+    won.push(a.id);
+    if (a.gift) {
+      s.decor[a.gift.item] = (s.decor[a.gift.item] ?? 0) + 1;
+      (s.placed[a.id] ??= {})[a.gift.slot] = a.gift.item;
+    }
+  }
+  return won;
+}
+
+/** Na een update of een oude back-up: alles wat bij je diploma's hoort alsnog geven (zonder muntjes). */
+export function catchUpDiplomaRewards(s: SaveData) {
+  for (const t of s.diplomas) {
+    const sp = DIPLOMA_ANIMAL[t];
+    if (sp && !owns(s, sp)) s.pending.push(sp);
+  }
+  grantDiplomaAreas(s);
+}
+
+/** Hoeveel diploma's nog tot het volgende diplomagebouw? */
+export function nextDiplomaArea(s: SaveData) {
+  const a = DIPLOMA_AREAS.find((x) => !s.areas.includes(x.id));
+  return a ? { area: a, left: Math.max(0, a.diplomas! - s.diplomas.length) } : null;
 }
 
 /** Eerste ster bij een mix met een eigen dier (Grote mix, Meesterlevel). */

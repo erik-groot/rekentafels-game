@@ -65,29 +65,52 @@ Het voelt als een kaart met eilandjes of paadjes door de opvang: elk level is ee
 
 Hoe de munt heet, kan je dochter zelf kiezen. Dat is maar één instelling.
 
-### 3.2 Beloningen (startwaarden, later bij te stellen)
+### 3.2 Beloningen (bijgesteld na de eerste testronde, december 2026)
 | Gebeurtenis | Beloning |
 |---|---|
 | Goed antwoord | 1 muntje |
-| Bliksemantwoord (< ~4 s) | +1 muntje |
-| Ronde klaar | +5 |
-| Ronde foutloos | +10 en een confetti-moment |
-| Reeks van 5 goed op rij | +3 |
-| Nieuwe ster bij een stap | +15 |
-| **Tafeldiploma** | +50 en een **exclusief diertje** dat je niet kunt kopen (bv. tafel van 7 levert een uiltje op) |
+| Bliksemantwoord (< ~4 s), alleen bij **Vlot** en het **Meesterlevel** | +1 muntje |
+| Ronde klaar | +3 |
+| Ronde foutloos | +5 en een confetti-moment |
+| Reeks van 5 goed op rij | +2 |
+| Nieuwe ster bij een stap | +5 |
+| **Tafeldiploma** | +25 en een **bijzonder diplomadier** dat je niet kunt kopen |
+| **3, 6 en 10 diploma's** | een **diplomagebouw** in het dorp (Regenbooghuis, Sterrenwacht, Kasteel), met een cadeau erin |
 | Eerste ster op de grote mix / het meesterlevel | eenhoorntje / draakje |
 
 Dag- en weekdoelen (cadeaukistjes, verrassingseieren) zijn op verzoek **niet** gebouwd.
 
-Het doel is dat ze **elke speelsessie van ~10 minuten iets nieuws kan kopen of uitpakken**. De prijzen zijn daarop afgesteld: een eerste dier kost ~30 muntjes, een nieuw verblijf ~120, spulletjes 10 tot 40.
+Een gewone ronde levert nu zo'n 15 à 25 muntjes op (eerst ongeveer het dubbele). Prijzen:
+spullen 15 tot 110 muntjes (ongeveer 2,5× zo duur als eerst), dieren 45 tot 150 (ongeveer 1,4×),
+kamers en gebouwen ongewijzigd (60 tot 600).
+
+**Diplomadieren** zijn bijzondere varianten met een kostuum of effect, nooit te koop:
+
+| Tafel | Dier |
+|---|---|
+| 1 | Regenboogkonijntje (kleurt door de hele regenboog) |
+| 2 | Prinsessenkitten (kroon en cape) |
+| 3 | Piratenpuppy (piratenhoed) |
+| 4 | Feeënhertje (vleugeltjes en bloemenkrans) |
+| 5 | Superbiggetje (cape en masker) |
+| 6 | Astronautpinguïn (ruimtehelm) |
+| 7 | Tovenaarsuiltje (tovenaarshoed en cape) |
+| 8 | Gouden lammetje |
+| 9 | Feestolifantje (feesthoedje en strik) |
+| 10 | Sneeuwkoninkje (ijskroon, cape en sneeuwvlokjes) |
+
+De dieren die eerst bij een diploma hoorden (egeltje, vosje, pinguïn, hertje, biggetje, otter,
+uiltje, panda, olifantje, ijsbeertje) zijn nu gewoon te koop. Wie al diploma's had, krijgt de nieuwe
+diplomadieren en -gebouwen bij het opstarten alsnog.
 
 ### 3.3 Het dierenhuis
 
 > **Stand nu:** het dierenhuis (4 kamers, 5 buitenverblijven) plus **het dorp** met 9 gebouwen:
 > dierenarts, bakkerij, speeltuin, school, gymzaal, bibliotheek, dierenkapper, ijssalon en
-> boerderij. Elk gebouw heeft een eigen binnenkant; alle dieren mogen in het dorp wonen. Er zijn
-> 41 spullen (18 speciaal voor het dorp), 14 dieren om te kopen (o.a. hamster, kuikentje, geitje,
-> kalfje, veulen) en 12 dieren die je alleen verdient (10 diploma's, 2 mixen).
+> boerderij, en aan het eind van de straat het **Diplomaplein** met 3 gebouwen die je alleen met
+> diploma's verdient. Elk gebouw heeft een eigen binnenkant; alle dieren mogen in het dorp wonen.
+> Er zijn 41 spullen om te kopen (18 speciaal voor het dorp) plus 3 cadeaus, 24 dieren om te kopen
+> en 12 dieren die je alleen verdient (10 diplomavarianten, 2 mixen).
 >
 > **Stand na stijlproef 2:** de opvang is nu een *dierenhuis*: een opengewerkt poppenhuis met
 > vier kamers (woonkamer, keuken, slaapkamer, speelkamer) en vijf buitenverblijven (tuin, weide,

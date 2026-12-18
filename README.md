@@ -25,10 +25,12 @@ Handige adressen:
 
 - **Oefenen:** per tafel 5 stappen (Snappen, Op volgorde, Door elkaar, Omgekeerd, Vlot) en een
   diploma, plus 6 mixen, de grote mix en een meesterlevel. Sommen die lastig zijn komen vaker terug.
-- **Belonen:** muntjes per som, bonussen voor reeksen en sterren, een bijzonder dier bij elk diploma.
+- **Belonen:** muntjes per som, bonussen voor reeksen en sterren, een bijzonder dier (in kostuum,
+  goud of regenboog) bij elk diploma, en bij 3, 6 en 10 diploma's een gebouw op het Diplomaplein.
 - **Dierenhuis:** 4 kamers en 5 buitenverblijven om te bouwen en in te richten.
 - **Het dorp:** dierenarts, bakkerij, speeltuin, school, gymzaal, bibliotheek, dierenkapper,
-  ijssalon en boerderij. Alle dieren mogen hier wonen.
+  ijssalon en boerderij, plus Regenbooghuis, Sterrenwacht en Kasteel (alleen met diploma's).
+  Alle dieren mogen hier wonen.
 - **Plakboek en paspoort:** alle dieren verzamelen, een naam geven, aaien voor vriendschap.
 - **Voor ouders** (tandwiel, achter een som): voortgang, lastige sommen, tafelvolgorde,
   geluid/muziek en back-ups (de server bewaart 30 dagen een dagelijkse kopie).

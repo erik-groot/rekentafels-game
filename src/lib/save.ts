@@ -1,5 +1,6 @@
 // Het spelbestand. Alles wat bewaard moet blijven staat hierin.
 import { AREAS, DECOR, SPECIES, type AreaId, type DecorId, type Species } from './catalog';
+import { catchUpDiplomaRewards } from './goals';
 import { SCHOOL_ORDER, TABLES, type FactStat } from './learn';
 
 export interface OwnedAnimal {
@@ -172,7 +173,7 @@ export function parseSave(raw: unknown): SaveData | null {
     music: typeof rs.music === 'boolean' ? rs.music : false,
   };
 
-  return {
+  const out: SaveData = {
     v: 3,
     updatedAt: num(raw.updatedAt, 0),
     coins: int(raw.coins, base.coins),
@@ -192,6 +193,9 @@ export function parseSave(raw: unknown): SaveData | null {
     pending,
     settings,
   };
+  // Diplomabeloningen zijn veranderd (dec 2026): wie al diploma's had, krijgt de nieuwe alsnog.
+  catchUpDiplomaRewards(out);
+  return out;
 }
 
 /** Kies de nieuwste van twee bestanden (lokaal op de iPad of back-up op de server). */

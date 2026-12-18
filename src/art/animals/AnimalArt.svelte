@@ -1,7 +1,9 @@
 <svelte:options namespace="svg" />
 
 <script lang="ts">
-  import type { Species } from '../../lib/catalog';
+  import type { Component } from 'svelte';
+  import { speciesDef, type Species } from '../../lib/catalog';
+  import Outfit from './Outfit.svelte';
   import Bunny from './Bunny.svelte';
   import Duckling from './Duckling.svelte';
   import Glider from './Glider.svelte';
@@ -30,32 +32,63 @@
   import Goat from './Goat.svelte';
   import Hamster from './Hamster.svelte';
 
-  let { species, happy = false }: { species: Species; happy?: boolean } = $props();
+  let { species, happy = false, still = false }: { species: Species; happy?: boolean; still?: boolean } = $props();
+  const uid = $props.id();
+
+  const ART: Partial<Record<Species, Component<{ happy?: boolean }>>> = {
+    kitten: Kitten,
+    puppy: Puppy,
+    bunny: Bunny,
+    duckling: Duckling,
+    lamb: Lamb,
+    squirrel: Squirrel,
+    glider: Glider,
+    joey: Joey,
+    koala: Koala,
+    hamster: Hamster,
+    chick: Chick,
+    goat: Goat,
+    calf: Calf,
+    foal: Foal,
+    hedgehog: Hedgehog,
+    fox: Fox,
+    penguin: Penguin,
+    fawn: Fawn,
+    piglet: Piglet,
+    otter: Otter,
+    owl: Owl,
+    panda: Panda,
+    elephant: Elephant,
+    polarbear: Polarbear,
+    unicorn: Unicorn,
+    dragon: Dragon,
+  };
+
+  // Bijzondere diplomadieren gebruiken de tekening van een ander dier, met kostuum en effect.
+  const def = $derived(speciesDef(species));
+  const base = $derived(def?.art ?? species);
+  const Art = $derived(ART[base] ?? Lamb);
+  const effect = $derived(def?.effect);
+  const filter = $derived(effect === 'rainbow' || effect === 'gold' ? `url(#${uid}-fx)` : undefined);
 </script>
 
-{#if species === 'kitten'}<Kitten {happy} />
-{:else if species === 'puppy'}<Puppy {happy} />
-{:else if species === 'bunny'}<Bunny {happy} />
-{:else if species === 'duckling'}<Duckling {happy} />
-{:else if species === 'squirrel'}<Squirrel {happy} />
-{:else if species === 'glider'}<Glider {happy} />
-{:else if species === 'joey'}<Joey {happy} />
-{:else if species === 'koala'}<Koala {happy} />
-{:else if species === 'hedgehog'}<Hedgehog {happy} />
-{:else if species === 'fox'}<Fox {happy} />
-{:else if species === 'penguin'}<Penguin {happy} />
-{:else if species === 'fawn'}<Fawn {happy} />
-{:else if species === 'piglet'}<Piglet {happy} />
-{:else if species === 'otter'}<Otter {happy} />
-{:else if species === 'owl'}<Owl {happy} />
-{:else if species === 'panda'}<Panda {happy} />
-{:else if species === 'elephant'}<Elephant {happy} />
-{:else if species === 'polarbear'}<Polarbear {happy} />
-{:else if species === 'unicorn'}<Unicorn {happy} />
-{:else if species === 'dragon'}<Dragon {happy} />
-{:else if species === 'chick'}<Chick {happy} />
-{:else if species === 'calf'}<Calf {happy} />
-{:else if species === 'foal'}<Foal {happy} />
-{:else if species === 'goat'}<Goat {happy} />
-{:else if species === 'hamster'}<Hamster {happy} />
-{:else}<Lamb {happy} />{/if}
+{#if effect === 'rainbow' || effect === 'gold'}
+  <defs>
+    <filter id="{uid}-fx" x="-20%" y="-20%" width="140%" height="140%" color-interpolation-filters="sRGB">
+      {#if effect === 'rainbow'}
+        <!-- eerst feller, dan langzaam door alle kleuren van de regenboog -->
+        <feColorMatrix type="saturate" values="3.2" />
+        <feColorMatrix type="hueRotate" values="0">
+          {#if !still}<animate attributeName="values" from="0" to="360" dur="5s" repeatCount="indefinite" />{/if}
+        </feColorMatrix>
+      {:else}
+        <!-- goud: helderheid behouden, kleur naar goudgeel -->
+        <feColorMatrix type="matrix" values="0.30 0.52 0.10 0 0.08  0.22 0.42 0.08 0 0.04  0.06 0.16 0.04 0 0.02  0 0 0 1 0" />
+      {/if}
+    </filter>
+  </defs>
+{/if}
+
+{#if def?.outfit || def?.effect}<Outfit {base} outfit={def.outfit} effect={def.effect} tint={def.tint} layer="back" />{/if}
+<g {filter}><Art {happy} /></g>
+{#if def?.outfit || def?.effect}<Outfit {base} outfit={def.outfit} effect={def.effect} tint={def.tint} layer="front" />{/if}

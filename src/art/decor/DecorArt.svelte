@@ -44,9 +44,12 @@
   import Zandbak from './Zandbak.svelte';
   import Trog from './Trog.svelte';
   import Kruiwagen from './Kruiwagen.svelte';
+  import Wolkenbed from './Wolkenbed.svelte';
+  import Telescoop from './Telescoop.svelte';
+  import Troon from './Troon.svelte';
 
   let { id }: { id: DecorId } = $props();
-  const map: Record<DecorId, typeof Bal> = { bal: Bal, bank: Bank, bankje: Bankje, bloemen: Bloemen, boomstam: Boomstam, eucalyptus: Eucalyptus, hok: Hok, hooi: Hooi, klok: Klok, krabpaal: Krabpaal, lamp: Lamp, mand: Mand, plank: Plank, plant: Plant, schilderij: Schilderij, speelkist: Speelkist, voerbak: Voerbak , kussen: Kussen, knuffel: Knuffel, slinger: Slinger, aquarium: Aquarium, vogelhuisje: Vogelhuisje, lantaarn: Lantaarn, onderzoekstafel: Onderzoekstafel, pleisterkast: Pleisterkast, taart: Taart, broodkast: Broodkast, schoolbank: Schoolbank, wereldbol: Wereldbol, trampoline: Trampoline, ballenbak: Ballenbak, zitzak: Zitzak, boekenkast: Boekenkast, badkuip: Badkuip, spiegel: Spiegel, ijskar: IJskar, schommel: Schommel, glijbaan: Glijbaan, zandbak: Zandbak, trog: Trog, kruiwagen: Kruiwagen};
+  const map: Record<DecorId, typeof Bal> = { bal: Bal, bank: Bank, bankje: Bankje, bloemen: Bloemen, boomstam: Boomstam, eucalyptus: Eucalyptus, hok: Hok, hooi: Hooi, klok: Klok, krabpaal: Krabpaal, lamp: Lamp, mand: Mand, plank: Plank, plant: Plant, schilderij: Schilderij, speelkist: Speelkist, voerbak: Voerbak , kussen: Kussen, knuffel: Knuffel, slinger: Slinger, aquarium: Aquarium, vogelhuisje: Vogelhuisje, lantaarn: Lantaarn, onderzoekstafel: Onderzoekstafel, pleisterkast: Pleisterkast, taart: Taart, broodkast: Broodkast, schoolbank: Schoolbank, wereldbol: Wereldbol, trampoline: Trampoline, ballenbak: Ballenbak, zitzak: Zitzak, boekenkast: Boekenkast, badkuip: Badkuip, spiegel: Spiegel, ijskar: IJskar, schommel: Schommel, glijbaan: Glijbaan, zandbak: Zandbak, trog: Trog, kruiwagen: Kruiwagen, wolkenbed: Wolkenbed, telescoop: Telescoop, troon: Troon };
   const Comp = $derived(map[id]);
 </script>
 

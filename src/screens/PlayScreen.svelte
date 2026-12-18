@@ -9,7 +9,7 @@
   import { answerOf, buildRound, levelTitle, nextLevel, type Level, type Question } from '../lib/learn';
   import { requeueIfWrong } from '../lib/round';
   import { coinsForAnswer, FAST_MS, praise, REWARD, roundBonus, STREAK_EVERY } from '../lib/rewards';
-  import { diplomaUnlocked, roundStars, stepUnlocked } from '../lib/learn';
+  import { diplomaUnlocked, mixDef, roundStars, stepUnlocked } from '../lib/learn';
   import { sfx } from '../lib/sound';
 
   let { level, onhome, onnext }: { level: Level; onhome: () => void; onnext: (l: Level) => void } = $props();
@@ -43,6 +43,8 @@
   const title = $derived(levelTitle(level));
   const isDiploma = $derived(level.type === 'diploma');
   const speedy = $derived(level.type === 'step' && level.step === 4);
+  // Bliksemmuntjes alleen waar snelheid de bedoeling is: Vlot en het Meesterlevel.
+  const speedRound = $derived(speedy || (level.type === 'mix' && !!mixDef(level.id)?.master));
   // Mascotte: het nieuwste dier uit het huis
   const mascot = $derived(game.animals[game.animals.length - 1]?.species ?? 'kitten');
 
@@ -107,7 +109,7 @@
     noteAnswer(q, correct, ms);
     if (correct) {
       feedback = 'correct';
-      const coins = coinsForAnswer(true, ms);
+      const coins = coinsForAnswer(true, ms, speedRound);
       const fast = ms < FAST_MS;
       if (fast) fastCount++;
       correctCount++;
@@ -119,7 +121,7 @@
       mascotBounce++;
       sfx.correct();
       setTimeout(() => sfx.coin(), 180);
-      pop(`+${coins}`, fast);
+      pop(`+${coins}`, fast && speedRound);
       if (streak % STREAK_EVERY === 0) {
         streakCoins += REWARD.streak;
         earnedInRound += REWARD.streak;

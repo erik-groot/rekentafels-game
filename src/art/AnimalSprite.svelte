@@ -96,7 +96,7 @@
   <ellipse cx="100" cy="233" rx="62" ry="9" fill="#3B2A1E" opacity=".16" class="shadow" class:hopping />
   <g class="whole" class:hopping>
     <g transform={flip ? 'translate(200 0) scale(-1 1)' : undefined}>
-      <AnimalArt {species} happy={happy || tapHappy} />
+      <AnimalArt {species} {still} happy={happy || tapHappy} />
     </g>
   </g>
   {#if showName && name}
