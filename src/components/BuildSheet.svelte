@@ -40,8 +40,8 @@
         <button class="ui-btn coral" onclick={onplay}>Oefenen voor een diploma</button>
       {:else}
       <p>
-        {#if area.village}Een {area.kind === 'indoor' ? 'gebouw' : 'plek'} in het dorp. Alle dieren mogen hier komen, met plek voor 3 dieren en {area.slots.length} spullen.
-        {:else if area.kind === 'indoor'}Een nieuwe kamer in het huis, met plek voor 3 dieren en 5 spullen.
+        {#if area.village}Een {area.kind === 'indoor' ? 'gebouw' : 'plek'} in het dorp. Alle dieren mogen hier komen, met plek voor 3 dieren en zoveel spullen als je wilt.
+        {:else if area.kind === 'indoor'}Een nieuwe kamer in het huis, met plek voor 3 dieren en zoveel spullen als je wilt.
         {:else}Een buitenverblijf voor {residents}, met plek voor 3 dieren.{/if}
       </p>
       <div class="price"><Coin size={40} /> {area.price}</div>

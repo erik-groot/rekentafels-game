@@ -34,7 +34,7 @@
         {@const a = areaDef(id)}
         <button class="home" disabled={!free} onclick={() => choose(id)}>
           <span class="scene">
-            <AreaScene area={id} placed={game.placed[id] ?? {}} animals={game.animals.filter((x) => x.area === id)} mini preserve="xMidYMid slice" />
+            <AreaScene area={id} placed={game.placed[id] ?? []} animals={game.animals.filter((x) => x.area === id)} mini preserve="xMidYMid slice" />
           </span>
           <strong>{a.name}</strong>
           <small>{free ? `${a.spots.length - game.animals.filter((x) => x.area === id).length} vrij` : 'Vol'}</small>

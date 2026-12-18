@@ -28,6 +28,8 @@ Handige adressen:
 - **Belonen:** muntjes per som, bonussen voor reeksen en sterren, een bijzonder dier (in kostuum,
   goud of regenboog) bij elk diploma, en bij 3, 6 en 10 diploma's een gebouw op het Diplomaplein.
 - **Dierenhuis:** 4 kamers en 5 buitenverblijven om te bouwen en in te richten.
+- **Inrichten:** 99 spullen (vloer, muur en buiten) die je vrij door de kamer sleept. Meubels
+  zakken naar de vloer, schilderijen gaan aan de muur; tikken om te spiegelen of op te bergen.
 - **Het dorp:** dierenarts, bakkerij, speeltuin, school, gymzaal, bibliotheek, dierenkapper,
   ijssalon en boerderij, plus Regenbooghuis, Sterrenwacht en Kasteel (alleen met diploma's).
   Alle dieren mogen hier wonen.
@@ -41,7 +43,7 @@ Handige adressen:
 |---|---|
 | `src/lib/` | Spelkern: rondes, beloningen, catalogus, koop- en inrichtregels, opslag/back-up, geluid |
 | `src/art/animals/` | Babydieren als SVG |
-| `src/art/decor/` | Meubels en buitenspullen |
+| `src/art/decor/` | Alle spullen (vloer, muur, buiten); `DecorArt` kiest de tekening |
 | `src/art/scenes/` | Kamers, buitenverblijven, het dierenhuis en het dorp |
 | `src/components/` | Knoppen, panelen, cijfertoetsenbord en andere UI-onderdelen |
 | `src/screens/` | Huis, dorp, kamer, winkel, oefenen, rekenscherm, plakboek, ouderscherm en stijlgids |

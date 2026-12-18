@@ -1,39 +1,58 @@
 <script lang="ts">
   // Eén verblijf: achtergrond + spulletjes + dieren, gesorteerd van achter naar voor.
-  // Groot (kamerscherm) of klein en stil (huisoverzicht).
-  import { areaDef, decorDef, speciesDef, type AreaId, type DecorId, type Slot } from '../../lib/catalog';
-  import type { OwnedAnimal } from '../../lib/save';
+  // Groot (kamerscherm, ook om in te richten) of klein en stil (huisoverzicht).
+  import { areaDef, decorDef, decorTopLeft, speciesDef, type AreaId, type DecorId } from '../../lib/catalog';
+  import type { OwnedAnimal, PlacedDecor } from '../../lib/save';
   import AnimalSprite from '../AnimalSprite.svelte';
   import DecorArt from '../decor/DecorArt.svelte';
   import IndoorBg from './IndoorBg.svelte';
   import VillageIndoorBg from './VillageIndoorBg.svelte';
   import OutdoorBg from './OutdoorBg.svelte';
 
+  /** Wat je nu aan het slepen bent: (x, y) onder je vinger, target waar het terechtkomt. */
+  export interface DragView {
+    /** bestaand voorwerp, of leeg voor iets nieuws uit de rugzak */
+    id?: string;
+    item: DecorId;
+    flip?: boolean;
+    x: number;
+    y: number;
+    target: { x: number; y: number };
+    /** boven de rugzak: loslaten = opbergen */
+    away?: boolean;
+  }
+
   let {
     area,
-    placed = {},
+    placed = [],
     animals = [],
     mini = false,
     editing = false,
+    selected = null,
+    drag = null,
+    svg = $bindable(),
     x,
     y,
     width = '100%',
     height = '100%',
     preserve = 'xMidYMax slice',
-    onslot,
+    onitemdown,
     onpet,
   }: {
     area: AreaId;
-    placed?: Record<string, DecorId>;
+    placed?: PlacedDecor[];
     animals?: OwnedAnimal[];
     mini?: boolean;
     editing?: boolean;
+    selected?: string | null;
+    drag?: DragView | null;
+    svg?: SVGSVGElement;
     x?: number;
     y?: number;
     width?: number | string;
     height?: number | string;
     preserve?: string;
-    onslot?: (slot: Slot) => void;
+    onitemdown?: (e: PointerEvent, p: PlacedDecor) => void;
     onpet?: (a: OwnedAnimal) => void;
   } = $props();
 
@@ -42,17 +61,18 @@
   const viewBox = $derived(mini && def.kind === 'outdoor' ? '0 430 1600 560' : '0 0 1600 1000');
 
   type Layer =
-    | { kind: 'decor'; key: string; base: number; slot: Slot; item: DecorId }
+    | { kind: 'decor'; key: string; base: number; p: PlacedDecor }
     | { kind: 'animal'; key: string; base: number; animal: OwnedAnimal; cx: number; feet: number };
 
   const layers = $derived.by(() => {
     const out: Layer[] = [];
-    for (const slot of def.slots) {
-      const item = placed[slot.id];
-      if (!item) continue;
-      const base = slot.place === 'wall' ? -1 : slot.y;
-      out.push({ kind: 'decor', key: `d-${slot.id}`, base, slot, item });
-    }
+    placed.forEach((p, i) => {
+      if (drag?.id === p.id) return;
+      const d = decorDef(p.item);
+      // muur achteraan, dan wat plat op de grond ligt, dan de rest van achter naar voor
+      const base = d.place === 'wall' ? -3 + i / 1000 : d.flat ? -2 + p.y / 10000 : p.y + i / 1000;
+      out.push({ kind: 'decor', key: `d-${p.id}`, base, p });
+    });
     animals.forEach((animal, i) => {
       const spot = def.spots[i % def.spots.length];
       out.push({ kind: 'animal', key: animal.id, base: spot.feet, animal, cx: spot.cx, feet: spot.feet });
@@ -60,14 +80,24 @@
     return out.sort((a, b) => a.base - b.base);
   });
 
-  function itemTransform(slot: Slot, item: DecorId) {
-    const d = decorDef(item);
-    const top = slot.place === 'wall' ? slot.y - d.h / 2 : slot.y - d.h;
-    return `translate(${slot.x - d.w / 2} ${top})`;
+  function at(item: DecorId, px: number, py: number) {
+    const { left, top } = decorTopLeft(decorDef(item), px, py);
+    return `translate(${left} ${top})`;
   }
+  const dragDef = $derived(drag ? decorDef(drag.item) : null);
+  const landed = $derived(!!drag && Math.abs(drag.x - drag.target.x) < 2 && Math.abs(drag.y - drag.target.y) < 2);
 </script>
 
-<svg {x} {y} {width} {height} {viewBox} preserveAspectRatio={preserve} class="area" class:mini>
+<svg bind:this={svg} {x} {y} {width} {height} {viewBox} preserveAspectRatio={preserve} class="area" class:mini class:editing>
+  {#snippet art(item: DecorId, flip?: boolean)}
+    {@const d = decorDef(item)}
+    {#if flip}
+      <g transform="translate({d.w} 0) scale(-1 1)"><DecorArt id={item} /></g>
+    {:else}
+      <DecorArt id={item} />
+    {/if}
+  {/snippet}
+
   {#if def.kind === 'indoor' && def.village}
     <VillageIndoorBg theme={def.theme} />
   {:else if def.kind === 'indoor'}
@@ -78,40 +108,50 @@
 
   {#each layers as l (l.key)}
     {#if l.kind === 'decor'}
-      <g transform={itemTransform(l.slot, l.item)} class="decor">
-        <DecorArt id={l.item} />
+      {@const d = decorDef(l.p.item)}
+      <g
+        transform={at(l.p.item, l.p.x, l.p.y)}
+        class="decor"
+        data-pid={l.p.id}
+        role={editing ? 'button' : undefined}
+        aria-label={editing ? d.name : undefined}
+        onpointerdown={editing ? (e) => onitemdown?.(e, l.p) : undefined}
+      >
+        <g class="snap">
+          {#if editing}<rect width={d.w} height={d.h} class="grab" />{/if}
+          {@render art(l.p.item, l.p.flip)}
+          {#if selected === l.p.id}
+            <rect x="-14" y="-14" width={d.w + 28} height={d.h + 28} rx="24" class="outline" />
+          {/if}
+        </g>
       </g>
     {:else}
-      <AnimalSprite
-        species={l.animal.species}
-        cx={l.cx}
-        feet={l.feet}
-        width={speciesDef(l.animal.species).width}
-        name={l.animal.name}
-        flip={l.cx > 800}
-        still={mini}
-        ontap={() => onpet?.(l.animal)}
-      />
+      <g class="animal">
+        <AnimalSprite
+          species={l.animal.species}
+          cx={l.cx}
+          feet={l.feet}
+          width={speciesDef(l.animal.species).width}
+          name={l.animal.name}
+          flip={l.cx > 800}
+          still={mini}
+          ontap={() => onpet?.(l.animal)}
+        />
+      </g>
     {/if}
   {/each}
 
-  {#if editing}
-    {#each def.slots as slot (slot.id)}
-      {@const filled = !!placed[slot.id]}
-      {@const cy = slot.place === 'wall' ? slot.y : slot.y - 70}
-      <g class="marker" class:filled role="button" tabindex="-1" onclick={() => onslot?.(slot)} onkeydown={() => {}}>
-        {#if filled}
-          {@const d = decorDef(placed[slot.id])}
-          {@const top = slot.place === 'wall' ? slot.y - d.h / 2 : slot.y - d.h}
-          <rect x={slot.x - d.w / 2 - 14} y={top - 14} width={d.w + 28} height={d.h + 28} rx="24" class="outline" />
-          <circle cx={slot.x + d.w / 2} cy={top} r="30" class="badge" />
-          <path d="M{slot.x + d.w / 2 - 10} {top - 10} l20 20 M{slot.x + d.w / 2 + 10} {top - 10} l-20 20" class="badge-x" />
-        {:else}
-          <circle cx={slot.x} {cy} r="56" class="empty" />
-          <path d="M{slot.x - 22} {cy} h44 M{slot.x} {cy - 22} v44" class="plus" />
-        {/if}
+  {#if drag && dragDef}
+    {#if !drag.away && !landed}
+      <!-- hier komt het terecht -->
+      <g transform={at(drag.item, drag.target.x, drag.target.y)} class="landing">
+        {@render art(drag.item, drag.flip)}
+        <rect x="-10" y="-10" width={dragDef.w + 20} height={dragDef.h + 20} rx="22" class="outline" />
       </g>
-    {/each}
+    {/if}
+    <g transform={at(drag.item, drag.x, drag.y)} class="dragging" class:away={drag.away}>
+      {@render art(drag.item, drag.flip)}
+    </g>
   {/if}
 </svg>
 
@@ -122,43 +162,35 @@
   .mini {
     pointer-events: none;
   }
-  .marker {
-    cursor: pointer;
-    outline: none;
+  .editing {
+    touch-action: none;
+    -webkit-user-select: none;
+    user-select: none;
   }
-  .empty {
-    fill: rgba(255, 252, 246, 0.75);
+  .editing .animal {
+    pointer-events: none;
+  }
+  .editing .decor {
+    cursor: grab;
+  }
+  .grab {
+    fill: transparent;
+  }
+  .outline {
+    fill: rgba(255, 252, 246, 0.14);
     stroke: #fffcf6;
     stroke-width: 6;
     stroke-dasharray: 18 12;
-    animation: breathe 1.6s ease-in-out infinite;
-    transform-box: fill-box;
-    transform-origin: center;
   }
-  .plus {
-    stroke: #3f3229;
-    stroke-width: 8;
-    stroke-linecap: round;
+  .landing {
+    opacity: 0.4;
+    pointer-events: none;
   }
-  .outline {
-    fill: rgba(255, 252, 246, 0.12);
-    stroke: #fffcf6;
-    stroke-width: 5;
-    stroke-dasharray: 16 12;
+  .dragging {
+    pointer-events: none;
+    filter: drop-shadow(0 18px 14px rgba(40, 28, 20, 0.35));
   }
-  .badge {
-    fill: #e07a5f;
-    stroke: #fffcf6;
-    stroke-width: 5;
-  }
-  .badge-x {
-    stroke: #fffcf6;
-    stroke-width: 6;
-    stroke-linecap: round;
-  }
-  @keyframes breathe {
-    50% {
-      transform: scale(1.08);
-    }
+  .dragging.away {
+    opacity: 0.45;
   }
 </style>

@@ -109,8 +109,15 @@ diplomadieren en -gebouwen bij het opstarten alsnog.
 > dierenarts, bakkerij, speeltuin, school, gymzaal, bibliotheek, dierenkapper, ijssalon en
 > boerderij, en aan het eind van de straat het **Diplomaplein** met 3 gebouwen die je alleen met
 > diploma's verdient. Elk gebouw heeft een eigen binnenkant; alle dieren mogen in het dorp wonen.
-> Er zijn 41 spullen om te kopen (18 speciaal voor het dorp) plus 3 cadeaus, 24 dieren om te kopen
-> en 12 dieren die je alleen verdient (10 diplomavarianten, 2 mixen).
+> Er zijn 99 spullen om te kopen (45 voor de vloer, 20 voor de muur, 34 voor buiten) plus 3 cadeaus,
+> 24 dieren om te kopen en 12 dieren die je alleen verdient (10 diplomavarianten, 2 mixen).
+>
+> **Vrij inrichten (dec 2026):** spullen staan niet meer op vaste plekken. Met Inrichten sleep je ze
+> uit je rugzak (onderin) naar elke plek in de kamer, en verschuif je wat er al staat. Laat je een
+> meubel op de muur los, dan zakt het naar de vloer; een schilderij op de vloer gaat aan de muur
+> hangen. Tik op iets om het te spiegelen of op te bergen, of sleep het terug naar de rugzak. De
+> winkel heeft tabbladen Vloer, Muur en Buiten, met kopjes (Meubels, Voor de dieren, Speelgoed, ...).
+> Oude bestanden met vaste plekken worden vanzelf omgezet.
 >
 > **Stand na stijlproef 2:** de opvang is nu een *dierenhuis*: een opengewerkt poppenhuis met
 > vier kamers (woonkamer, keuken, slaapkamer, speelkamer) en vijf buitenverblijven (tuin, weide,
@@ -183,7 +190,7 @@ Vóór de rest bouwen we eerst een **stijlproef**: drie babydieren, één verbli
 | **2. Rekenkern** ✅ | Sommengenerator, 5 stappen per tafel, beheersing per som, rondes, sterren | Speelbaar oefenen van alle tafels |
 | **3. Opvang MVP** ✅ | Muntjes, winkel, 2 verblijven, ~8 dieren, plaatsen van spulletjes, tikken en reageren | De kern-loop werkt: rekenen, verdienen, bouwen |
 | **4. Doelen** ✅ | Diploma's, exclusieve dieren, plakboek en paspoort (dag- en weekdoelen geschrapt) | Langetermijnmotivatie |
-| **5. Uitbreiden** ✅ | 9 verblijven, het dorp met 9 gebouwen, 26 dieren, 41 spullen, gemengde levels | Inhoud voor heel groep 4 en 5 |
+| **5. Uitbreiden** ✅ | 9 verblijven, het dorp met 9 gebouwen, 26 dieren, 99 spullen die je vrij neerzet, gemengde levels | Inhoud voor heel groep 4 en 5 |
 | **6. Ouderdeel** ✅ | Ouderscherm (achter een volwassenensom): tafelvolgorde, heatmap van lastige sommen, back-up/herstel | Je ziet waar ze staat |
 | **7. Polish** ✅ | Geluid, muziek, welkomstuitleg, staande weergave, lazy laden. Nog te doen: testen op de echte iPad | Af en mooi |
 

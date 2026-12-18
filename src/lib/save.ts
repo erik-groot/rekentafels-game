@@ -1,5 +1,5 @@
 // Het spelbestand. Alles wat bewaard moet blijven staat hierin.
-import { AREAS, DECOR, SPECIES, type AreaId, type DecorId, type Species } from './catalog';
+import { AREAS, DECOR, SPECIES, areaDef, decorDef, fitsArea, snapDecor, type AreaId, type DecorId, type Species } from './catalog';
 import { catchUpDiplomaRewards } from './goals';
 import { SCHOOL_ORDER, TABLES, type FactStat } from './learn';
 
@@ -13,6 +13,17 @@ export interface OwnedAnimal {
   /** dag (YYYY-MM-DD) en aantal aaitjes die dag, om het per dag te begrenzen */
   lovedDay: string;
   lovedToday: number;
+}
+
+/** Een voorwerp dat ergens staat. (x, y) zoals snapDecor het geeft. */
+export interface PlacedDecor {
+  /** uniek binnen het verblijf */
+  id: string;
+  item: DecorId;
+  x: number;
+  y: number;
+  /** gespiegeld */
+  flip?: boolean;
 }
 
 export interface Settings {
@@ -37,8 +48,8 @@ export interface SaveData {
   animals: OwnedAnimal[];
   /** Hoeveel je van elk voorwerp hebt (geplaatst of niet). */
   decor: Partial<Record<DecorId, number>>;
-  /** Wat waar staat: verblijf → plek → voorwerp. */
-  placed: Partial<Record<AreaId, Record<string, DecorId>>>;
+  /** Wat waar staat, per verblijf. Later neergezet = vooraan bij gelijke diepte. */
+  placed: Partial<Record<AreaId, PlacedDecor[]>>;
 
   // --- leren ---
   /** sterren per stap per tafel: steps["7"] = [3, 2, 0, 0, 0] */
@@ -66,7 +77,12 @@ export function emptySave(): SaveData {
     areas: ['woonkamer'],
     animals: [{ id: 'a1', species: 'kitten', name: 'Mimi', area: 'woonkamer', love: 0, lovedDay: '', lovedToday: 0 }],
     decor: { mand: 1, plant: 1 },
-    placed: { woonkamer: { f1: 'mand', f2: 'plant' } },
+    placed: {
+      woonkamer: [
+        { id: 'p1', item: 'mand', x: 400, y: 770 },
+        { id: 'p2', item: 'plant', x: 1200, y: 770 },
+      ],
+    },
     steps: {},
     diplomas: [],
     mixStars: {},
@@ -87,6 +103,15 @@ const AREA_IDS = new Set<string>(AREAS.map((a) => a.id));
 const DECOR_IDS = new Set<string>(DECOR.map((d) => d.id));
 const SPECIES_IDS = new Set<string>(SPECIES.map((s) => s.id));
 const FACT_KEY = /^(10|[1-9])x(10|[1-9])$/;
+
+/** Waar de oude vaste plekken zaten (voor bestanden van vóór het vrije inrichten). */
+function legacySlot(kind: 'indoor' | 'outdoor', area: string, slot: string): { x?: number; y?: number } {
+  const indoor: Record<string, [number, number]> = { w1: [340, 300], w2: [1260, 300], f1: [400, 770], f2: [1200, 770], f3: [800, 950] };
+  const outdoor: Record<string, [number, number]> =
+    area === 'vijver' ? { o1: [290, 760], o2: [1320, 760], o3: [800, 960] } : { o1: [390, 720], o2: [1220, 720], o3: [800, 950] };
+  const p = (kind === 'indoor' ? indoor : outdoor)[slot];
+  return p ? { x: p[0], y: p[1] } : {};
+}
 
 /** Leest een (mogelijk oud of kapot) bestand en vult ontbrekende velden aan. */
 export function parseSave(raw: unknown): SaveData | null {
@@ -123,16 +148,31 @@ export function parseSave(raw: unknown): SaveData | null {
     if (DECOR_IDS.has(k) && n > 0) decor[k as DecorId] = n;
   }
 
-  const placed: Partial<Record<AreaId, Record<string, DecorId>>> = {};
+  const placed: Partial<Record<AreaId, PlacedDecor[]>> = {};
   const rawPlaced = hasWorld && isObj(raw.placed) ? raw.placed : base.placed;
   const used: Partial<Record<DecorId, number>> = {};
-  for (const [area, slots] of Object.entries(rawPlaced)) {
-    if (!areas.includes(area as AreaId) || !isObj(slots)) continue;
-    for (const [slot, item] of Object.entries(slots)) {
-      const id = item as DecorId;
-      if (!DECOR_IDS.has(id) || (used[id] ?? 0) >= (decor[id] ?? 0)) continue;
+  for (const [area, list] of Object.entries(rawPlaced)) {
+    if (!areas.includes(area as AreaId)) continue;
+    const def = areaDef(area as AreaId);
+    const ids = new Set<string>();
+    // Tot dec 2026 stonden spullen op vaste plekken: { f1: 'bank' }. Die worden een vrije plek.
+    const entries: unknown[] = Array.isArray(list)
+      ? list
+      : isObj(list)
+        ? Object.entries(list).map(([slot, item]) => ({ id: slot, item, ...legacySlot(def.kind, area, slot) }))
+        : [];
+    for (const e of entries) {
+      if (!isObj(e) || !DECOR_IDS.has(e.item as string)) continue;
+      const id = e.item as DecorId;
+      const item = decorDef(id);
+      if (!fitsArea(item, def) || (used[id] ?? 0) >= (decor[id] ?? 0)) continue;
+      if (typeof e.x !== 'number' || typeof e.y !== 'number' || !Number.isFinite(e.x) || !Number.isFinite(e.y)) continue;
+      let key = str(e.id, '', 20) || 'p';
+      while (ids.has(key)) key += '+';
+      ids.add(key);
       used[id] = (used[id] ?? 0) + 1;
-      (placed[area as AreaId] ??= {})[slot] = id;
+      const pos = snapDecor(item, e.x, e.y);
+      (placed[area as AreaId] ??= []).push({ id: key, item: id, ...pos, ...(e.flip === true ? { flip: true } : {}) });
     }
   }
 

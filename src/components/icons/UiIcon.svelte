@@ -1,11 +1,15 @@
 <script lang="ts">
   // Lijn-iconen voor de UI.
-  type Name = 'home' | 'shop' | 'brush' | 'back' | 'pencil' | 'lock' | 'check' | 'paw' | 'book' | 'gear' | 'medal' | 'play' | 'move' | 'download' | 'upload' | 'village';
+  type Name = 'home' | 'shop' | 'brush' | 'back' | 'pencil' | 'lock' | 'check' | 'paw' | 'book' | 'gear' | 'medal' | 'play' | 'move' | 'download' | 'upload' | 'village' | 'flip' | 'box';
   let { name, size = 26 }: { name: Name; size?: number } = $props();
 </script>
 
 <svg width={size} height={size} viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink: 0">
-  {#if name === 'village'}
+  {#if name === 'flip'}
+    <path d="M24 5 V43" stroke-dasharray="3 6" /><path d="M17 14 L5 34 H17 Z" /><path d="M31 14 L43 34 H31 Z" />
+  {:else if name === 'box'}
+    <path d="M7 17 L24 9 L41 17 V35 L24 43 L7 35 Z" /><path d="M7 17 L24 25 L41 17 M24 25 V43" />
+  {:else if name === 'village'}
     <path d="M4 40 V24 L13 16 L22 24 V40" /><path d="M22 40 V18 L33 8 L44 18 V40" /><path d="M2 40 H46" /><path d="M30 40 V31 H36 V40" />
   {:else if name === 'home'}
     <path d="M7 22 L24 8 L41 22" /><path d="M12 19 V40 H36 V19" /><path d="M20 40 V29 H28 V40" />

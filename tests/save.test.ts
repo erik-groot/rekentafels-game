@@ -41,7 +41,7 @@ describe('parseSave', () => {
     const s = parseSave(old)!;
     expect(s.pending).toEqual(['princess-kitten', 'pirate-puppy']);
     expect(s.areas).toContain('regenbooghuis');
-    expect(s.placed.regenbooghuis).toEqual({ f2: 'wolkenbed' });
+    expect(s.placed.regenbooghuis).toEqual([{ id: 'cadeau', item: 'wolkenbed', x: 1200, y: 770 }]);
     expect(s.decor.wolkenbed).toBe(1);
     expect(s.coins).toBe(40);
     const again = parseSave(JSON.parse(JSON.stringify(s)))!;
@@ -58,7 +58,7 @@ describe('parseSave', () => {
     expect(s.coins).toBe(25);
     expect(s.areas).toEqual(['woonkamer']);
     expect(s.animals).toHaveLength(1);
-    expect(s.placed.woonkamer).toEqual({ f1: 'mand', f2: 'plant' });
+    expect(s.placed.woonkamer?.map((p) => p.item)).toEqual(['mand', 'plant']);
   });
   it('gooit onbekende verblijven, dieren en spullen weg', () => {
     const s = parseSave({
@@ -75,7 +75,39 @@ describe('parseSave', () => {
     expect(s.animals.map((a) => a.id)).toEqual(['c']);
     expect(s.decor).toEqual({ bank: 1 });
     // één bank kan maar op één plek staan
-    expect(Object.values(s.placed.woonkamer ?? {})).toEqual(['bank']);
+    expect(s.placed.woonkamer?.map((p) => p.item)).toEqual(['bank']);
+  });
+  it('zet spullen van de oude vaste plekken op dezelfde plek neer', () => {
+    const s = parseSave({
+      areas: ['woonkamer', 'tuin'],
+      decor: { klok: 1, bank: 1, hok: 1, plant: 1 },
+      placed: { woonkamer: { w2: 'klok', f1: 'bank', o1: 'plant' }, tuin: { o2: 'hok' } },
+    })!;
+    expect(s.placed.woonkamer).toEqual([
+      { id: 'w2', item: 'klok', x: 1260, y: 300 },
+      { id: 'f1', item: 'bank', x: 400, y: 770 },
+    ]);
+    expect(s.placed.tuin).toEqual([{ id: 'o2', item: 'hok', x: 1220, y: 720 }]);
+  });
+  it('houdt vrije plekken vast en zet rare plekken recht', () => {
+    const s = parseSave({
+      areas: ['woonkamer', 'tuin'],
+      decor: { klok: 1, bank: 2, hok: 1 },
+      placed: {
+        woonkamer: [
+          { id: 'a', item: 'klok', x: 900, y: 5000 },
+          { id: 'a', item: 'bank', x: 321, y: 800, flip: true },
+          { id: 'c', item: 'bank', x: 'links', y: 800 },
+        ],
+        // een hok hoort buiten, niet in de woonkamer
+        tuin: [{ id: 'h', item: 'hok', x: 700, y: 900 }],
+      },
+    })!;
+    expect(s.placed.woonkamer).toEqual([
+      { id: 'a', item: 'klok', x: 900, y: 540 },
+      { id: 'a+', item: 'bank', x: 321, y: 800, flip: true },
+    ]);
+    expect(s.placed.tuin).toEqual([{ id: 'h', item: 'hok', x: 700, y: 900 }]);
   });
 });
 

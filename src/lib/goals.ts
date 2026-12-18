@@ -30,7 +30,8 @@ export function grantDiplomaAreas(s: SaveData): AreaId[] {
     won.push(a.id);
     if (a.gift) {
       s.decor[a.gift.item] = (s.decor[a.gift.item] ?? 0) + 1;
-      (s.placed[a.id] ??= {})[a.gift.slot] = a.gift.item;
+      if (!s.placed[a.id]) s.placed[a.id] = [];
+      s.placed[a.id]!.push({ id: 'cadeau', item: a.gift.item, x: a.gift.x, y: a.gift.y });
     }
   }
   return won;

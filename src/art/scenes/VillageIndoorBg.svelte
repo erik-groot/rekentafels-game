@@ -2,7 +2,7 @@
 
 <script lang="ts">
   // Binnen in een dorpsgebouw. Scène 1600 × 1000, vloer vanaf y=640.
-  // Muurplekken liggen links (x≈340) en rechts (x≈1260); het midden is voor het gebouw zelf.
+  // Het midden van de muur is voor het gebouw zelf (toonbank, bord); spullen mogen er overal voor.
   import type { Theme } from '../../lib/catalog';
   let { theme }: { theme: Theme } = $props();
   const uid = $props.id();
