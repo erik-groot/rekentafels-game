@@ -23,7 +23,7 @@
   import { feed, flipDecor, game, moveDecor, petAnimal, placeDecor, removeDecor } from '../lib/game.svelte';
   import type { OwnedAnimal, PlacedDecor } from '../lib/save';
   import { sfx } from '../lib/sound';
-  import { ACTIVITIES, basketUnits, companionsOf, COOKIES, favorites, FLAVORS } from '../lib/village';
+  import { ACTIVITIES, basketUnits, companionsOf, COOKIES, favorites, FLAVORS, royalToday } from '../lib/village';
   import { available, capacity } from '../lib/world';
 
   let {
@@ -314,7 +314,7 @@
     preserve="xMidYMax slice"
     {range}
     {reacts}
-    royal={game.royal?.id ?? null}
+    royal={royalToday(game, new Date())}
     host={act?.host ?? null}
     {hostX}
     onhost={() => (sfx.pop(), (hello = true))}

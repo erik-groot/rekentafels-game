@@ -6,6 +6,8 @@
   import type { AccessoryId, Slot } from '../../lib/village';
   import AnimalSprite, { type Reaction } from '../AnimalSprite.svelte';
   import DecorArt from '../decor/DecorArt.svelte';
+  import DecorFx, { TAPPABLE } from '../decor/DecorFx.svelte';
+  import { sfx } from '../../lib/sound';
   import IndoorBg from './IndoorBg.svelte';
   import VillageIndoorBg from './VillageIndoorBg.svelte';
   import OutdoorBg from './OutdoorBg.svelte';
@@ -104,6 +106,22 @@
     return `translate(${left} ${top})`;
   }
   const dragDef = $derived(drag ? decorDef(drag.item) : null);
+
+  // Spullen die iets doen als je erop tikt: lampen aan/uit, piano, fontein, aquarium.
+  let lit: Record<string, boolean> = $state({});
+  let fx: Record<string, number> = $state({});
+  function tapDecor(p: PlacedDecor) {
+    const kind = TAPPABLE[p.item];
+    if (kind === 'lamp') {
+      lit[p.id] = !lit[p.id];
+      sfx.click();
+      return;
+    }
+    fx[p.id] = (fx[p.id] ?? 0) + 1;
+    if (kind === 'piano') sfx.piano();
+    else if (kind === 'fontein') sfx.splash();
+    else sfx.bubble();
+  }
   const landed = $derived(!!drag && Math.abs(drag.x - drag.target.x) < 2 && Math.abs(drag.y - drag.target.y) < 2);
 </script>
 
@@ -134,17 +152,26 @@
   {#each layers as l (l.key)}
     {#if l.kind === 'decor'}
       {@const d = decorDef(l.p.item)}
+      {@const tappable = !editing && !mini && !!TAPPABLE[l.p.item]}
       <g
         transform={at(l.p.item, l.p.x, l.p.y)}
         class="decor"
+        class:tappable
         data-pid={l.p.id}
-        role={editing ? 'button' : undefined}
-        aria-label={editing ? d.name : undefined}
+        role={editing || tappable ? 'button' : undefined}
+        aria-label={editing || tappable ? d.name : undefined}
         onpointerdown={editing ? (e) => onitemdown?.(e, l.p) : undefined}
+        onclick={tappable ? () => tapDecor(l.p) : undefined}
+        onkeydown={tappable ? () => {} : undefined}
       >
         <g class="snap">
           {#if editing}<rect width={d.w} height={d.h} class="grab" />{/if}
           {@render art(l.p.item, l.p.flip)}
+          {#if tappable}
+            <g transform={l.p.flip ? `translate(${d.w} 0) scale(-1 1)` : undefined}>
+              <DecorFx item={l.p.item} on={!!lit[l.p.id]} n={fx[l.p.id] ?? 0} />
+            </g>
+          {/if}
           {#if selected === l.p.id}
             <rect x="-14" y="-14" width={d.w + 28} height={d.h + 28} rx="24" class="outline" />
           {/if}
@@ -202,6 +229,10 @@
   }
   .editing .decor {
     cursor: grab;
+  }
+  .tappable {
+    cursor: pointer;
+    outline: none;
   }
   .grab {
     fill: transparent;
