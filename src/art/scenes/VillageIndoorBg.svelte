@@ -16,7 +16,14 @@
     library: { wall: '#E9D6C0', wall2: '#DDC4A8', floor: '#B98A62', floor2: '#A97A54' },
     salon: { wall: '#F8DDE2', wall2: '#F1C9D1', floor: '#E9E2D8', floor2: '#C8BCAE' },
     icecream: { wall: '#FBEFF1', wall2: '#F4C9D0', floor: '#E5F2EC', floor2: '#B5D6C4' },
+    rainbow: { wall: '#FBEFF6', wall2: '#F4DDEB', floor: '#E8DDF4', floor2: '#D7C8EC' },
+    stars: { wall: '#2E3A63', wall2: '#3B4A7A', floor: '#6B5B8C', floor2: '#5B4C7A' },
+    castle: { wall: '#D8CFC4', wall2: '#C7BCAF', floor: '#B9AFA4', floor2: '#A1968A' },
   };
+  const RAINBOW = ['#F4A6B8', '#F7C59F', '#FBE7A6', '#B9E2C8', '#9CC9E6', '#B5A0D4'];
+  const STARS = Array.from({ length: 46 }, (_, i) => ({ x: (i * 397) % 1700 - 50, y: 30 + ((i * 211) % 560), r: 2 + (i % 4) * 1.6 }));
+  const star = (x: number, y: number, r: number) =>
+    `M${x} ${y - r} L${x + r * 0.3} ${y - r * 0.3} L${x + r} ${y} L${x + r * 0.3} ${y + r * 0.3} L${x} ${y + r} L${x - r * 0.3} ${y + r * 0.3} L${x - r} ${y} L${x - r * 0.3} ${y - r * 0.3} Z`;
   const c = $derived(T[theme] ?? T.vet);
   const books = Array.from({ length: 14 }, (_, i) => ({ w: 16 + ((i * 7) % 12), h: 52 + ((i * 11) % 22), c: ['#E07A5F', '#81B29A', '#F2CC8F', '#7FA6B8', '#B5A0D4', '#3D5A80'][i % 6] }));
   const bookRow = (x0: number) => {
@@ -49,6 +56,18 @@
   <pattern id="{uid}-dots" width="80" height="80" patternUnits="userSpaceOnUse">
     <path d="M40 30 l4 9 10 1 -8 6 3 10 -9 -6 -9 6 3 -10 -8 -6 10 -1 z" fill="#FFFCF6" opacity=".8" />
   </pattern>
+  <pattern id="{uid}-stones" width="140" height="70" patternUnits="userSpaceOnUse">
+    <rect width="140" height="70" fill={c.wall} />
+    <path d="M0 68 H140 M70 0 V34 M0 34 H140 M0 34 V68 M140 34 V68" stroke={c.wall2} stroke-width="5" />
+  </pattern>
+  <pattern id="{uid}-hearts" width="120" height="120" patternUnits="userSpaceOnUse">
+    <path d="M30 40 c-8 -8 -20 0 -10 12 l10 9 10 -9 c10 -12 -2 -20 -10 -12 z" fill="#F4C9D0" opacity=".7" />
+    <path d="M90 92 l3 7 8 1 -6 5 2 8 -7 -4 -7 4 2 -8 -6 -5 8 -1 z" fill="#FBE7A6" opacity=".9" />
+  </pattern>
+  <radialGradient id="{uid}-night">
+    <stop offset="0" stop-color="#3D4F7A" />
+    <stop offset="1" stop-color="#1C2440" />
+  </radialGradient>
   <pattern id="{uid}-bricks" width="80" height="40" patternUnits="userSpaceOnUse">
     <rect width="80" height="40" fill="#C9705A" />
     <path d="M0 38 H80 M40 0 V20 M0 20 H80 M0 20 V38 M80 20 V38" stroke="#A9553F" stroke-width="4" />
@@ -177,6 +196,49 @@
   <g stroke={line} stroke-width="5" stroke-linecap="round" fill="none">
     <circle cx="826" cy="486" r="10" /><circle cx="846" cy="486" r="10" /><path d="M832 478 L862 440 M840 478 L816 440" />
   </g>
+{:else if theme === 'rainbow'}
+  <rect x="-2000" y="-2000" width="5600" height="2660" fill="url(#{uid}-hearts)" />
+  <rect x="-2000" y="500" width="5600" height="140" fill={c.wall2} />
+  <rect x="-2000" y="490" width="5600" height="14" fill="#B5A0D4" />
+  <!-- grote regenboog met wolken -->
+  {#each RAINBOW as col, i (i)}
+    <path d="M{500 + i * 34} 560 A {300 - i * 34} {300 - i * 34} 0 0 1 {1100 - i * 34} 560" fill="none" stroke={col} stroke-width="36" />
+  {/each}
+  <path d="M410 570 a60 50 0 0 1 100 -30 a50 44 0 0 1 90 20 a36 32 0 0 1 10 60 h-190 a30 30 0 0 1 -10 -50 z" fill="#fff" stroke="#C9D8E4" stroke-width="4" />
+  <path d="M990 570 a60 50 0 0 1 100 -30 a50 44 0 0 1 90 20 a36 32 0 0 1 10 60 h-190 a30 30 0 0 1 -10 -50 z" fill="#fff" stroke="#C9D8E4" stroke-width="4" />
+  <path d={star(800, 170, 30)} fill="#FBE7A6" stroke="#C9A227" stroke-width="3" />
+{:else if theme === 'stars'}
+  {#each STARS as st, i (i)}
+    <circle cx={st.x} cy={st.y} r={st.r} fill="#FBE7A6" opacity={0.5 + (i % 3) * 0.2} />
+  {/each}
+  <!-- rond raam met de maan en planeten -->
+  <circle cx="800" cy="290" r="210" fill="#8C7BB0" stroke="#F2C14E" stroke-width="10" />
+  <circle cx="800" cy="290" r="190" fill="url(#{uid}-night)" />
+  <path d="M760 190 a110 110 0 1 0 110 150 a90 90 0 1 1 -110 -150 z" fill="#FBE7A6" />
+  <circle cx="900" cy="200" r="30" fill="#E07A5F" />
+  <ellipse cx="900" cy="200" rx="52" ry="12" fill="none" stroke="#F2CC8F" stroke-width="6" transform="rotate(-18 900 200)" />
+  <path d={star(690, 380, 16)} fill="#fff" />
+  <path d={star(900, 390, 10)} fill="#fff" />
+  <path d={star(700, 170, 8)} fill="#fff" />
+  <path d="M800 80 V500 M590 290 H1010" stroke="#F2C14E" stroke-width="6" opacity=".6" />
+  <rect x="-2000" y="560" width="5600" height="80" fill={c.wall2} />
+  <rect x="-2000" y="552" width="5600" height="12" fill="#F2C14E" />
+{:else if theme === 'castle'}
+  <rect x="-2000" y="-2000" width="5600" height="2660" fill="url(#{uid}-stones)" />
+  <!-- boograam met glas-in-lood -->
+  <path d="M680 560 V260 C 680 130 920 130 920 260 V560 Z" fill="#9CC9E6" stroke="#5B4636" stroke-width="8" />
+  {#each [[720, 300, '#E07A5F'], [800, 230, '#F2C14E'], [880, 300, '#81B29A'], [740, 430, '#B5A0D4'], [860, 430, '#F4A6B8']] as g, i (i)}
+    <circle cx={+g[0]} cy={+g[1]} r="34" fill={String(g[2])} opacity=".75" />
+  {/each}
+  <path d="M800 140 V560 M680 360 H920 M690 250 H910 M680 470 H920" stroke="#5B4636" stroke-width="6" />
+  <path d="M680 560 V260 C 680 130 920 130 920 260 V560 Z" fill="none" stroke="#8A7F74" stroke-width="14" />
+  <!-- vaandels met kroontje -->
+  {#each [530, 1070] as bx (bx)}
+    <rect x={bx - 70} y="60" width="140" height="14" rx="7" fill="#8C6A4E" />
+    <path d="M{bx - 60} 70 H{bx + 60} V330 L{bx} 290 L{bx - 60} 330 Z" fill="#C9485A" stroke="#7A2230" stroke-width="5" stroke-linejoin="round" />
+    <path d="M{bx - 28} 190 L{bx - 32} 150 L{bx - 14} 168 L{bx} 140 L{bx + 14} 168 L{bx + 32} 150 L{bx + 28} 190 Z" fill="#F2C14E" stroke="#A0782A" stroke-width="3" stroke-linejoin="round" />
+  {/each}
+  <rect x="-2000" y="600" width="5600" height="40" fill={c.wall2} />
 {:else}
   <!-- ijssalon: streepjesmuur en menubord -->
   <rect x="-2000" y="-2000" width="5600" height="2660" fill="url(#{uid}-stripes)" />
@@ -196,7 +258,7 @@
 {/if}
 
 <!-- vloer -->
-{#if theme === 'bakery' || theme === 'salon' || theme === 'icecream'}
+{#if theme === 'bakery' || theme === 'salon' || theme === 'icecream' || theme === 'castle'}
   <rect x="-2000" y="656" width="5600" height="3000" fill="url(#{uid}-checker)" />
 {:else if theme === 'vet'}
   <rect x="-2000" y="656" width="5600" height="3000" fill={c.floor} />
@@ -212,6 +274,15 @@
     <ellipse cx="800" cy="900" rx="300" ry="80" stroke="#E07A5F" />
     <path d="M800 760 V1000" stroke="#3D5A80" />
   </g>
+{:else if theme === 'castle'}
+  <path d="M640 660 H960 L1120 1000 H480 Z" fill="#C9485A" stroke="#7A2230" stroke-width="5" />
+  <path d="M670 660 H930 L1080 1000 H520 Z" fill="none" stroke="#F2C14E" stroke-width="6" />
+{:else if theme === 'rainbow'}
+  <ellipse cx="800" cy="880" rx="470" ry="96" fill="#fff" stroke="#C9D8E4" stroke-width="5" />
+  {#each RAINBOW as col, i (i)}<ellipse cx="800" cy="880" rx={420 - i * 50} ry={82 - i * 10} fill="none" stroke={col} stroke-width="14" />{/each}
+{:else if theme === 'stars'}
+  <ellipse cx="800" cy="870" rx="440" ry="90" fill="#3D4F7A" stroke="#F2C14E" stroke-width="5" />
+  {#each [[620, 860], [800, 830], [980, 880], [720, 910], [900, 920]] as p, i (i)}<path d={star(p[0], p[1], 14)} fill="#FBE7A6" />{/each}
 {:else if theme === 'library'}
   <rect x="360" y="790" width="880" height="170" rx="24" fill="#81B29A" stroke="#4E7563" stroke-width="4" />
   <rect x="390" y="812" width="820" height="126" rx="14" fill="none" stroke="#B5D6C4" stroke-width="6" stroke-dasharray="24 14" />

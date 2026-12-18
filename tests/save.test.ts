@@ -22,9 +22,32 @@ describe('parseSave', () => {
     expect(s.facts).toEqual({ '3x7': { box: 4, last: 5, ms: 2000 } });
     expect(s.settings.order).toHaveLength(10);
     expect(s.settings).toMatchObject({ hidden: [9], houseName: 'Het Dierenhuis', music: true });
-    expect(s.pending).toEqual(['owl']);
+    // Oud uiltje blijft; het nieuwe diplomadier van tafel 7 komt er alsnog bij.
+    expect(s.pending).toEqual(['owl', 'wizard-owl']);
     expect(s.animals[0]).toMatchObject({ love: 7, lovedToday: 0 });
     expect(s.onboarded).toBe(false);
+  });
+  it('geeft oude saves met diploma\'s alsnog de nieuwe beloningen, maar maar één keer', () => {
+    const old = {
+      areas: ['woonkamer'],
+      diplomas: [1, 2, 3],
+      coins: 40,
+      animals: [
+        { id: 'a1', species: 'kitten', name: 'Mimi', area: 'woonkamer' },
+        { id: 'a2', species: 'hedgehog', name: 'Prikkie', area: 'woonkamer' },
+        { id: 'a3', species: 'rainbow-bunny', name: 'Regenboog', area: 'woonkamer' },
+      ],
+    };
+    const s = parseSave(old)!;
+    expect(s.pending).toEqual(['princess-kitten', 'pirate-puppy']);
+    expect(s.areas).toContain('regenbooghuis');
+    expect(s.placed.regenbooghuis).toEqual({ f2: 'wolkenbed' });
+    expect(s.decor.wolkenbed).toBe(1);
+    expect(s.coins).toBe(40);
+    const again = parseSave(JSON.parse(JSON.stringify(s)))!;
+    expect(again.pending).toEqual(s.pending);
+    expect(again.decor.wolkenbed).toBe(1);
+    expect(again.areas.filter((a) => a === 'regenbooghuis')).toHaveLength(1);
   });
   it('geeft null bij geen object', () => {
     expect(parseSave(null)).toBeNull();

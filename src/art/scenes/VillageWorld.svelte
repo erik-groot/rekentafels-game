@@ -1,5 +1,6 @@
 <script lang="ts">
-  // Het dorp: gebouwen langs een straat. Scène 3860 × 1000, stoep op y = 800.
+  // Het dorp: gebouwen langs een straat. Scène 5260 × 1000, stoep op y = 800.
+  // Rechts het Diplomaplein met gebouwen die je alleen met diploma's verdient.
   import { VILLAGE_AREAS, type AreaDef, type AreaId } from '../../lib/catalog';
   import type { SaveData } from '../../lib/save';
   import AreaScene from './AreaScene.svelte';
@@ -13,7 +14,10 @@
   const animalsIn = (id: AreaId) => save.animals.filter((a) => a.area === id);
 
   // Vorm van het dak per gebouw.
-  const ROOF: Partial<Record<AreaId, 'gable' | 'step' | 'flat' | 'tower'>> = {
+  const ROOF: Partial<Record<AreaId, 'gable' | 'step' | 'flat' | 'tower' | 'rainbow' | 'dome' | 'castle'>> = {
+    regenbooghuis: 'rainbow',
+    sterrenwacht: 'dome',
+    kasteel: 'castle',
     dierenarts: 'gable',
     bakkerij: 'gable',
     school: 'tower',
@@ -45,11 +49,15 @@
     { x: 2205, r: 44 },
     { x: 2945, r: 40 },
     { x: 3800, r: 70 },
+    { x: 5210, r: 60 },
   ];
-  const lamps = [870, 1780, 2600, 3295];
+  const lamps = [870, 1780, 2600, 3295, 4325, 4705];
+  const RAINBOW = ['#F4A6B8', '#F7C59F', '#FBE7A6', '#B9E2C8', '#9CC9E6', '#B5A0D4'];
+  const star = (x: number, y: number, r: number) =>
+    `M${x} ${y - r} L${x + r * 0.3} ${y - r * 0.3} L${x + r} ${y} L${x + r * 0.3} ${y + r * 0.3} L${x} ${y + r} L${x - r * 0.3} ${y + r * 0.3} L${x - r} ${y} L${x - r * 0.3} ${y - r * 0.3} Z`;
 </script>
 
-<svg viewBox="0 0 3860 1000" preserveAspectRatio="xMidYMax meet" class="world">
+<svg viewBox="0 0 5260 1000" preserveAspectRatio="xMidYMax meet" class="world">
   <defs>
     <linearGradient id="{uid}-sky" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="760">
       <stop offset="0" stop-color="#9FCDE6" />
@@ -61,7 +69,7 @@
     </pattern>
   </defs>
 
-  <rect x="-3000" y="-3000" width="9860" height="3800" fill="url(#{uid}-sky)" />
+  <rect x="-3000" y="-3000" width="11260" height="3800" fill="url(#{uid}-sky)" />
   <circle cx="3400" cy="150" r="70" fill="#FBE7A6" />
   <g class="clouds" fill="#fff" opacity=".9">
     <path d="M500 150 a34 34 0 0 1 62 -20 a40 40 0 0 1 74 12 a30 30 0 0 1 4 56 h-132 a26 26 0 0 1 -8 -48 z" />
@@ -82,6 +90,18 @@
     <rect x="86" y="640" width="14" height="160" fill="#8C6A4E" stroke={line} stroke-width="3" />
     <path d="M30 650 H150 L170 676 L150 702 H30 Z" fill="#FFFCF6" stroke={line} stroke-width="4" stroke-linejoin="round" />
     <text x="96" y="686" text-anchor="middle" class="post">Naar huis</text>
+  </g>
+
+  <!-- Diplomaplein -->
+  <g>
+    <rect x="3864" y="600" width="14" height="200" fill="#8C6A4E" stroke={line} stroke-width="3" />
+    <rect x="3790" y="560" width="160" height="92" rx="16" fill="#FFF7DE" stroke="#A0782A" stroke-width="4" />
+    <text x="3870" y="600" text-anchor="middle" class="post">Diploma-</text>
+    <text x="3870" y="632" text-anchor="middle" class="post">plein</text>
+    <path d={star(3870, 540, 22)} fill="#F2C14E" stroke="#A0782A" stroke-width="3" />
+    {#each RAINBOW as col, i (i)}
+      <rect x={3800 + i * 24} y="648" width="20" height="8" rx="3" fill={col} />
+    {/each}
   </g>
 
   {#each VILLAGE_AREAS as a (a.id)}
@@ -127,6 +147,30 @@
               <circle cx={f.x + f.w / 2} cy={f.top - 64} r="34" fill="#FFFCF6" />
               <path d="M{f.x + f.w / 2} {f.top - 64} V{f.top - 88} M{f.x + f.w / 2} {f.top - 64} H{f.x + f.w / 2 + 16}" stroke-linecap="round" />
               <path d="M{f.x - 20} {f.top + 10} L{f.x + 40} {f.top - 40} H{f.x + f.w - 40} L{f.x + f.w + 20} {f.top + 10} Z" fill={c.roof} />
+            {:else if roof === 'rainbow'}
+              {#each RAINBOW as col, i (i)}
+                <path d="M{f.x + 6 + i * 14} {f.top + 4} A {f.w / 2 - 6 - i * 14} {f.w / 2 - 6 - i * 14} 0 0 1 {f.x + f.w - 6 - i * 14} {f.top + 4}" fill="none" stroke={col} stroke-width="16" />
+              {/each}
+              <path d="M{f.x - 30} {f.top + 10} a34 28 0 0 1 60 -12 a24 22 0 0 1 30 18 Z M{f.x + f.w - 60} {f.top + 10} a24 22 0 0 1 30 -18 a34 28 0 0 1 60 12 Z" fill="#fff" stroke-width="3.5" />
+            {:else if roof === 'dome'}
+              <path d="M{f.x + 20} {f.top + 4} A {f.w / 2 - 20} {f.w / 2 - 20} 0 0 1 {f.x + f.w - 20} {f.top + 4} Z" fill={c.roof} />
+              <path d="M{f.x + f.w / 2 - 14} {f.top - f.w / 2 + 26} V{f.top + 4} H{f.x + f.w / 2 + 14} V{f.top - f.w / 2 + 26} Z" fill="#26394F" />
+              <g transform="rotate(-30 {f.x + f.w / 2} {f.top - f.w / 2 + 40})">
+                <rect x={f.x + f.w / 2 - 12} y={f.top - f.w / 2 - 30} width="24" height="80" rx="6" fill="#F2C14E" />
+              </g>
+              <path d={star(f.x + f.w / 2 + 90, f.top - f.w / 2 + 10, 16)} fill="#FBE7A6" stroke-width="2.5" />
+              <path d={star(f.x + 40, f.top - 90, 10)} fill="#FBE7A6" stroke-width="2" />
+            {:else if roof === 'castle'}
+              {#each [f.x - 30, f.x + f.w - 50] as tx (tx)}
+                <rect x={tx} y={f.top - 120} width="80" height={f.h + 120} fill={c.wall} />
+                <path d="M{tx - 10} {f.top - 116} L{tx + 40} {f.top - 200} L{tx + 90} {f.top - 116} Z" fill={c.roof} />
+                <path d="M{tx + 40} {f.top - 200} V{f.top - 244}" />
+                <path d="M{tx + 40} {f.top - 244} L{tx + 74} {f.top - 232} L{tx + 40} {f.top - 220} Z" fill="#F2C14E" />
+                <rect x={tx + 26} y={f.top - 70} width="28" height="44" rx="14" fill="#5B4636" />
+              {/each}
+              {#each Array.from({ length: 6 }, (_, i) => i) as i (i)}
+                <rect x={f.x + 50 + i * ((f.w - 120) / 5) - 16} y={f.top - 30} width="32" height="40" fill={c.wall} />
+              {/each}
             {:else}
               <rect x={f.x - 14} y={f.top - 24} width={f.w + 28} height="34" rx="6" fill={c.roof} />
             {/if}
@@ -166,21 +210,29 @@
         {@const cx = a.box.x + a.box.w / 2}
         {@const cy = a.kind === 'outdoor' ? GROUND - 70 : shape(a).win.y + shape(a).win.h / 2}
         <g transform="translate({cx} {cy})">
-          <rect x="-110" y="-50" width="220" height="100" rx="20" fill="#FFFCF6" stroke={line} stroke-width="4" />
-          <text y="-10" text-anchor="middle" class="sign">Bouwen</text>
-          <circle cx="-40" cy="22" r="15" fill="#F2C14E" stroke="#A0782A" stroke-width="3" />
-          <text x="-18" y="33" class="price">{a.price}</text>
+          {#if a.diplomas}
+            <rect x="-140" y="-56" width="280" height="112" rx="20" fill="#FFF7DE" stroke="#A0782A" stroke-width="4" />
+            <text y="-14" text-anchor="middle" class="sign">Verdienen met</text>
+            <circle cx="-96" cy="22" r="17" fill="#F2C14E" stroke="#A0782A" stroke-width="3" />
+            <path d={star(-96, 22, 10)} fill="#FFFCF6" />
+            <text x="16" y="33" text-anchor="middle" class="price">{a.diplomas} diploma's</text>
+          {:else}
+            <rect x="-110" y="-50" width="220" height="100" rx="20" fill="#FFFCF6" stroke={line} stroke-width="4" />
+            <text y="-10" text-anchor="middle" class="sign">Bouwen</text>
+            <circle cx="-40" cy="22" r="15" fill="#F2C14E" stroke="#A0782A" stroke-width="3" />
+            <text x="-18" y="33" class="price">{a.price}</text>
+          {/if}
         </g>
       {/if}
     </g>
   {/each}
 
   <!-- stoep en straat -->
-  <rect x="-3000" y={GROUND} width="9860" height="40" fill="url(#{uid}-cobbles)" />
-  <rect x="-3000" y={GROUND} width="9860" height="6" fill="#A99C86" />
-  <rect x="-3000" y={GROUND + 40} width="9860" height="200" fill="#8F8A86" />
-  <rect x="-3000" y={GROUND + 40} width="9860" height="8" fill="#77716C" />
-  {#each Array.from({ length: 30 }, (_, i) => i) as i (i)}
+  <rect x="-3000" y={GROUND} width="11260" height="40" fill="url(#{uid}-cobbles)" />
+  <rect x="-3000" y={GROUND} width="11260" height="6" fill="#A99C86" />
+  <rect x="-3000" y={GROUND + 40} width="11260" height="200" fill="#8F8A86" />
+  <rect x="-3000" y={GROUND + 40} width="11260" height="8" fill="#77716C" />
+  {#each Array.from({ length: 40 }, (_, i) => i) as i (i)}
     <rect x={i * 140} y={GROUND + 104} width="80" height="12" rx="6" fill="#F4F1EA" />
   {/each}
   {#each lamps as x (x)}
@@ -196,7 +248,7 @@
   .world {
     display: block;
     height: 100%;
-    width: min(calc(100dvh * 3.86), calc(130vw * 3.86));
+    width: min(calc(100dvh * 5.26), calc(130vw * 5.26));
   }
   .spot {
     cursor: pointer;

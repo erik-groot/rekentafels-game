@@ -29,7 +29,7 @@
 
   const decorFor = (t: Tab) =>
     DECOR.filter((d) =>
-      t === 'dorp' ? d.village : !d.village && (t === 'binnen' ? d.place !== 'outdoor' : d.place === 'outdoor'),
+      d.exclusive ? false : t === 'dorp' ? d.village : !d.village && (t === 'binnen' ? d.place !== 'outdoor' : d.place === 'outdoor'),
     ).sort((a, b) => a.price - b.price);
 
   function say(text: string) {
@@ -89,7 +89,7 @@
   <main>
     <div class="grid">
       {#if tab === 'dieren'}
-        {#each SPECIES.filter((x) => !x.exclusive) as s (s.id)}
+        {#each SPECIES.filter((x) => !x.exclusive).sort((a, b) => a.price - b.price) as s (s.id)}
           {@const st = animalStatus(s)}
           {@const short = s.price - game.coins}
           <article class="card">

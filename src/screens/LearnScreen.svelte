@@ -5,7 +5,8 @@
   import UiIcon from '../components/icons/UiIcon.svelte';
   import Star from '../components/icons/Star.svelte';
   import Sheet from '../components/Sheet.svelte';
-  import { DIPLOMA_ANIMAL, speciesDef } from '../lib/catalog';
+  import { DIPLOMA_ANIMAL, speciesDef, theName } from '../lib/catalog';
+  import { nextDiplomaArea } from '../lib/goals';
   import { game } from '../lib/game.svelte';
   import {
     diplomaUnlocked,
@@ -30,6 +31,8 @@
   const tables = $derived(game.settings.order.filter((t) => !game.settings.hidden.includes(t)));
   const next = $derived(nextLevel(game, tables.length ? tables : game.settings.order));
   const nextTable = $derived(next.type === 'mix' ? null : next.table);
+
+  const nextArea = $derived(nextDiplomaArea(game));
 
   function start(level: Level) {
     sfx.pop();
@@ -144,7 +147,7 @@
             <strong>Diploma</strong>
             <small>
               {#if hasDiploma}Gehaald! {speciesDef(animal).label} woont bij je.
-              {:else if diplomaUnlocked(game, t)}De hele tafel in één keer goed. Je verdient {speciesDef(animal).label.toLowerCase()}!
+              {:else if diplomaUnlocked(game, t)}De hele tafel in één keer goed. Je verdient een {speciesDef(animal).label.toLowerCase()}!
               {:else}Haal eerst bij elke stap een ster.{/if}
             </small>
           </div>
@@ -158,11 +161,25 @@
           {/if}
         </li>
       </ol>
+      {#if nextArea}
+        <p class="teaser">
+          <UiIcon name="medal" size={20} /> Bij {nextArea.area.diplomas} diploma's krijg je ook {theName(nextArea.area.id)} in het dorp.
+          Nog {nextArea.left} te gaan!
+        </p>
+      {/if}
     </Sheet>
   {/if}
 </div>
 
 <style>
+  .teaser {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 14px 4px 0;
+    color: #8a6a1e;
+    font-weight: 600;
+  }
   .learn {
     position: absolute;
     inset: 0;

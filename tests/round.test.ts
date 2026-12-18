@@ -16,10 +16,11 @@ describe('requeueIfWrong', () => {
 });
 
 describe('beloningen', () => {
-  it('geeft een bliksembonus bij snel antwoorden', () => {
-    expect(coinsForAnswer(true, FAST_MS - 1)).toBe(2);
-    expect(coinsForAnswer(true, FAST_MS + 1)).toBe(1);
-    expect(coinsForAnswer(false, 100)).toBe(0);
+  it('geeft alleen in snelheidsrondes een bliksembonus', () => {
+    expect(coinsForAnswer(true, FAST_MS - 1, true)).toBe(2);
+    expect(coinsForAnswer(true, FAST_MS + 1, true)).toBe(1);
+    expect(coinsForAnswer(true, FAST_MS - 1)).toBe(1);
+    expect(coinsForAnswer(false, 100, true)).toBe(0);
   });
   it('geeft sterren en een bonus', () => {
     expect([starsFor(0), starsFor(2), starsFor(3)]).toEqual([3, 2, 1]);
