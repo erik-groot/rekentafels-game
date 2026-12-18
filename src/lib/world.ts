@@ -1,6 +1,9 @@
 // Regels voor kopen en inrichten. Puur (zonder opslag), zodat ze te testen zijn.
 import {
+  AREAS,
   areaDef,
+  BASE_SPOTS,
+  BIG_SPOTS,
   decorDef,
   fitsArea,
   homesFor,
@@ -10,6 +13,7 @@ import {
   type AreaId,
   type DecorId,
   type Species,
+  upgradePrice,
 } from './catalog';
 import type { PlacedDecor, SaveData } from './save';
 
@@ -32,8 +36,19 @@ export function animalsIn(s: SaveData, area: AreaId) {
   return s.animals.filter((a) => a.area === area);
 }
 
+/** Hoeveel dieren er in een verblijf passen: 3, of 5 met een uitbouw. In het dorp woont niemand. */
+export function capacity(s: SaveData, area: AreaId): number {
+  if (areaDef(area).village) return 0;
+  return s.upgraded.includes(area) ? BIG_SPOTS : BASE_SPOTS;
+}
+
 export function hasRoomFor(s: SaveData, area: AreaId): boolean {
-  return s.areas.includes(area) && animalsIn(s, area).length < areaDef(area).spots.length;
+  return s.areas.includes(area) && animalsIn(s, area).length < capacity(s, area);
+}
+
+/** Dieren die nog in een dorpsgebouw logeren (van vóór dec 2026) en een plekje thuis zoeken. */
+export function guests(s: SaveData) {
+  return s.animals.filter((a) => areaDef(a.area).village);
 }
 
 /** Verblijven waar dit dier nu zou kunnen wonen. */
@@ -48,6 +63,44 @@ export function buyArea(s: SaveData, area: AreaId): Result {
   s.coins -= def.price;
   s.areas.push(area);
   return { ok: true };
+}
+
+/** Een uitbouw: van 3 naar 5 plekjes. */
+export function buyUpgrade(s: SaveData, area: AreaId): Result {
+  const def = areaDef(area);
+  if (def.village) return fail('In het dorp woont niemand.');
+  if (!s.areas.includes(area)) return fail('Bouw dit eerst.');
+  if (s.upgraded.includes(area)) return fail('Dit is al groot.');
+  const price = upgradePrice(def);
+  if (s.coins < price) return fail('Niet genoeg muntjes.');
+  s.coins -= price;
+  s.upgraded.push(area);
+  return { ok: true };
+}
+
+/**
+ * Sinds dec 2026 woont er niemand meer in het dorp. Wie er woonde, verhuist naar huis:
+ * eerst naar een vrij plekje, dieren van de Boerderij naar het Erf (dat krijg je dan gratis),
+ * en is alles vol, dan krijgt een verblijf gratis een uitbouw. Past het dan nog niet,
+ * dan blijft het dier logeren tot je een plekje kiest. Er raakt nooit een dier kwijt.
+ */
+export function moveHomeFromVillage(s: SaveData) {
+  const away = guests(s);
+  if (!away.length) return;
+  if (away.some((a) => a.area === 'boerderij') && !s.areas.includes('erf')) s.areas.push('erf');
+  const homes = () => AREAS.filter((a) => !a.village && s.areas.includes(a.id)).map((a) => a.id);
+  for (const a of away) {
+    const prefer: AreaId[] = a.area === 'boerderij' ? ['erf'] : [];
+    let to = [...prefer, ...homes()].find((h) => hasRoomFor(s, h));
+    if (!to) {
+      const grow = [...prefer, ...homes()].find((h) => !s.upgraded.includes(h));
+      if (grow) {
+        s.upgraded.push(grow);
+        to = grow;
+      }
+    }
+    if (to) a.area = to;
+  }
 }
 
 export function buyDecor(s: SaveData, item: DecorId): Result {

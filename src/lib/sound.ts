@@ -57,6 +57,15 @@ export const sfx = {
     tone(1319, 0.48, 0.5, 'triangle', 0.12);
   },
   pop: () => tone(520, 0, 0.09, 'sine', 0.12, 900),
+  /** smikkelen: drie hapjes */
+  munch: () => [0, 0.14, 0.28].forEach((t) => tone(220 + Math.random() * 60, t, 0.07, 'triangle', 0.1, 160)),
+  /** ting! (oven, wekker) */
+  ding: () => {
+    tone(1568, 0, 0.5, 'sine', 0.12);
+    tone(2349, 0.02, 0.4, 'sine', 0.05);
+  },
+  /** plopje voor een bolletje ijs of een gewichtje */
+  plop: () => tone(300, 0, 0.12, 'sine', 0.14, 140),
 };
 
 // ---------- muziekje ----------

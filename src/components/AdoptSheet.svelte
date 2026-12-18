@@ -1,32 +1,36 @@
 <script lang="ts">
-  // Een verdiend dier (diploma of mix) kiest een plekje.
+  // Een verdiend dier (diploma of mix), of een dier dat nog in het dorp logeert, kiest een plekje thuis.
   import AnimalSprite from '../art/AnimalSprite.svelte';
   import AreaScene from '../art/scenes/AreaScene.svelte';
-  import { areaDef, homesFor, speciesDef, type AreaId } from '../lib/catalog';
-  import { adoptPending, game } from '../lib/game.svelte';
+  import { areaDef, HOUSE_AREAS, speciesDef, theName, type AreaId } from '../lib/catalog';
+  import { adoptPending, game, moveAnimal } from '../lib/game.svelte';
   import { sfx } from '../lib/sound';
-  import { hasRoomFor } from '../lib/world';
+  import { capacity, guests, hasRoomFor } from '../lib/world';
   import Sheet from './Sheet.svelte';
 
   let { onclose, onshop }: { onclose: () => void; onshop: () => void } = $props();
 
-  const species = $derived(game.pending[0]);
+  /** Eerst wie er wacht (verdiend), dan wie er nog logeert. */
+  const guest = $derived(game.pending.length ? null : (guests(game)[0] ?? null));
+  const species = $derived(game.pending[0] ?? guest?.species ?? null);
   const def = $derived(species ? speciesDef(species) : null);
-  const homes = $derived(species ? homesFor(species).filter((a) => game.areas.includes(a)) : []);
+  const homes = $derived(HOUSE_AREAS.map((a) => a.id).filter((a) => game.areas.includes(a)));
+  const who = $derived(guest ? guest.name : def ? def.label.toLowerCase() : '');
 
   function choose(area: AreaId) {
-    if (adoptPending(0, area).ok) {
+    const r = guest ? moveAnimal(guest.id, area) : adoptPending(0, area);
+    if (r.ok) {
       sfx.fanfare();
-      if (!game.pending.length) onclose();
+      if (!game.pending.length && !guests(game).length) onclose();
     }
   }
 </script>
 
 {#if def && species}
-  <Sheet title="{def.label} zoekt een plekje" {onclose}>
+  <Sheet title={guest ? `${guest.name} logeert nog in ${theName(guest.area)}` : `${def.label} zoekt een plekje`} {onclose}>
     <div class="intro">
-      <div class="art"><AnimalSprite species={species} width={120} happy /></div>
-      <p>Waar mag {def.label.toLowerCase()} wonen? Kies een kamer of buitenverblijf met een vrij plekje.</p>
+      <div class="art"><AnimalSprite species={species} width={120} happy wear={guest?.wear} /></div>
+      <p>Waar mag {who} wonen? Elk dier mag in elke kamer en elk buitenverblijf. Kies er een met een vrij plekje.</p>
     </div>
     <div class="homes">
       {#each homes as id (id)}
@@ -37,12 +41,12 @@
             <AreaScene area={id} placed={game.placed[id] ?? []} animals={game.animals.filter((x) => x.area === id)} mini preserve="xMidYMid slice" />
           </span>
           <strong>{a.name}</strong>
-          <small>{free ? `${a.spots.length - game.animals.filter((x) => x.area === id).length} vrij` : 'Vol'}</small>
+          <small>{free ? `${capacity(game, id) - game.animals.filter((x) => x.area === id).length} vrij` : 'Vol'}</small>
         </button>
       {/each}
     </div>
     {#if !homes.some((h) => hasRoomFor(game, h))}
-      <p class="full">Alles is vol. Bouw eerst een nieuwe kamer of een buitenverblijf.</p>
+      <p class="full">Alles is vol. Bouw een nieuwe kamer, of maak een kamer groter met een uitbouw.</p>
       <button class="ui-btn navy" onclick={onshop}>Naar de winkel</button>
     {/if}
   </Sheet>

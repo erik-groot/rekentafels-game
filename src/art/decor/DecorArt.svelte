@@ -105,6 +105,11 @@
   import Wolkenbed from './Wolkenbed.svelte';
   import Telescoop from './Telescoop.svelte';
   import Troon from './Troon.svelte';
+  import IJslamp from './IJslamp.svelte';
+  import Hartjesmand from './Hartjesmand.svelte';
+  import Bekerkast from './Bekerkast.svelte';
+  import Moestuin from './Moestuin.svelte';
+  import Sterrenslinger from './Sterrenslinger.svelte';
 
   let { id }: { id: DecorId } = $props();
   const map: Record<DecorId, typeof Bal> = {
@@ -210,6 +215,11 @@
     wolkenbed: Wolkenbed,
     telescoop: Telescoop,
     troon: Troon,
+    ijslamp: IJslamp,
+    hartjesmand: Hartjesmand,
+    bekerkast: Bekerkast,
+    moestuin: Moestuin,
+    sterrenslinger: Sterrenslinger,
   };
   const Comp = $derived(map[id]);
 </script>

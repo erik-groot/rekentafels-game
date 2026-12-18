@@ -1,9 +1,10 @@
 <script lang="ts">
   // Eén verblijf: achtergrond + spulletjes + dieren, gesorteerd van achter naar voor.
   // Groot (kamerscherm, ook om in te richten) of klein en stil (huisoverzicht).
-  import { areaDef, decorDef, decorTopLeft, speciesDef, type AreaId, type DecorId } from '../../lib/catalog';
+  import { animalSpots, areaDef, decorDef, decorTopLeft, speciesDef, type AreaId, type DecorId, type Species } from '../../lib/catalog';
   import type { OwnedAnimal, PlacedDecor } from '../../lib/save';
-  import AnimalSprite from '../AnimalSprite.svelte';
+  import type { AccessoryId, Slot } from '../../lib/village';
+  import AnimalSprite, { type Reaction } from '../AnimalSprite.svelte';
   import DecorArt from '../decor/DecorArt.svelte';
   import IndoorBg from './IndoorBg.svelte';
   import VillageIndoorBg from './VillageIndoorBg.svelte';
@@ -36,8 +37,14 @@
     width = '100%',
     height = '100%',
     preserve = 'xMidYMax slice',
+    range,
+    reacts = {},
+    royal = null,
+    host = null,
+    hostX = 1180,
     onitemdown,
     onpet,
+    onhost,
   }: {
     area: AreaId;
     placed?: PlacedDecor[];
@@ -52,8 +59,19 @@
     width?: number | string;
     height?: number | string;
     preserve?: string;
+    /** welk stuk (x) van de scène te zien is: daarover worden de dieren verdeeld */
+    range?: [number, number];
+    /** reacties per dier-id (voeren, kunstjes) */
+    reacts?: Record<string, Reaction>;
+    /** koning(in) van de dag */
+    royal?: string | null;
+    /** winkelier in een dorpsgebouw */
+    host?: { species: Species; name: string; wear: Partial<Record<Slot, AccessoryId>> } | null;
+    /** waar de winkelier staat (x) */
+    hostX?: number;
     onitemdown?: (e: PointerEvent, p: PlacedDecor) => void;
     onpet?: (a: OwnedAnimal) => void;
+    onhost?: () => void;
   } = $props();
 
   const def = $derived(areaDef(area));
@@ -73,8 +91,9 @@
       const base = d.place === 'wall' ? -3 + i / 1000 : d.flat ? -2 + p.y / 10000 : p.y + i / 1000;
       out.push({ kind: 'decor', key: `d-${p.id}`, base, p });
     });
+    const spots = animalSpots(def, animals.length, range?.[0], range?.[1]);
     animals.forEach((animal, i) => {
-      const spot = def.spots[i % def.spots.length];
+      const spot = spots[i];
       out.push({ kind: 'animal', key: animal.id, base: spot.feet, animal, cx: spot.cx, feet: spot.feet });
     });
     return out.sort((a, b) => a.base - b.base);
@@ -106,6 +125,12 @@
     <OutdoorBg theme={def.theme} />
   {/if}
 
+  {#if host}
+    <g class="host">
+      <AnimalSprite species={host.species} cx={hostX} feet={700} width={300} name={host.name} wear={host.wear} flip still={mini} ontap={onhost} />
+    </g>
+  {/if}
+
   {#each layers as l (l.key)}
     {#if l.kind === 'decor'}
       {@const d = decorDef(l.p.item)}
@@ -126,15 +151,19 @@
         </g>
       </g>
     {:else}
-      <g class="animal">
+      <g class="animal" data-aid={l.animal.id}>
         <AnimalSprite
           species={l.animal.species}
           cx={l.cx}
           feet={l.feet}
           width={speciesDef(l.animal.species).width}
           name={l.animal.name}
-          flip={l.cx > 800}
+          flip={l.cx > ((range?.[0] ?? 0) + (range?.[1] ?? 1600)) / 2}
           still={mini}
+          wear={l.animal.wear}
+          tricks={l.animal.tricks}
+          crown={royal === l.animal.id}
+          react={reacts[l.animal.id] ?? null}
           ontap={() => onpet?.(l.animal)}
         />
       </g>
@@ -167,7 +196,8 @@
     -webkit-user-select: none;
     user-select: none;
   }
-  .editing .animal {
+  .editing .animal,
+  .editing .host {
     pointer-events: none;
   }
   .editing .decor {

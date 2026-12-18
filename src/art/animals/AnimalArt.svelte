@@ -3,7 +3,9 @@
 <script lang="ts">
   import type { Component } from 'svelte';
   import { speciesDef, type Species } from '../../lib/catalog';
-  import Outfit from './Outfit.svelte';
+  import Outfit, { anchorOf } from './Outfit.svelte';
+  import Wear from './Wear.svelte';
+  import type { AccessoryId, Slot } from '../../lib/village';
   import Bunny from './Bunny.svelte';
   import Duckling from './Duckling.svelte';
   import Glider from './Glider.svelte';
@@ -32,7 +34,24 @@
   import Goat from './Goat.svelte';
   import Hamster from './Hamster.svelte';
 
-  let { species, happy = false, still = false }: { species: Species; happy?: boolean; still?: boolean } = $props();
+  let {
+    species,
+    happy = false,
+    still = false,
+    wear,
+    crown = false,
+    starEyes = false,
+  }: {
+    species: Species;
+    happy?: boolean;
+    still?: boolean;
+    /** accessoires van de kapper */
+    wear?: Partial<Record<Slot, AccessoryId>>;
+    /** koning(in) van de dag */
+    crown?: boolean;
+    /** sterretjesogen bij lievelingseten */
+    starEyes?: boolean;
+  } = $props();
   const uid = $props.id();
 
   const ART: Partial<Record<Species, Component<{ happy?: boolean }>>> = {
@@ -92,3 +111,31 @@
 {#if def?.outfit || def?.effect}<Outfit {base} outfit={def.outfit} effect={def.effect} tint={def.tint} layer="back" />{/if}
 <g {filter}><Art {happy} /></g>
 {#if def?.outfit || def?.effect}<Outfit {base} outfit={def.outfit} effect={def.effect} tint={def.tint} layer="front" />{/if}
+{#if wear && Object.keys(wear).length}<Wear {base} wear={def?.outfit?.some((o) => ['crown', 'ice-crown', 'pirate', 'wizard', 'party', 'helmet', 'flowers'].includes(o)) ? { ...wear, head: undefined } : wear} />{/if}
+{#if crown && !def?.outfit?.includes('crown')}<Outfit {base} outfit={['crown']} layer="front" />{/if}
+{#if starEyes}
+  {@const an = anchorOf(base)}
+  {#each [-1, 1] as side (side)}
+    {@const x = an.cx + (side * an.gap) / 2}
+    <path
+      class="star-eye"
+      d="M{x} {an.eyes - 15} L{x + 4.5} {an.eyes - 4.5} L{x + 15} {an.eyes} L{x + 4.5} {an.eyes + 4.5} L{x} {an.eyes + 15} L{x - 4.5} {an.eyes + 4.5} L{x - 15} {an.eyes} L{x - 4.5} {an.eyes - 4.5} Z"
+      fill="#F2C14E"
+      stroke="#A0782A"
+      stroke-width="2"
+    />
+  {/each}
+{/if}
+
+<style>
+  .star-eye {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: star-eye 0.5s ease-in-out infinite alternate;
+  }
+  @keyframes star-eye {
+    to {
+      transform: scale(1.25) rotate(20deg);
+    }
+  }
+</style>

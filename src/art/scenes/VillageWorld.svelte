@@ -1,7 +1,8 @@
 <script lang="ts">
-  // Het dorp: gebouwen langs een straat. Scène 5260 × 1000, stoep op y = 800.
-  // Rechts het Diplomaplein met gebouwen die je alleen met diploma's verdient.
-  import { VILLAGE_AREAS, type AreaDef, type AreaId } from '../../lib/catalog';
+  // Het dorp: gebouwen langs een straat, in buurtjes met een straatnaambordje.
+  // Scène 5980 × 1000, stoep op y = 800. Rechts het Diplomaplein met gebouwen die je
+  // alleen met diploma's verdient. Hier woont niemand: je komt er iets doen.
+  import { STREETS, VILLAGE_AREAS, type AreaDef, type AreaId } from '../../lib/catalog';
   import type { SaveData } from '../../lib/save';
   import AreaScene from './AreaScene.svelte';
 
@@ -44,20 +45,20 @@
 
   const trees = [
     { x: 40, r: 70 },
-    { x: 515, r: 46 },
-    { x: 1325, r: 40 },
-    { x: 2205, r: 44 },
-    { x: 2945, r: 40 },
-    { x: 3800, r: 70 },
-    { x: 5210, r: 60 },
+    { x: 1120, r: 40 },
+    { x: 3490, r: 44 },
+    { x: 4520, r: 70 },
+    { x: 5940, r: 60 },
   ];
-  const lamps = [870, 1780, 2600, 3295, 4325, 4705];
+  const lamps = [725, 1635, 2585, 3015, 4005, 5045, 5420];
+  /** blauwe straatnaambordjes (het Diplomaplein heeft een eigen bord) */
+  const signs = STREETS.filter((st) => st.id !== 'diploma');
   const RAINBOW = ['#F4A6B8', '#F7C59F', '#FBE7A6', '#B9E2C8', '#9CC9E6', '#B5A0D4'];
   const star = (x: number, y: number, r: number) =>
     `M${x} ${y - r} L${x + r * 0.3} ${y - r * 0.3} L${x + r} ${y} L${x + r * 0.3} ${y + r * 0.3} L${x} ${y + r} L${x - r * 0.3} ${y + r * 0.3} L${x - r} ${y} L${x - r * 0.3} ${y - r * 0.3} Z`;
 </script>
 
-<svg viewBox="0 0 5260 1000" preserveAspectRatio="xMidYMax meet" class="world">
+<svg viewBox="0 0 5980 1000" preserveAspectRatio="xMidYMax meet" class="world">
   <defs>
     <linearGradient id="{uid}-sky" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="760">
       <stop offset="0" stop-color="#9FCDE6" />
@@ -69,15 +70,17 @@
     </pattern>
   </defs>
 
-  <rect x="-3000" y="-3000" width="11260" height="3800" fill="url(#{uid}-sky)" />
-  <circle cx="3400" cy="150" r="70" fill="#FBE7A6" />
+  <rect x="-3000" y="-3000" width="12000" height="3800" fill="url(#{uid}-sky)" />
+  <circle cx="3900" cy="150" r="70" fill="#FBE7A6" />
   <g class="clouds" fill="#fff" opacity=".9">
     <path d="M500 150 a34 34 0 0 1 62 -20 a40 40 0 0 1 74 12 a30 30 0 0 1 4 56 h-132 a26 26 0 0 1 -8 -48 z" />
     <path d="M1700 110 a28 28 0 0 1 50 -16 a32 32 0 0 1 60 10 a24 24 0 0 1 3 44 h-106 a21 21 0 0 1 -7 -38 z" />
     <path d="M2800 170 a30 30 0 0 1 54 -18 a36 36 0 0 1 66 10 a26 26 0 0 1 4 50 h-118 a24 24 0 0 1 -6 -42 z" />
+    <path d="M4300 120 a28 28 0 0 1 50 -16 a32 32 0 0 1 60 10 a24 24 0 0 1 3 44 h-106 a21 21 0 0 1 -7 -38 z" />
+    <path d="M5300 180 a30 30 0 0 1 54 -18 a36 36 0 0 1 66 10 a26 26 0 0 1 4 50 h-118 a24 24 0 0 1 -6 -42 z" />
   </g>
-  <path d="M-3000 640 Q400 520 1100 600 T2500 580 T6860 600 V900 H-3000 Z" fill="#B7CFA0" />
-  <path d="M-3000 700 Q800 640 1800 690 T6860 680 V900 H-3000 Z" fill="#A9C98A" />
+  <path d="M-3000 640 Q400 520 1100 600 T2500 580 T7600 600 V900 H-3000 Z" fill="#B7CFA0" />
+  <path d="M-3000 700 Q800 640 1800 690 T7600 680 V900 H-3000 Z" fill="#A9C98A" />
 
   {#each trees as t (t.x)}
     <rect x={t.x - 9} y={GROUND - t.r * 1.6} width="18" height={t.r * 1.6} fill="#6E4B33" />
@@ -94,15 +97,26 @@
 
   <!-- Diplomaplein -->
   <g>
-    <rect x="3864" y="600" width="14" height="200" fill="#8C6A4E" stroke={line} stroke-width="3" />
-    <rect x="3790" y="560" width="160" height="92" rx="16" fill="#FFF7DE" stroke="#A0782A" stroke-width="4" />
-    <text x="3870" y="600" text-anchor="middle" class="post">Diploma-</text>
-    <text x="3870" y="632" text-anchor="middle" class="post">plein</text>
-    <path d={star(3870, 540, 22)} fill="#F2C14E" stroke="#A0782A" stroke-width="3" />
+    <rect x="4584" y="600" width="14" height="200" fill="#8C6A4E" stroke={line} stroke-width="3" />
+    <rect x="4510" y="560" width="160" height="92" rx="16" fill="#FFF7DE" stroke="#A0782A" stroke-width="4" />
+    <text x="4590" y="600" text-anchor="middle" class="post">Diploma-</text>
+    <text x="4590" y="632" text-anchor="middle" class="post">plein</text>
+    <path d={star(4590, 540, 22)} fill="#F2C14E" stroke="#A0782A" stroke-width="3" />
     {#each RAINBOW as col, i (i)}
-      <rect x={3800 + i * 24} y="648" width="20" height="8" rx="3" fill={col} />
+      <rect x={4520 + i * 24} y="648" width="20" height="8" rx="3" fill={col} />
     {/each}
   </g>
+
+  <!-- straatnaambordjes -->
+  {#each signs as st (st.id)}
+    {@const w = st.name.length * 14 + 36}
+    <g>
+      <rect x={st.x - 6} y="610" width="12" height="190" fill="#3D4F5E" stroke="#2C3A46" stroke-width="3" />
+      <rect x={st.x - w / 2} y="586" width={w} height="56" rx="10" fill="#3D5A80" stroke="#26394F" stroke-width="4" />
+      <rect x={st.x - w / 2 + 6} y="592" width={w - 12} height="44" rx="6" fill="none" stroke="#FFFCF6" stroke-width="2.5" />
+      <text x={st.x} y="624" text-anchor="middle" class="street">{st.name}</text>
+    </g>
+  {/each}
 
   {#each VILLAGE_AREAS as a (a.id)}
     {@const isBuilt = built(a.id)}
@@ -228,11 +242,11 @@
   {/each}
 
   <!-- stoep en straat -->
-  <rect x="-3000" y={GROUND} width="11260" height="40" fill="url(#{uid}-cobbles)" />
-  <rect x="-3000" y={GROUND} width="11260" height="6" fill="#A99C86" />
-  <rect x="-3000" y={GROUND + 40} width="11260" height="200" fill="#8F8A86" />
-  <rect x="-3000" y={GROUND + 40} width="11260" height="8" fill="#77716C" />
-  {#each Array.from({ length: 40 }, (_, i) => i) as i (i)}
+  <rect x="-3000" y={GROUND} width="12000" height="40" fill="url(#{uid}-cobbles)" />
+  <rect x="-3000" y={GROUND} width="12000" height="6" fill="#A99C86" />
+  <rect x="-3000" y={GROUND + 40} width="12000" height="200" fill="#8F8A86" />
+  <rect x="-3000" y={GROUND + 40} width="12000" height="8" fill="#77716C" />
+  {#each Array.from({ length: 44 }, (_, i) => i) as i (i)}
     <rect x={i * 140} y={GROUND + 104} width="80" height="12" rx="6" fill="#F4F1EA" />
   {/each}
   {#each lamps as x (x)}
@@ -248,7 +262,7 @@
   .world {
     display: block;
     height: 100%;
-    width: min(calc(100dvh * 5.26), calc(130vw * 5.26));
+    width: min(calc(100dvh * 5.98), calc(130vw * 5.98));
   }
   .spot {
     cursor: pointer;
@@ -264,6 +278,10 @@
   .post {
     font: 700 24px var(--font);
     fill: #3f3229;
+  }
+  .street {
+    font: 700 24px var(--font);
+    fill: #fffcf6;
   }
   .sign {
     font: 700 30px var(--font);

@@ -71,7 +71,7 @@ describe('parseSave', () => {
   });
   it('gooit onbekende verblijven, dieren en spullen weg', () => {
     const s = parseSave({
-      areas: ['woonkamer', 'zolder'],
+      areas: ['woonkamer', 'kelder'],
       animals: [
         { id: 'a', species: 'draak', name: 'X', area: 'woonkamer' },
         { id: 'b', species: 'bunny', name: 'Hop', area: 'tuin' },
@@ -128,5 +128,81 @@ describe('pickNewer', () => {
     expect(pickNewer(b, a)).toBe(b);
     expect(pickNewer(null, a)).toBe(a);
     expect(pickNewer(null, null).coins).toBe(0);
+  });
+});
+
+describe('verhuizen uit het dorp (dec 2026)', () => {
+  const animal = (id: string, species: string, area: string) => ({ id, species, name: id, area, love: 4 });
+  it('verhuist dieren uit dorpsgebouwen naar een vrij plekje thuis', () => {
+    const s = parseSave({
+      areas: ['woonkamer', 'tuin', 'bakkerij'],
+      animals: [animal('a', 'kitten', 'woonkamer'), animal('b', 'puppy', 'bakkerij'), animal('c', 'duckling', 'bakkerij')],
+    })!;
+    expect(s.animals.map((a) => a.area)).toEqual(['woonkamer', 'woonkamer', 'woonkamer']);
+    expect(s.animals[1]).toMatchObject({ name: 'b', love: 4 });
+  });
+  it('geeft het erf gratis aan dieren van de boerderij', () => {
+    const s = parseSave({ areas: ['woonkamer', 'boerderij'], animals: [animal('a', 'goat', 'boerderij'), animal('b', 'calf', 'boerderij')] })!;
+    expect(s.areas).toContain('erf');
+    expect(s.animals.map((a) => a.area)).toEqual(['erf', 'erf']);
+  });
+  it('geeft een gratis uitbouw als alles vol is', () => {
+    const s = parseSave({
+      areas: ['woonkamer', 'school'],
+      animals: [
+        animal('a', 'kitten', 'woonkamer'),
+        animal('b', 'kitten', 'woonkamer'),
+        animal('c', 'kitten', 'woonkamer'),
+        animal('d', 'owl', 'school'),
+        animal('e', 'fox', 'school'),
+      ],
+    })!;
+    expect(s.upgraded).toEqual(['woonkamer']);
+    expect(s.animals.every((a) => a.area === 'woonkamer')).toBe(true);
+  });
+  it('laat een dier logeren als het echt niet past, en raakt niemand kwijt', () => {
+    const many = Array.from({ length: 9 }, (_, i) => animal(`a${i}`, 'kitten', i < 3 ? 'woonkamer' : 'kapper'));
+    const s = parseSave({ areas: ['woonkamer', 'kapper'], animals: many })!;
+    expect(s.animals).toHaveLength(9);
+    expect(s.animals.filter((a) => a.area === 'woonkamer')).toHaveLength(5);
+    expect(s.animals.filter((a) => a.area === 'kapper')).toHaveLength(4);
+  });
+});
+
+describe('het dorp in het spelbestand', () => {
+  it('leest mandje, accessoires en dierenspullen, en negeert rommel', () => {
+    const s = parseSave({
+      areas: ['woonkamer'],
+      animals: [
+        {
+          id: 'a1', species: 'kitten', name: 'Mimi', area: 'woonkamer',
+          wear: { head: 'strik-roze', neck: 'strik-blauw', face: 'raket' },
+          tricks: ['zwaaien', 'vliegen'], found: ['ijs', 'taart'], stickers: ['dapper'], weight: 6, medals: { goud: 2 },
+        },
+      ],
+      basket: [
+        { kind: 'ijs', cone: 'bakje', scoops: ['munt', 'kaas', 'aardbei', 'banaan', 'bosbes'], topping: 'kersje' },
+        { kind: 'koek', shape: 'botje', icing: 'paars', n: 4 },
+        { kind: 'oogst', what: 'appel', n: 0 },
+        { kind: 'pizza' },
+      ],
+      companions: ['a1', 'a9'],
+      accessories: ['strik-roze', 'koksmuts', 'raket'],
+      stamps: ['ijs', 'nep'],
+      upgraded: ['woonkamer', 'tuin', 'bakkerij'],
+    })!;
+    expect(s.animals[0]).toMatchObject({ wear: { head: 'strik-roze' }, tricks: ['zwaaien'], found: ['ijs'], stickers: ['dapper'], weight: 6, medals: { goud: 2, zilver: 0 } });
+    expect(s.basket).toEqual([
+      { kind: 'ijs', cone: 'bakje', scoops: ['munt', 'aardbei', 'banaan'], topping: 'kersje' },
+      { kind: 'koek', shape: 'botje', icing: 'wit', n: 4 },
+    ]);
+    expect(s.companions).toEqual(['a1']);
+    expect(s.accessories).toEqual(['strik-roze']);
+    expect(s.stamps).toEqual(['ijs']);
+    expect(s.upgraded).toEqual(['woonkamer']);
+  });
+  it('een nieuw spel heeft een leeg mandje', () => {
+    const s = parseSave({})!;
+    expect(s).toMatchObject({ basket: [], companions: [], accessories: [], stamps: [], upgraded: [] });
   });
 });

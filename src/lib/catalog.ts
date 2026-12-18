@@ -56,6 +56,8 @@ export type AreaId =
   | 'vijver'
   | 'bos'
   | 'australie'
+  | 'zolder'
+  | 'erf'
   // het dorp
   | 'dierenarts'
   | 'bakkerij'
@@ -173,14 +175,18 @@ export type DecorId =
   | 'fontein'
   | 'wolkenbed'
   | 'telescoop'
-  | 'troon';
+  | 'troon'
+  // cadeaus bij een volle rij op de Dorpspas
+  | 'ijslamp'
+  | 'hartjesmand'
+  | 'bekerkast'
+  | 'moestuin'
+  | 'sterrenslinger';
 
 export interface SpeciesDef {
   id: Species;
   label: string;
   price: number;
-  /** 'binnen' = elke kamer in het huis; 'overal' = elk verblijf; anders één buitenverblijf. */
-  home: 'binnen' | 'overal' | 'tuin' | 'weide' | 'vijver' | 'bos' | 'australie' | 'boerderij';
   /** Niet te koop: verdien je met een tafeldiploma of een mix. */
   exclusive?: 'diploma' | 'mix';
   /** Bijzondere variant: tekening van dit dier, met kostuum en/of effect. */
@@ -195,45 +201,45 @@ export interface SpeciesDef {
 }
 
 export const SPECIES: SpeciesDef[] = [
-  { id: 'kitten', label: 'Kitten', price: 55, home: 'binnen', width: 250, names: ['Mimi', 'Saartje', 'Tijger', 'Minoes', 'Pip'] },
-  { id: 'puppy', label: 'Puppy', price: 70, home: 'binnen', width: 270, names: ['Bobbie', 'Max', 'Lotje', 'Snuf', 'Fien'] },
-  { id: 'bunny', label: 'Konijntje', price: 50, home: 'tuin', width: 230, names: ['Pluis', 'Hop', 'Wolkje', 'Flappie', 'Toet'] },
-  { id: 'duckling', label: 'Eendje', price: 45, home: 'vijver', width: 200, names: ['Kwak', 'Dotje', 'Pien', 'Flap', 'Sopje'] },
-  { id: 'lamb', label: 'Lammetje', price: 85, home: 'weide', width: 290, names: ['Wolly', 'Bella', 'Krul', 'Sneeuw', 'Mats'] },
-  { id: 'squirrel', label: 'Eekhoorn', price: 65, home: 'bos', width: 220, names: ['Nootje', 'Rakker', 'Pinda', 'Hazel', 'Eikel'] },
-  { id: 'glider', label: 'Suikereekhoorn', price: 100, home: 'bos', width: 210, names: ['Suiker', 'Snoepje', 'Zoefje', 'Glimmer', 'Mochi'] },
-  { id: 'joey', label: 'Kangoeroe', price: 110, home: 'australie', width: 260, names: ['Joey', 'Skippy', 'Roo', 'Kira', 'Hopper'] },
-  { id: 'koala', label: 'Koala', price: 125, home: 'australie', width: 250, names: ['Kobi', 'Mila', 'Koko', 'Eucy', 'Bluey'] },
-  { id: 'hamster', label: 'Hamster', price: 45, home: 'binnen', width: 200, names: ['Hammie', 'Pindakaas', 'Wangetje', 'Muis', 'Koekje'] },
-  { id: 'chick', label: 'Kuikentje', price: 55, home: 'boerderij', width: 180, names: ['Piep', 'Geeltje', 'Tjilp', 'Donsje', 'Kuiken'] },
-  { id: 'goat', label: 'Geitje', price: 100, home: 'boerderij', width: 240, names: ['Sikkie', 'Mekker', 'Heidi', 'Hupsie', 'Kaatje'] },
-  { id: 'calf', label: 'Kalfje', price: 125, home: 'boerderij', width: 270, names: ['Klara', 'Boe', 'Melkie', 'Vlekje', 'Bertha'] },
-  { id: 'foal', label: 'Veulen', price: 150, home: 'boerderij', width: 260, names: ['Storm', 'Pluk', 'Hazel', 'Sterre', 'Bliksem'] },
+  { id: 'kitten', label: 'Kitten', price: 55, width: 250, names: ['Mimi', 'Saartje', 'Tijger', 'Minoes', 'Pip'] },
+  { id: 'puppy', label: 'Puppy', price: 70, width: 270, names: ['Bobbie', 'Max', 'Lotje', 'Snuf', 'Fien'] },
+  { id: 'bunny', label: 'Konijntje', price: 50, width: 230, names: ['Pluis', 'Hop', 'Wolkje', 'Flappie', 'Toet'] },
+  { id: 'duckling', label: 'Eendje', price: 45, width: 200, names: ['Kwak', 'Dotje', 'Pien', 'Flap', 'Sopje'] },
+  { id: 'lamb', label: 'Lammetje', price: 85, width: 290, names: ['Wolly', 'Bella', 'Krul', 'Sneeuw', 'Mats'] },
+  { id: 'squirrel', label: 'Eekhoorn', price: 65, width: 220, names: ['Nootje', 'Rakker', 'Pinda', 'Hazel', 'Eikel'] },
+  { id: 'glider', label: 'Suikereekhoorn', price: 100, width: 210, names: ['Suiker', 'Snoepje', 'Zoefje', 'Glimmer', 'Mochi'] },
+  { id: 'joey', label: 'Kangoeroe', price: 110, width: 260, names: ['Joey', 'Skippy', 'Roo', 'Kira', 'Hopper'] },
+  { id: 'koala', label: 'Koala', price: 125, width: 250, names: ['Kobi', 'Mila', 'Koko', 'Eucy', 'Bluey'] },
+  { id: 'hamster', label: 'Hamster', price: 45, width: 200, names: ['Hammie', 'Pindakaas', 'Wangetje', 'Muis', 'Koekje'] },
+  { id: 'chick', label: 'Kuikentje', price: 55, width: 180, names: ['Piep', 'Geeltje', 'Tjilp', 'Donsje', 'Kuiken'] },
+  { id: 'goat', label: 'Geitje', price: 100, width: 240, names: ['Sikkie', 'Mekker', 'Heidi', 'Hupsie', 'Kaatje'] },
+  { id: 'calf', label: 'Kalfje', price: 125, width: 270, names: ['Klara', 'Boe', 'Melkie', 'Vlekje', 'Bertha'] },
+  { id: 'foal', label: 'Veulen', price: 150, width: 260, names: ['Storm', 'Pluk', 'Hazel', 'Sterre', 'Bliksem'] },
   // Vroeger diplomadieren; nu te koop, met een eigen verblijf.
-  { id: 'hedgehog', label: 'Egeltje', price: 60, home: 'tuin', width: 210, names: ['Prikkie', 'Stekel', 'Bolletje', 'Speldje', 'Egbert'] },
-  { id: 'fox', label: 'Vosje', price: 80, home: 'bos', width: 240, names: ['Vos', 'Roosje', 'Sly', 'Rakker', 'Vuurtje'] },
-  { id: 'penguin', label: 'Pinguïn', price: 75, home: 'vijver', width: 200, names: ['Pingo', 'Tux', 'IJsje', 'Waggel', 'Pinkie'] },
-  { id: 'fawn', label: 'Hertje', price: 90, home: 'bos', width: 250, names: ['Bambi', 'Stip', 'Hazel', 'Dauw', 'Lente'] },
-  { id: 'piglet', label: 'Biggetje', price: 80, home: 'boerderij', width: 240, names: ['Knorrie', 'Roze', 'Babe', 'Modder', 'Snuitje'] },
-  { id: 'otter', label: 'Otter', price: 90, home: 'vijver', width: 230, names: ['Otto', 'Plons', 'Snorrie', 'Spetter', 'Glibber'] },
-  { id: 'owl', label: 'Uiltje', price: 85, home: 'bos', width: 200, names: ['Oehoe', 'Wijsneus', 'Veertje', 'Nachtje', 'Hoot'] },
-  { id: 'panda', label: 'Pandaatje', price: 130, home: 'bos', width: 250, names: ['Bao', 'Mei', 'Bamboe', 'Ling', 'Panky'] },
-  { id: 'elephant', label: 'Olifantje', price: 140, home: 'weide', width: 280, names: ['Olly', 'Trompet', 'Dombo', 'Flapoor', 'Stampie'] },
-  { id: 'polarbear', label: 'IJsbeertje', price: 130, home: 'vijver', width: 260, names: ['Sneeuwvlok', 'Knut', 'Poolster', 'Wolkje', 'Frost'] },
+  { id: 'hedgehog', label: 'Egeltje', price: 60, width: 210, names: ['Prikkie', 'Stekel', 'Bolletje', 'Speldje', 'Egbert'] },
+  { id: 'fox', label: 'Vosje', price: 80, width: 240, names: ['Vos', 'Roosje', 'Sly', 'Rakker', 'Vuurtje'] },
+  { id: 'penguin', label: 'Pinguïn', price: 75, width: 200, names: ['Pingo', 'Tux', 'IJsje', 'Waggel', 'Pinkie'] },
+  { id: 'fawn', label: 'Hertje', price: 90, width: 250, names: ['Bambi', 'Stip', 'Hazel', 'Dauw', 'Lente'] },
+  { id: 'piglet', label: 'Biggetje', price: 80, width: 240, names: ['Knorrie', 'Roze', 'Babe', 'Modder', 'Snuitje'] },
+  { id: 'otter', label: 'Otter', price: 90, width: 230, names: ['Otto', 'Plons', 'Snorrie', 'Spetter', 'Glibber'] },
+  { id: 'owl', label: 'Uiltje', price: 85, width: 200, names: ['Oehoe', 'Wijsneus', 'Veertje', 'Nachtje', 'Hoot'] },
+  { id: 'panda', label: 'Pandaatje', price: 130, width: 250, names: ['Bao', 'Mei', 'Bamboe', 'Ling', 'Panky'] },
+  { id: 'elephant', label: 'Olifantje', price: 140, width: 280, names: ['Olly', 'Trompet', 'Dombo', 'Flapoor', 'Stampie'] },
+  { id: 'polarbear', label: 'IJsbeertje', price: 130, width: 260, names: ['Sneeuwvlok', 'Knut', 'Poolster', 'Wolkje', 'Frost'] },
   // Mixdieren
-  { id: 'unicorn', label: 'Eenhoorntje', price: 0, home: 'overal', exclusive: 'mix', width: 270, names: ['Sterretje', 'Regenboog', 'Glitter'] },
-  { id: 'dragon', label: 'Draakje', price: 0, home: 'overal', exclusive: 'mix', width: 250, names: ['Vonkje', 'Smaug', 'Drakie'] },
+  { id: 'unicorn', label: 'Eenhoorntje', price: 0, exclusive: 'mix', width: 270, names: ['Sterretje', 'Regenboog', 'Glitter'] },
+  { id: 'dragon', label: 'Draakje', price: 0, exclusive: 'mix', width: 250, names: ['Vonkje', 'Smaug', 'Drakie'] },
   // Diplomadieren: één bijzondere variant per tafel, nooit te koop.
-  { id: 'rainbow-bunny', label: 'Regenboogkonijntje', price: 0, home: 'overal', exclusive: 'diploma', art: 'bunny', effect: 'rainbow', width: 230, names: ['Regenboog', 'Kleurtje', 'Glinster'] },
-  { id: 'princess-kitten', label: 'Prinsessenkitten', price: 0, home: 'overal', exclusive: 'diploma', art: 'kitten', outfit: ['cape', 'crown'], tint: '#C9607A', effect: 'sparkle', width: 250, names: ['Prinses', 'Juweeltje', 'Rosalie'] },
-  { id: 'pirate-puppy', label: 'Piratenpuppy', price: 0, home: 'overal', exclusive: 'diploma', art: 'puppy', outfit: ['pirate'], width: 270, names: ['Kapitein', 'Schatje', 'Haak'] },
-  { id: 'fairy-fawn', label: 'Feeënhertje', price: 0, home: 'overal', exclusive: 'diploma', art: 'fawn', outfit: ['wings', 'flowers'], effect: 'sparkle', width: 250, names: ['Fee', 'Bloesem', 'Tinkel'] },
-  { id: 'hero-piglet', label: 'Superbiggetje', price: 0, home: 'overal', exclusive: 'diploma', art: 'piglet', outfit: ['cape', 'mask'], tint: '#3D7DCA', width: 240, names: ['Superknor', 'Flits', 'Held'] },
-  { id: 'astro-penguin', label: 'Astronautpinguïn', price: 0, home: 'overal', exclusive: 'diploma', art: 'penguin', outfit: ['helmet'], width: 200, names: ['Raket', 'Komeet', 'Maantje'] },
-  { id: 'wizard-owl', label: 'Tovenaarsuiltje', price: 0, home: 'overal', exclusive: 'diploma', art: 'owl', outfit: ['cape', 'wizard'], tint: '#5B4A9E', effect: 'sparkle', width: 200, names: ['Merlijn', 'Toverveer', 'Abra'] },
-  { id: 'golden-lamb', label: 'Gouden lammetje', price: 0, home: 'overal', exclusive: 'diploma', art: 'lamb', effect: 'gold', outfit: ['bow'], tint: '#C9607A', width: 290, names: ['Goudje', 'Schat', 'Zonnetje'] },
-  { id: 'party-elephant', label: 'Feestolifantje', price: 0, home: 'overal', exclusive: 'diploma', art: 'elephant', outfit: ['party', 'bow'], tint: '#E07A5F', width: 280, names: ['Feestje', 'Confetti', 'Toeter'] },
-  { id: 'snow-polarbear', label: 'Sneeuwkoninkje', price: 0, home: 'overal', exclusive: 'diploma', art: 'polarbear', outfit: ['cape', 'ice-crown'], tint: '#7FB6D9', effect: 'snow', width: 260, names: ['Vorst', 'Kristal', 'IJskoning'] },
+  { id: 'rainbow-bunny', label: 'Regenboogkonijntje', price: 0, exclusive: 'diploma', art: 'bunny', effect: 'rainbow', width: 230, names: ['Regenboog', 'Kleurtje', 'Glinster'] },
+  { id: 'princess-kitten', label: 'Prinsessenkitten', price: 0, exclusive: 'diploma', art: 'kitten', outfit: ['cape', 'crown'], tint: '#C9607A', effect: 'sparkle', width: 250, names: ['Prinses', 'Juweeltje', 'Rosalie'] },
+  { id: 'pirate-puppy', label: 'Piratenpuppy', price: 0, exclusive: 'diploma', art: 'puppy', outfit: ['pirate'], width: 270, names: ['Kapitein', 'Schatje', 'Haak'] },
+  { id: 'fairy-fawn', label: 'Feeënhertje', price: 0, exclusive: 'diploma', art: 'fawn', outfit: ['wings', 'flowers'], effect: 'sparkle', width: 250, names: ['Fee', 'Bloesem', 'Tinkel'] },
+  { id: 'hero-piglet', label: 'Superbiggetje', price: 0, exclusive: 'diploma', art: 'piglet', outfit: ['cape', 'mask'], tint: '#3D7DCA', width: 240, names: ['Superknor', 'Flits', 'Held'] },
+  { id: 'astro-penguin', label: 'Astronautpinguïn', price: 0, exclusive: 'diploma', art: 'penguin', outfit: ['helmet'], width: 200, names: ['Raket', 'Komeet', 'Maantje'] },
+  { id: 'wizard-owl', label: 'Tovenaarsuiltje', price: 0, exclusive: 'diploma', art: 'owl', outfit: ['cape', 'wizard'], tint: '#5B4A9E', effect: 'sparkle', width: 200, names: ['Merlijn', 'Toverveer', 'Abra'] },
+  { id: 'golden-lamb', label: 'Gouden lammetje', price: 0, exclusive: 'diploma', art: 'lamb', effect: 'gold', outfit: ['bow'], tint: '#C9607A', width: 290, names: ['Goudje', 'Schat', 'Zonnetje'] },
+  { id: 'party-elephant', label: 'Feestolifantje', price: 0, exclusive: 'diploma', art: 'elephant', outfit: ['party', 'bow'], tint: '#E07A5F', width: 280, names: ['Feestje', 'Confetti', 'Toeter'] },
+  { id: 'snow-polarbear', label: 'Sneeuwkoninkje', price: 0, exclusive: 'diploma', art: 'polarbear', outfit: ['cape', 'ice-crown'], tint: '#7FB6D9', effect: 'snow', width: 260, names: ['Vorst', 'Kristal', 'IJskoning'] },
 ];
 
 /** Welk dier je krijgt bij het diploma van een tafel. */
@@ -262,6 +268,7 @@ export type Theme =
   | 'cream-tiles'
   | 'dusty-blue'
   | 'mustard'
+  | 'attic'
   | 'garden'
   | 'meadow'
   | 'pond'
@@ -281,6 +288,18 @@ export type Theme =
   | 'stars'
   | 'castle';
 
+/** Wat je in een dorpsgebouw kunt doen (zie village.ts). */
+export type ActivityId = 'ijs' | 'bakken' | 'dokter' | 'kapper' | 'spelen' | 'gym' | 'school' | 'lezen' | 'oogsten' | 'dromen' | 'sterren' | 'feest';
+/** Buurtjes in het dorp, van links naar rechts. */
+export type StreetId = 'snoep' | 'zorg' | 'spel' | 'rand' | 'diploma';
+export const STREETS: { id: StreetId; name: string; x: number }[] = [
+  { id: 'snoep', name: 'Snoepstraat', x: 280 },
+  { id: 'zorg', name: 'Zorgplein', x: 1170 },
+  { id: 'spel', name: 'Speelkwartier', x: 2060 },
+  { id: 'rand', name: 'Dorpsrand', x: 3540 },
+  { id: 'diploma', name: 'Diplomaplein', x: 4590 },
+];
+
 export interface AreaDef {
   id: AreaId;
   name: string;
@@ -289,11 +308,14 @@ export interface AreaDef {
   kind: 'indoor' | 'outdoor';
   price: number;
   theme: Theme;
-  spots: Spot[];
-  /** Plek in het huisoverzicht (scène 3060 × 1000) of, in het dorp, het kavel (scène 3600 × 1000). */
+  /** Plek in het huisoverzicht (scène 3490 × 1140, vanaf y = -140) of, in het dorp, het kavel (scène 5980 × 1000). */
   box: { x: number; y: number; w: number; h: number };
-  /** Staat in het dorp in plaats van bij het huis. Elk dier mag hier wonen. */
+  /** Staat in het dorp in plaats van bij het huis. Hier woont niemand: je komt er iets doen. */
   village?: boolean;
+  /** Buurtje in het dorp. */
+  street?: StreetId;
+  /** Wat je hier kunt doen. */
+  activity?: ActivityId;
   /** Kleuren van de gevel in het dorp. */
   facade?: { wall: string; roof: string; trim: string };
   /** Niet te koop: krijg je vanzelf bij zoveel tafeldiploma's. */
@@ -302,55 +324,59 @@ export interface AreaDef {
   gift?: { item: DecorId; x: number; y: number };
 }
 
-const INDOOR_SPOTS: Spot[] = [
-  { cx: 700, feet: 820 },
-  { cx: 1020, feet: 870 },
-  { cx: 500, feet: 920 },
-];
-const OUTDOOR_SPOTS: Spot[] = [
-  { cx: 760, feet: 770 },
-  { cx: 1060, feet: 880 },
-  { cx: 500, feet: 890 },
+/** Plekjes voor dieren: 3 per verblijf, 5 met een uitbouw. */
+export const BASE_SPOTS = 3;
+export const BIG_SPOTS = 5;
+
+// Huis: drie verdiepingen (zolder in het dak) met kamers van 400 × 250; buiten links en rechts.
+export const AREAS: AreaDef[] = [
+  { id: 'woonkamer', name: 'Woonkamer', kind: 'indoor', price: 0, theme: 'sage', box: { x: 890, y: 600, w: 400, h: 250 } },
+  { id: 'tuin', name: 'Tuin', kind: 'outdoor', price: 60, theme: 'garden', box: { x: 450, y: 730, w: 400, h: 143 } },
+  { id: 'keuken', name: 'Keuken', kind: 'indoor', price: 80, theme: 'cream-tiles', box: { x: 1310, y: 600, w: 400, h: 250 } },
+  { id: 'slaapkamer', name: 'Slaapkamer', kind: 'indoor', price: 100, theme: 'dusty-blue', box: { x: 890, y: 330, w: 400, h: 250 } },
+  { id: 'weide', name: 'Weide', kind: 'outdoor', price: 120, theme: 'meadow', box: { x: 30, y: 730, w: 400, h: 143 } },
+  { id: 'speelkamer', name: 'Speelkamer', kind: 'indoor', price: 150, theme: 'mustard', box: { x: 1310, y: 330, w: 400, h: 250 } },
+  { id: 'vijver', name: 'Vijver', kind: 'outdoor', price: 150, theme: 'pond', box: { x: 1770, y: 730, w: 400, h: 143 } },
+  { id: 'bos', name: 'Bos', article: 'het', kind: 'outdoor', price: 140, theme: 'forest', box: { x: 2200, y: 730, w: 400, h: 143 } },
+  { id: 'zolder', name: 'Zolder', kind: 'indoor', price: 180, theme: 'attic', box: { x: 1100, y: 70, w: 400, h: 240 } },
+  { id: 'australie', name: 'Australië', article: '', kind: 'outdoor', price: 200, theme: 'outback', box: { x: 2630, y: 730, w: 400, h: 143 } },
+  { id: 'erf', name: 'Erf', article: 'het', kind: 'outdoor', price: 200, theme: 'farm', box: { x: 3060, y: 730, w: 400, h: 143 } },
+  // Het dorp: gebouwen langs de straat, in buurtjes (kavels in een scène van 5980 × 1000, grond op y = 800).
+  { id: 'ijssalon', name: 'IJssalon', kind: 'indoor', price: 150, theme: 'icecream', village: true, street: 'snoep', activity: 'ijs', facade: { wall: '#CDE7DD', roof: '#E07A5F', trim: '#9C4D3B' }, box: { x: 400, y: 800, w: 300, h: 320 } },
+  { id: 'bakkerij', name: 'Bakkerij', kind: 'indoor', price: 250, theme: 'bakery', village: true, street: 'snoep', activity: 'bakken', facade: { wall: '#F2CC8F', roof: '#B5604B', trim: '#8C4F3A' }, box: { x: 750, y: 800, w: 320, h: 340 } },
+  { id: 'dierenarts', name: 'Dierenarts', kind: 'indoor', price: 300, theme: 'vet', village: true, street: 'zorg', activity: 'dokter', facade: { wall: '#F4F1EA', roof: '#81B29A', trim: '#4E7563' }, box: { x: 1270, y: 800, w: 340, h: 380 } },
+  { id: 'kapper', name: 'Dierenkapper', kind: 'indoor', price: 350, theme: 'salon', village: true, street: 'zorg', activity: 'kapper', facade: { wall: '#F4C9D0', roof: '#C9607A', trim: '#8E3F54' }, box: { x: 1660, y: 800, w: 300, h: 330 } },
+  { id: 'speeltuin', name: 'Speeltuin', kind: 'outdoor', price: 400, theme: 'playground', village: true, street: 'spel', activity: 'spelen', box: { x: 2160, y: 800, w: 400, h: 200 } },
+  { id: 'gymzaal', name: 'Gymzaal', kind: 'indoor', price: 450, theme: 'gym', village: true, street: 'spel', activity: 'gym', facade: { wall: '#AFC2D4', roof: '#3D5A80', trim: '#26394F' }, box: { x: 2610, y: 800, w: 380, h: 340 } },
+  { id: 'school', name: 'School', kind: 'indoor', price: 500, theme: 'school', village: true, street: 'spel', activity: 'school', facade: { wall: '#C9705A', roof: '#5B6B7F', trim: '#F4ECDD' }, box: { x: 3040, y: 800, w: 400, h: 440 } },
+  { id: 'bibliotheek', name: 'Bibliotheek', kind: 'indoor', price: 550, theme: 'library', village: true, street: 'rand', activity: 'lezen', facade: { wall: '#9C6B8E', roof: '#5E3F57', trim: '#F4ECDD' }, box: { x: 3640, y: 800, w: 340, h: 400 } },
+  { id: 'boerderij', name: 'Boerderij', kind: 'outdoor', price: 600, theme: 'farm', village: true, street: 'rand', activity: 'oogsten', box: { x: 4030, y: 800, w: 440, h: 200 } },
+  // Diplomaplein: bijzondere gebouwen die je niet kunt kopen, alleen verdienen met diploma's.
+  { id: 'regenbooghuis', name: 'Regenbooghuis', article: 'het', kind: 'indoor', price: 0, diplomas: 3, gift: { item: 'wolkenbed', x: 1200, y: 770 }, theme: 'rainbow', village: true, street: 'diploma', activity: 'dromen', facade: { wall: '#FBEFF6', roof: '#B5A0D4', trim: '#7A64A8' }, box: { x: 4680, y: 800, w: 340, h: 380 } },
+  { id: 'sterrenwacht', name: 'Sterrenwacht', kind: 'indoor', price: 0, diplomas: 6, gift: { item: 'telescoop', x: 1200, y: 770 }, theme: 'stars', village: true, street: 'diploma', activity: 'sterren', facade: { wall: '#3D4F7A', roof: '#C9D3E6', trim: '#F2C14E' }, box: { x: 5070, y: 800, w: 320, h: 360 } },
+  { id: 'kasteel', name: 'Kasteel', article: 'het', kind: 'indoor', price: 0, diplomas: 10, gift: { item: 'troon', x: 1200, y: 770 }, theme: 'castle', village: true, street: 'diploma', activity: 'feest', facade: { wall: '#D8CFC4', roof: '#C9485A', trim: '#8A7F74' }, box: { x: 5450, y: 800, w: 420, h: 440 } },
 ];
 
-// Huis: twee verdiepingen met elk twee kamers (400 × 250); buiten links en rechts.
-export const AREAS: AreaDef[] = [
-  { id: 'woonkamer', name: 'Woonkamer', kind: 'indoor', price: 0, theme: 'sage', spots: INDOOR_SPOTS, box: { x: 890, y: 600, w: 400, h: 250 } },
-  { id: 'tuin', name: 'Tuin', kind: 'outdoor', price: 60, theme: 'garden', spots: OUTDOOR_SPOTS, box: { x: 450, y: 730, w: 400, h: 143 } },
-  { id: 'keuken', name: 'Keuken', kind: 'indoor', price: 80, theme: 'cream-tiles', spots: INDOOR_SPOTS, box: { x: 1310, y: 600, w: 400, h: 250 } },
-  { id: 'slaapkamer', name: 'Slaapkamer', kind: 'indoor', price: 100, theme: 'dusty-blue', spots: INDOOR_SPOTS, box: { x: 890, y: 330, w: 400, h: 250 } },
-  { id: 'weide', name: 'Weide', kind: 'outdoor', price: 120, theme: 'meadow', spots: OUTDOOR_SPOTS, box: { x: 30, y: 730, w: 400, h: 143 } },
-  { id: 'speelkamer', name: 'Speelkamer', kind: 'indoor', price: 150, theme: 'mustard', spots: INDOOR_SPOTS, box: { x: 1310, y: 330, w: 400, h: 250 } },
-  {
-    id: 'vijver',
-    name: 'Vijver',
-    kind: 'outdoor',
-    price: 150,
-    theme: 'pond',
-    spots: [
-      { cx: 700, feet: 700 },
-      { cx: 960, feet: 740 },
-      { cx: 540, feet: 770 },
-    ],
-    box: { x: 1770, y: 730, w: 400, h: 143 },
-  },
-  { id: 'bos', name: 'Bos', article: 'het', kind: 'outdoor', price: 140, theme: 'forest', spots: OUTDOOR_SPOTS, box: { x: 2200, y: 730, w: 400, h: 143 } },
-  { id: 'australie', name: 'Australië', article: '', kind: 'outdoor', price: 200, theme: 'outback', spots: OUTDOOR_SPOTS, box: { x: 2630, y: 730, w: 400, h: 143 } },
-  // Het dorp: gebouwen langs de straat (kavels in een scène van 3600 × 1000, grond op y = 800).
-  { id: 'dierenarts', name: 'Dierenarts', kind: 'indoor', price: 250, theme: 'vet', spots: INDOOR_SPOTS, village: true, facade: { wall: '#F4F1EA', roof: '#81B29A', trim: '#4E7563' }, box: { x: 140, y: 800, w: 340, h: 380 } },
-  { id: 'bakkerij', name: 'Bakkerij', kind: 'indoor', price: 300, theme: 'bakery', spots: INDOOR_SPOTS, village: true, facade: { wall: '#F2CC8F', roof: '#B5604B', trim: '#8C4F3A' }, box: { x: 530, y: 800, w: 320, h: 340 } },
-  { id: 'speeltuin', name: 'Speeltuin', kind: 'outdoor', price: 300, theme: 'playground', spots: OUTDOOR_SPOTS, village: true, box: { x: 900, y: 800, w: 400, h: 200 } },
-  { id: 'school', name: 'School', kind: 'indoor', price: 350, theme: 'school', spots: INDOOR_SPOTS, village: true, facade: { wall: '#C9705A', roof: '#5B6B7F', trim: '#F4ECDD' }, box: { x: 1350, y: 800, w: 400, h: 440 } },
-  { id: 'gymzaal', name: 'Gymzaal', kind: 'indoor', price: 400, theme: 'gym', spots: INDOOR_SPOTS, village: true, facade: { wall: '#AFC2D4', roof: '#3D5A80', trim: '#26394F' }, box: { x: 1800, y: 800, w: 380, h: 340 } },
-  { id: 'bibliotheek', name: 'Bibliotheek', kind: 'indoor', price: 450, theme: 'library', spots: INDOOR_SPOTS, village: true, facade: { wall: '#9C6B8E', roof: '#5E3F57', trim: '#F4ECDD' }, box: { x: 2230, y: 800, w: 340, h: 400 } },
-  { id: 'kapper', name: 'Dierenkapper', kind: 'indoor', price: 500, theme: 'salon', spots: INDOOR_SPOTS, village: true, facade: { wall: '#F4C9D0', roof: '#C9607A', trim: '#8E3F54' }, box: { x: 2620, y: 800, w: 300, h: 330 } },
-  { id: 'ijssalon', name: 'IJssalon', kind: 'indoor', price: 550, theme: 'icecream', spots: INDOOR_SPOTS, village: true, facade: { wall: '#CDE7DD', roof: '#E07A5F', trim: '#9C4D3B' }, box: { x: 2970, y: 800, w: 300, h: 320 } },
-  { id: 'boerderij', name: 'Boerderij', kind: 'outdoor', price: 600, theme: 'farm', spots: OUTDOOR_SPOTS, village: true, box: { x: 3320, y: 800, w: 440, h: 200 } },
-  // Diplomaplein: bijzondere gebouwen die je niet kunt kopen, alleen verdienen met diploma's.
-  { id: 'regenbooghuis', name: 'Regenbooghuis', article: 'het', kind: 'indoor', price: 0, diplomas: 3, gift: { item: 'wolkenbed', x: 1200, y: 770 }, theme: 'rainbow', spots: INDOOR_SPOTS, village: true, facade: { wall: '#FBEFF6', roof: '#B5A0D4', trim: '#7A64A8' }, box: { x: 3960, y: 800, w: 340, h: 380 } },
-  { id: 'sterrenwacht', name: 'Sterrenwacht', kind: 'indoor', price: 0, diplomas: 6, gift: { item: 'telescoop', x: 1200, y: 770 }, theme: 'stars', spots: INDOOR_SPOTS, village: true, facade: { wall: '#3D4F7A', roof: '#C9D3E6', trim: '#F2C14E' }, box: { x: 4350, y: 800, w: 320, h: 360 } },
-  { id: 'kasteel', name: 'Kasteel', article: 'het', kind: 'indoor', price: 0, diplomas: 10, gift: { item: 'troon', x: 1200, y: 770 }, theme: 'castle', spots: INDOOR_SPOTS, village: true, facade: { wall: '#D8CFC4', roof: '#C9485A', trim: '#8A7F74' }, box: { x: 4730, y: 800, w: 420, h: 440 } },
-];
+/** Wat een uitbouw (van 3 naar 5 plekjes) kost: duurdere verblijven iets meer. */
+export function upgradePrice(area: AreaDef): number {
+  return Math.min(150, Math.max(80, Math.round((60 + area.price / 2) / 10) * 10));
+}
+
+/**
+ * Waar de dieren staan: gelijk verdeeld over het stuk van de scène dat te zien is,
+ * om en om iets naar voren, zodat ze niet in een rijtje staan.
+ */
+export function animalSpots(area: AreaDef, n: number, minX = 0, maxX = 1600): Spot[] {
+  const [near, far] = area.theme === 'pond' ? [690, 780] : area.kind === 'indoor' ? [820, 930] : [770, 900];
+  const pad = Math.min(170, (maxX - minX) * 0.14);
+  const lo = minX + pad;
+  const hi = maxX - pad;
+  const depth = [0.35, 0.85, 0, 0.65, 1];
+  return Array.from({ length: n }, (_, i) => ({
+    cx: Math.round(n === 1 ? (lo + hi) / 2 : lo + ((hi - lo) * i) / (n - 1)),
+    feet: Math.round(near + (far - near) * depth[i % depth.length]),
+  }));
+}
 
 /** Gebouwen die je met diploma's verdient, van weinig naar veel. */
 export const DIPLOMA_AREAS = AREAS.filter((a) => a.diplomas).sort((a, b) => a.diplomas! - b.diplomas!);
@@ -502,6 +528,12 @@ export const DECOR: DecorDef[] = [
   { id: 'wolkenbed', name: 'Wolkenbed', price: 0, place: 'floor', group: 'meubels', w: 420, h: 230, exclusive: true },
   { id: 'telescoop', name: 'Telescoop', price: 0, place: 'floor', group: 'meubels', w: 260, h: 400, exclusive: true },
   { id: 'troon', name: 'Troon', price: 0, place: 'floor', group: 'meubels', w: 300, h: 420, exclusive: true },
+  // cadeaus bij een volle rij op de Dorpspas
+  { id: 'ijslamp', name: 'IJsjeslamp', price: 0, place: 'floor', group: 'meubels', w: 200, h: 420, exclusive: true },
+  { id: 'hartjesmand', name: 'Hartjesmand', price: 0, place: 'floor', group: 'dieren', w: 360, h: 180, exclusive: true },
+  { id: 'bekerkast', name: 'Bekerplank', price: 0, place: 'wall', group: 'kunst', w: 340, h: 220, exclusive: true },
+  { id: 'moestuin', name: 'Moestuintje', price: 0, place: 'outdoor', group: 'groen', w: 420, h: 170, exclusive: true },
+  { id: 'sterrenslinger', name: 'Sterrenslinger', price: 0, place: 'wall', group: 'kunst', w: 400, h: 130, exclusive: true },
 ];
 
 export const speciesDef = (id: Species) => SPECIES.find((s) => s.id === id)!;
@@ -559,17 +591,9 @@ export function theName(id: AreaId, capital = false): string {
   return `${capital ? art[0].toUpperCase() + art.slice(1) : art} ${a.name}`;
 }
 
-/** Welke dieren kunnen in dit verblijf wonen? In het dorp mag iedereen komen. */
-export function residentsOf(area: AreaDef): SpeciesDef[] {
-  return SPECIES.filter(
-    (s) => !s.exclusive && (area.village || (s.home === 'binnen' ? area.kind === 'indoor' : s.home === area.id)),
-  );
+/** Waar kan dit dier wonen? Elk dier mag in elke kamer en elk buitenverblijf thuis. */
+export function homesFor(_species: Species): AreaId[] {
+  return HOUSE_AREAS.map((a) => a.id);
 }
 
-/** In welke verblijven kan dit dier wonen? Eerst bij het huis, dan in het dorp. */
-export function homesFor(species: Species): AreaId[] {
-  const home = speciesDef(species).home;
-  if (home === 'overal') return AREAS.map((a) => a.id);
-  const own = home === 'binnen' ? HOUSE_AREAS.filter((a) => a.kind === 'indoor').map((a) => a.id) : [home];
-  return [...own, ...VILLAGE_AREAS.map((a) => a.id).filter((id) => !own.includes(id))];
-}
+export const streetOf = (id: StreetId) => STREETS.find((s) => s.id === id)!;

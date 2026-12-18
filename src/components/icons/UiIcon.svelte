@@ -1,6 +1,6 @@
 <script lang="ts">
   // Lijn-iconen voor de UI.
-  type Name = 'home' | 'shop' | 'brush' | 'back' | 'pencil' | 'lock' | 'check' | 'paw' | 'book' | 'gear' | 'medal' | 'play' | 'move' | 'download' | 'upload' | 'village' | 'flip' | 'box';
+  type Name = 'home' | 'shop' | 'brush' | 'back' | 'pencil' | 'lock' | 'check' | 'paw' | 'book' | 'gear' | 'medal' | 'play' | 'move' | 'download' | 'upload' | 'village' | 'flip' | 'box' | 'basket' | 'stamp' | 'speak' | 'heart';
   let { name, size = 26 }: { name: Name; size?: number } = $props();
 </script>
 
@@ -37,6 +37,14 @@
     <path d="M8 24 H40 M32 16 L40 24 L32 32 M16 16 L8 24 L16 32" />
   {:else if name === 'download'}
     <path d="M24 8 V30 M14 21 L24 31 L34 21" /><path d="M9 38 H39" />
+  {:else if name === 'basket'}
+    <path d="M14 20 Q24 4 34 20" /><path d="M5 20 H43 L38 41 H10 Z" /><path d="M17 26 L18 35 M24 26 V35 M31 26 L30 35" />
+  {:else if name === 'stamp'}
+    <rect x="6" y="8" width="36" height="32" rx="5" /><circle cx="24" cy="24" r="8" /><path d="M13 15 H16 M32 15 H35 M13 33 H16 M32 33 H35" />
+  {:else if name === 'speak'}
+    <path d="M8 10 H40 V32 H22 L13 40 V32 H8 Z" />
+  {:else if name === 'heart'}
+    <path d="M24 40 C10 31 5 23 5 16 C5 10 10 6 15 6 C19 6 22 8 24 12 C26 8 29 6 33 6 C38 6 43 10 43 16 C43 23 38 31 24 40 Z" />
   {:else if name === 'upload'}
     <path d="M24 31 V9 M14 18 L24 8 L34 18" /><path d="M9 38 H39" />
   {:else}
