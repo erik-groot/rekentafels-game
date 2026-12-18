@@ -7,15 +7,25 @@
   import UiIcon from '../components/icons/UiIcon.svelte';
   import Sheet from '../components/Sheet.svelte';
   import Toast from '../components/Toast.svelte';
-  import { AREAS, areaDef, DECOR, homesFor, SPECIES, theName, type AreaId, type DecorDef, type SpeciesDef } from '../lib/catalog';
+  import { AREAS, areaDef, DECOR, DECOR_GROUPS, homesFor, SPECIES, theName, type AreaId, type DecorDef, type Place, type SpeciesDef } from '../lib/catalog';
   import { buyAnimal, buyArea, buyDecor, game } from '../lib/game.svelte';
   import { sfx } from '../lib/sound';
-  import { freeHomes } from '../lib/world';
+  import { available, freeHomes } from '../lib/world';
 
-  type Tab = 'dieren' | 'binnen' | 'buiten' | 'dorp' | 'kamers';
+  type Tab = 'dieren' | 'binnen' | 'buiten' | 'kamers';
   let { onback, onplay }: { onback: () => void; onplay: () => void } = $props();
 
-  let tab: Tab = $state('dieren');
+  let tab = $state<Tab>('dieren');
+  /** Binnen: vloer of muur. */
+  let inside: 'floor' | 'wall' = $state('floor');
+  const place = $derived<Place | null>(tab === 'binnen' ? inside : tab === 'buiten' ? 'outdoor' : null);
+  let main: HTMLElement | undefined = $state();
+  function pick(t: Tab, sub?: 'floor' | 'wall') {
+    if (t === tab && (!sub || sub === inside)) return;
+    tab = t;
+    if (sub) inside = sub;
+    main?.scrollTo({ top: 0 });
+  }
   let toast = $state('');
   let choosing: SpeciesDef | null = $state(null);
 
@@ -23,14 +33,20 @@
     { id: 'dieren', label: 'Dieren' },
     { id: 'binnen', label: 'Binnen' },
     { id: 'buiten', label: 'Buiten' },
-    { id: 'dorp', label: 'Dorp' },
     { id: 'kamers', label: 'Bouwen' },
   ];
 
-  const decorFor = (t: Tab) =>
-    DECOR.filter((d) =>
-      d.exclusive ? false : t === 'dorp' ? d.village : !d.village && (t === 'binnen' ? d.place !== 'outdoor' : d.place === 'outdoor'),
-    ).sort((a, b) => a.price - b.price);
+  const TAB_INFO: Record<Place, string> = {
+    floor: 'Om neer te zetten op de vloer, in elke kamer en elk gebouw.',
+    wall: 'Om aan de muur te hangen, in elke kamer en elk gebouw.',
+    outdoor: 'Voor de buitenverblijven, de speeltuin en de boerderij.',
+  };
+  const count = (p: Place) => DECOR.filter((d) => !d.exclusive && d.place === p).length;
+  /** Spullen voor dit tabblad, per kopje, van goedkoop naar duur. */
+  const sections = (p: Place) =>
+    DECOR_GROUPS[p]
+      .map((g) => ({ ...g, items: DECOR.filter((d) => !d.exclusive && d.place === p && d.group === g.id).sort((a, b) => a.price - b.price) }))
+      .filter((g) => g.items.length);
 
   function say(text: string) {
     toast = '';
@@ -62,7 +78,7 @@
   function getDecor(d: DecorDef) {
     if (buyDecor(d.id).ok) {
       sfx.coin();
-      say(`${d.name} gekocht! Zet hem neer met Inrichten.`);
+      say(`${d.name} gekocht! Zet het neer met Inrichten.`);
     }
   }
 
@@ -80,13 +96,13 @@
     <h1>Winkel</h1>
     <nav>
       {#each tabs as t (t.id)}
-        <button class="tab" class:active={tab === t.id} onclick={() => (tab = t.id)}>{t.label}</button>
+        <button class="tab" class:active={tab === t.id} onclick={() => pick(t.id)}>{t.label}</button>
       {/each}
     </nav>
     <Coins value={game.coins} />
   </header>
 
-  <main>
+  <main bind:this={main}>
     <div class="grid">
       {#if tab === 'dieren'}
         {#each SPECIES.filter((x) => !x.exclusive).sort((a, b) => a.price - b.price) as s (s.id)}
@@ -110,26 +126,40 @@
             </div>
           </article>
         {/each}
-      {:else if tab === 'binnen' || tab === 'buiten' || tab === 'dorp'}
-        {#each decorFor(tab) as d (d.id)}
-          {@const short = d.price - game.coins}
-          {@const owned = game.decor[d.id] ?? 0}
-          <article class="card">
-            <div class="art" class:outdoor-bg={d.place === 'outdoor'}>
-              <svg viewBox="-20 -20 {d.w + 40} {d.h + 40}" width="100%" height="100%" preserveAspectRatio="xMidYMax meet"><DecorArt id={d.id} /></svg>
-              {#if owned}<span class="owned">{owned}× in bezit</span>{/if}
-            </div>
-            <h3>{d.name}</h3>
-            <p class="sub">{d.place === 'wall' ? 'Aan de muur' : d.place === 'floor' ? 'Op de vloer' : 'Buiten'}</p>
-            <div class="buy">
-              <span class="price"><Coin size={28} />{d.price}</span>
-              {#if short > 0}
-                <button class="ui-btn" disabled>Nog {short}</button>
-              {:else}
-                <button class="ui-btn coral" onclick={() => getDecor(d)}>Kopen</button>
-              {/if}
-            </div>
-          </article>
+      {:else if place}
+        {#if tab === 'binnen'}
+          <div class="sub-nav">
+            <button class="sub-tab" class:active={inside === 'floor'} onclick={() => pick('binnen', 'floor')}>
+              Vloer <small>{count('floor')}</small>
+            </button>
+            <button class="sub-tab" class:active={inside === 'wall'} onclick={() => pick('binnen', 'wall')}>
+              Muur <small>{count('wall')}</small>
+            </button>
+          </div>
+        {/if}
+        <p class="intro">{TAB_INFO[place]}</p>
+        {#each sections(place) as g (g.id)}
+          <h2>{g.label}</h2>
+          {#each g.items as d (d.id)}
+            {@const short = d.price - game.coins}
+            {@const owned = game.decor[d.id] ?? 0}
+            <article class="card">
+              <div class="art" class:outdoor-bg={d.place === 'outdoor'} class:wall-bg={d.place === 'wall'}>
+                <svg viewBox="-20 -20 {d.w + 40} {d.h + 40}" width="100%" height="100%" preserveAspectRatio={d.place === 'wall' ? 'xMidYMid meet' : 'xMidYMax meet'}><DecorArt id={d.id} /></svg>
+                {#if owned}<span class="owned">{owned}× in bezit</span>{/if}
+              </div>
+              <h3>{d.name}</h3>
+              <p class="sub">{#if owned}{available(game, d.id) ? `${available(game, d.id)} nog in je rugzak` : 'Staat al in een kamer'}{:else}{d.flat ? 'Ligt plat op de grond' : ' '}{/if}</p>
+              <div class="buy">
+                <span class="price"><Coin size={28} />{d.price}</span>
+                {#if short > 0}
+                  <button class="ui-btn" disabled>Nog {short}</button>
+                {:else}
+                  <button class="ui-btn coral" onclick={() => getDecor(d)}>Kopen</button>
+                {/if}
+              </div>
+            </article>
+          {/each}
         {/each}
       {:else}
         {#each AREAS.filter((a) => a.price > 0) as a (a.id)}
@@ -261,6 +291,61 @@
   }
   .outdoor-bg {
     background: linear-gradient(#dfeccf, #c3d9a8);
+  }
+  .wall-bg {
+    place-items: center;
+    background: linear-gradient(#e6ddcc, #ddd1bc);
+  }
+  h2 {
+    grid-column: 1 / -1;
+    margin: 14px 4px -4px;
+    font: 700 1.5rem var(--font);
+  }
+  .sub-nav {
+    grid-column: 1 / -1;
+    position: sticky;
+    top: -22px;
+    z-index: 1;
+    display: flex;
+    justify-content: center;
+    gap: 10px;
+    margin: -22px -4px -6px;
+    padding: 14px 4px 10px;
+    background: var(--ui-sand);
+  }
+  .sub-tab {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 150px;
+    justify-content: center;
+    padding: 10px 22px;
+    border-radius: 999px;
+    background: var(--ui-paper);
+    box-shadow: 0 3px 0 #e2d6c3;
+    font: 600 1.15rem var(--font);
+    color: var(--ui-soft);
+  }
+  .sub-tab small {
+    padding: 1px 8px;
+    border-radius: 10px;
+    background: var(--ui-sand);
+    font: 700 0.85rem var(--font);
+  }
+  .sub-tab.active {
+    background: var(--ui-navy);
+    box-shadow: 0 3px 0 #26394f;
+    color: #fff;
+  }
+  .sub-tab.active small {
+    background: rgba(255, 255, 255, 0.2);
+  }
+  .intro {
+    grid-column: 1 / -1;
+    margin: 0 4px -8px;
+    color: var(--ui-soft);
+    font-size: 1.05rem;
+    font-weight: 600;
   }
   .art.scene {
     padding: 0;

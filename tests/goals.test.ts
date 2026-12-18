@@ -59,7 +59,7 @@ describe('bijzondere diplomabeloningen', () => {
     expect(nextDiplomaArea(s)).toMatchObject({ area: { id: 'regenbooghuis' }, left: 1 });
     s.diplomas.push(5);
     expect(grantDiplomaAreas(s)).toEqual(['regenbooghuis']);
-    expect(s.placed.regenbooghuis?.f2).toBe('wolkenbed');
+    expect(s.placed.regenbooghuis?.map((p) => p.item)).toEqual(['wolkenbed']);
     expect(grantDiplomaAreas(s)).toEqual([]);
     s.diplomas = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
     expect(grantDiplomaAreas(s)).toEqual(['sterrenwacht', 'kasteel']);

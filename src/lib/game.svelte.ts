@@ -173,8 +173,15 @@ function run(r: world.Result): world.Result {
 export const buyArea = (area: AreaId) => run(world.buyArea(game, area));
 export const buyDecor = (item: DecorId) => run(world.buyDecor(game, item));
 export const buyAnimal = (species: Species, area: AreaId) => run(world.buyAnimal(game, species, area));
-export const placeDecor = (area: AreaId, slot: string, item: DecorId) => run(world.placeDecor(game, area, slot, item));
-export const removeDecor = (area: AreaId, slot: string) => run(world.removeDecor(game, area, slot));
+export function placeDecor(area: AreaId, item: DecorId, x: number, y: number, view?: world.View) {
+  const r = world.placeDecor(game, area, item, x, y, view);
+  if (r.ok) persist();
+  return r;
+}
+export const moveDecor = (area: AreaId, id: string, x: number, y: number, view?: world.View) =>
+  run(world.moveDecor(game, area, id, x, y, view));
+export const flipDecor = (area: AreaId, id: string) => run(world.flipDecor(game, area, id));
+export const removeDecor = (area: AreaId, id: string) => run(world.removeDecor(game, area, id));
 export const adoptPending = (index: number, area: AreaId) => run(goals.adoptPending(game, index, area));
 export const renameAnimal = (id: string, name: string) => run(goals.renameAnimal(game, id, name));
 export const moveAnimal = (id: string, area: AreaId) => run(goals.moveAnimal(game, id, area));

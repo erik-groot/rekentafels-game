@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { AREAS, DECOR, fitsSlot } from '../src/lib/catalog';
+import { AREAS, DECOR, DECOR_GROUPS, FLOOR_ZONE, WALL_ZONE, areaDef, fitsArea, snapDecor, decorDef } from '../src/lib/catalog';
 import { emptySave } from '../src/lib/save';
-import { available, buyAnimal, buyArea, buyDecor, freeHomes, placeDecor, removeDecor } from '../src/lib/world';
+import { available, buyAnimal, buyArea, buyDecor, flipDecor, freeHomes, moveDecor, placeDecor, removeDecor } from '../src/lib/world';
 
 const rich = () => ({ ...emptySave(), coins: 1000 });
 
@@ -53,23 +53,81 @@ describe('inrichten', () => {
     const s = rich();
     buyDecor(s, 'klok');
     expect(available(s, 'klok')).toBe(1);
-    expect(placeDecor(s, 'woonkamer', 'w1', 'klok').ok).toBe(true);
+    const r = placeDecor(s, 'woonkamer', 'klok', 500, 300);
+    expect(r.ok).toBe(true);
     expect(available(s, 'klok')).toBe(0);
-    expect(placeDecor(s, 'woonkamer', 'w2', 'klok').ok).toBe(false);
-    expect(removeDecor(s, 'woonkamer', 'w1').ok).toBe(true);
+    expect(placeDecor(s, 'woonkamer', 'klok', 900, 300).ok).toBe(false);
+    expect(removeDecor(s, 'woonkamer', r.placed!.id).ok).toBe(true);
     expect(available(s, 'klok')).toBe(1);
   });
-  it('een bank past niet aan de muur of op de kleine plek', () => {
+  it('zet spullen precies waar je ze loslaat', () => {
     const s = rich();
     buyDecor(s, 'bank');
-    expect(placeDecor(s, 'woonkamer', 'w1', 'bank').ok).toBe(false);
-    expect(placeDecor(s, 'woonkamer', 'f3', 'bank').ok).toBe(false);
-    expect(placeDecor(s, 'woonkamer', 'f2', 'bank').ok).toBe(true);
+    const r = placeDecor(s, 'woonkamer', 'bank', 612, 840);
+    expect(r.placed).toMatchObject({ item: 'bank', x: 612, y: 840 });
+    expect(moveDecor(s, 'woonkamer', r.placed!.id, 1000, 900).ok).toBe(true);
+    expect(s.placed.woonkamer?.at(-1)).toMatchObject({ item: 'bank', x: 1000, y: 900 });
+    expect(flipDecor(s, 'woonkamer', r.placed!.id).ok).toBe(true);
+    expect(s.placed.woonkamer?.at(-1)?.flip).toBe(true);
   });
-  it('elk voorwerp past op minstens één plek', () => {
-    for (const d of DECOR) {
-      expect(AREAS.some((a) => a.slots.some((slot) => fitsSlot(d, slot))), d.id).toBe(true);
+  it('een meubel dat je op de muur loslaat, zakt naar de vloer', () => {
+    const s = rich();
+    buyDecor(s, 'bank');
+    const r = placeDecor(s, 'woonkamer', 'bank', 800, 200);
+    expect(r.placed?.y).toBe(FLOOR_ZONE.min);
+  });
+  it('een schilderij dat je op de vloer loslaat, gaat aan de muur hangen', () => {
+    const s = rich();
+    buyDecor(s, 'schilderij');
+    const r = placeDecor(s, 'woonkamer', 'schilderij', 800, 900);
+    const d = decorDef('schilderij');
+    expect(r.placed!.y + d.h / 2).toBe(WALL_ZONE.bottom);
+  });
+  it('blijft binnen de kamer', () => {
+    const bank = decorDef('bank');
+    expect(snapDecor(bank, -300, 800).x).toBe(bank.w / 2);
+    expect(snapDecor(bank, 5000, 800).x).toBe(1600 - bank.w / 2);
+    // alleen het zichtbare stuk telt
+    expect(snapDecor(bank, 0, 800, 100, 1500).x).toBe(100 + bank.w / 2);
+  });
+  it('buitenspullen gaan niet naar binnen en andersom', () => {
+    const s = rich();
+    buyArea(s, 'tuin');
+    buyDecor(s, 'hok');
+    buyDecor(s, 'bank');
+    expect(placeDecor(s, 'woonkamer', 'hok', 800, 800)).toEqual({ ok: false, reason: 'Dit hoort buiten.' });
+    expect(placeDecor(s, 'tuin', 'bank', 800, 800)).toEqual({ ok: false, reason: 'Dit hoort binnen.' });
+    expect(placeDecor(s, 'tuin', 'hok', 800, 800).ok).toBe(true);
+  });
+  it('kan van hetzelfde meer dan één neerzetten', () => {
+    const s = rich();
+    buyDecor(s, 'bal');
+    buyDecor(s, 'bal');
+    const a = placeDecor(s, 'woonkamer', 'bal', 300, 800);
+    const b = placeDecor(s, 'woonkamer', 'bal', 700, 800);
+    expect(a.placed!.id).not.toBe(b.placed!.id);
+    expect(available(s, 'bal')).toBe(0);
+  });
+  it('elk voorwerp past ergens', () => {
+    for (const d of DECOR) expect(AREAS.some((a) => fitsArea(d, a)), d.id).toBe(true);
+    expect(fitsArea(decorDef('klok'), areaDef('woonkamer'))).toBe(true);
+    expect(fitsArea(decorDef('klok'), areaDef('tuin'))).toBe(false);
+  });
+});
+
+describe('winkel', () => {
+  it('heeft een ruim assortiment, elk met een eigen kopje', () => {
+    const forSale = DECOR.filter((d) => !d.exclusive);
+    expect(forSale.length).toBeGreaterThanOrEqual(90);
+    for (const place of ['floor', 'wall', 'outdoor'] as const) {
+      const items = forSale.filter((d) => d.place === place);
+      expect(items.length, place).toBeGreaterThanOrEqual(20);
+      const groups = DECOR_GROUPS[place].map((g) => g.id);
+      for (const d of items) expect(groups, d.id).toContain(d.group);
     }
+  });
+  it('muurspullen passen tussen plafond en plint', () => {
+    for (const d of DECOR.filter((d) => d.place === 'wall')) expect(d.h, d.id).toBeLessThanOrEqual(WALL_ZONE.bottom - WALL_ZONE.top);
   });
 });
 
@@ -116,12 +174,6 @@ describe('het dorp', () => {
     expect(buyArea(s, 'keuken').ok).toBe(true);
     expect(buyAnimal(s, 'duckling', 'keuken').ok).toBe(false);
     expect(buyAnimal(s, 'duckling', 'bakkerij').ok).toBe(true);
-  });
-  it('dorpsspullen passen in de dorpsgebouwen', async () => {
-    const { DECOR, VILLAGE_AREAS } = await import('../src/lib/catalog');
-    for (const d of DECOR.filter((d) => d.village)) {
-      expect(VILLAGE_AREAS.some((a) => a.slots.some((slot) => fitsSlot(d, slot))), d.id).toBe(true);
-    }
   });
   it('het huisoverzicht bevat geen dorpsgebouwen', async () => {
     const { HOUSE_AREAS } = await import('../src/lib/catalog');
