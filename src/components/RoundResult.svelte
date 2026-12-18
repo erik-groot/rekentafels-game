@@ -109,10 +109,10 @@
     <div class="actions">
       {#if next && onnext && !failedDiploma}
         {@const n = next}
-        <button class="btn mint big" onpointerdown={() => onnext(n)}>Volgende: {levelTitle(n).replace('Tafel van ', 'tafel ')}</button>
+        <button class="btn mint big" onclick={() => onnext(n)}>Volgende: {levelTitle(n).replace('Tafel van ', 'tafel ')}</button>
       {/if}
-      <button class="btn sky big" onpointerdown={onagain}>Nog een keer</button>
-      <button class="btn paper big" onpointerdown={onhome}>Naar het huis</button>
+      <button class="btn sky big" onclick={onagain}>Nog een keer</button>
+      <button class="btn paper big" onclick={onhome}>Naar het huis</button>
     </div>
   </div>
 </div>

@@ -4,7 +4,7 @@
   let { name, size = 26 }: { name: Name; size?: number } = $props();
 </script>
 
-<svg width={size} height={size} viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+<svg width={size} height={size} viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink: 0">
   {#if name === 'village'}
     <path d="M4 40 V24 L13 16 L22 24 V40" /><path d="M22 40 V18 L33 8 L44 18 V40" /><path d="M2 40 H46" /><path d="M30 40 V31 H36 V40" />
   {:else if name === 'home'}
