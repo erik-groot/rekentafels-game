@@ -1,7 +1,7 @@
 // Het spelbestand. Alles wat bewaard moet blijven staat hierin.
 import { AREAS, DECOR, SPECIES, areaDef, decorDef, fitsArea, snapDecor, type AreaId, type DecorId, type Species } from './catalog';
 import { catchUpDiplomaRewards } from './goals';
-import { SCHOOL_ORDER, TABLES, type FactStat } from './learn';
+import { SCHOOL_ORDER, STEPS, TABLES, type FactStat } from './learn';
 
 export interface OwnedAnimal {
   id: string;
@@ -52,7 +52,7 @@ export interface SaveData {
   placed: Partial<Record<AreaId, PlacedDecor[]>>;
 
   // --- leren ---
-  /** sterren per stap per tafel: steps["7"] = [3, 2, 0, 0, 0] */
+  /** sterren per stap per tafel: steps["7"] = [3, 2, 0, 0, 0] (Uitleg, Op volgorde, Door elkaar, Omgekeerd, Vlot) */
   steps: Record<string, number[]>;
   diplomas: number[];
   mixStars: Record<string, number>;
@@ -178,11 +178,15 @@ export function parseSave(raw: unknown): SaveData | null {
 
   // Leervoortgang. Versie 1 en 2 hadden alleen "beste sterren per tafel" (dat was
   // de tafel door elkaar): die tellen als stap 3, en de stappen ervoor als gehaald.
+  // Een kort uitgeprobeerde versie 4 had vier stappen (zonder Omgekeerd): daar
+  // komt Omgekeerd weer tussen, zonder sterren.
   const steps: Record<string, number[]> = {};
+  const fourSteps = raw.v === 4;
   if (isObj(raw.steps)) {
     for (const [k, row] of Object.entries(raw.steps)) {
       if (!isTable(Number(k)) || !Array.isArray(row)) continue;
-      steps[k] = [0, 1, 2, 3, 4].map((i) => Math.min(3, int(row[i], 0)));
+      const cells = fourSteps ? [row[0], row[1], row[2], 0, row[3]] : row;
+      steps[k] = STEPS.map((_, i) => Math.min(3, int(cells[i], 0)));
     }
   } else if (isObj(raw.bestStars)) {
     for (const [k, val] of Object.entries(raw.bestStars)) {

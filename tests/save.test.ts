@@ -2,6 +2,15 @@ import { describe, expect, it } from 'vitest';
 import { emptySave, parseSave, pickNewer } from '../src/lib/save';
 
 describe('parseSave', () => {
+  it('zet Omgekeerd terug in een bestand met vier stappen (versie 4)', () => {
+    const v4 = parseSave({ v: 4, steps: { '4': [3, 2, 3, 2] } })!;
+    expect(v4.steps).toEqual({ '4': [3, 2, 3, 0, 2] });
+    expect(v4.v).toBe(3);
+    // Daarna wordt het niet nog eens omgezet.
+    expect(parseSave(JSON.parse(JSON.stringify(v4)))!.steps).toEqual(v4.steps);
+    // Gewone bestanden met vijf stappen blijven zoals ze zijn.
+    expect(parseSave({ v: 3, steps: { '6': [2, 1, 1, 1, 3] } })!.steps).toEqual({ '6': [2, 1, 1, 1, 3] });
+  });
   it('vult ontbrekende velden aan en negeert rommel', () => {
     const s = parseSave({ coins: 12, bestStars: { '3': 2, '11': 3, x: 1, '4': 9 }, hearts: -5 });
     expect(s).toMatchObject({ coins: 12, hearts: 0, steps: { '3': [1, 1, 2, 0, 0] }, sound: true, v: 3 });

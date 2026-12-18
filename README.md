@@ -23,8 +23,10 @@ Handige adressen:
 
 ## Wat zit erin
 
-- **Oefenen:** per tafel 5 stappen (Snappen, Op volgorde, Door elkaar, Omgekeerd, Vlot) en een
-  diploma, plus 6 mixen, de grote mix en een meesterlevel. Sommen die lastig zijn komen vaker terug.
+- **Oefenen:** per tafel eerst een uitleg (een korte les met voorlezen: wat keer betekent, sprongen
+  op de getallenlijn, omdraaien, een trucje voor die tafel en een paar sommen), dan twee vrije
+  oefenvormen (Slepen: alle tien antwoorden naar de goede som slepen; Meerkeuze: kies uit vier) en
+  4 stappen naar het diploma (Op volgorde, Door elkaar, Omgekeerd, Vlot), plus 6 mixen, de grote mix en een meesterlevel. Sommen die lastig zijn komen vaker terug.
 - **Belonen:** muntjes per som, bonussen voor reeksen en sterren, een bijzonder dier (in kostuum,
   goud of regenboog) bij elk diploma, en bij 3, 6 en 10 diploma's een gebouw op het Diplomaplein.
 - **Dierenhuis:** 4 kamers en 5 buitenverblijven om te bouwen en in te richten.

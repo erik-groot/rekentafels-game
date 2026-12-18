@@ -17,17 +17,40 @@ Een rekenspel voor de iPad (groep 4) waarin je met tafelsommen muntjes verdient 
 ## 2. De leercurve
 
 ### 2.1 Stappen per tafel
-Elke tafel (1 t/m 10) heeft 5 stappen. Elke stap haal je met 1 tot 3 sterren.
+Elke tafel (1 t/m 10) begint met een **uitleg**, daarna kun je vrij **oefenen**, en dan volgen
+4 officiële stappen op weg naar het diploma. Elke officiële stap haal je met 1 tot 3 sterren.
+
+**Uitleg** (sinds dec 2026, in plaats van "Snappen"): een korte les van vijf stapjes die je zelf
+aantikt, met een knop om voor te lezen (stem van de iPad).
+
+1. *Wat betekent keer?* Tik groepjes erbij: 1, 2, 3 groepjes van 4 → 3 × 4 = 12. Het eerste getal
+   is hoeveel groepjes, het tweede hoeveel er in elk groepje zitten.
+2. *Steeds 4 erbij.* Spring tien keer over de getallenlijn; elke sprong is een groepje erbij.
+3. *Omdraaien mag.* Een rijtjesplaat die je omdraait: 3 rijtjes van 4 = 4 rijtjes van 3.
+4. *Handig trucje* voor die tafel, stap voor stap (×2 het dubbele, ×4 twee keer verdubbelen,
+   ×5 de helft van ×10, ×9 keer 10 en er één af, enzovoort; zie `src/lib/lesson.ts`).
+5. *Nu jij!* Vier sommen met plaatjes, kies het antwoord. Fout? Dan een hint en nog eens proberen.
+
+Klaar is klaar: de uitleg telt als gehaald (er zijn geen sterren om te jagen) en opent de eerste
+officiële stap.
 
 | Stap | Naam | Wat | Voorbeeld |
 |---|---|---|---|
-| 1 | **Snappen** | Tafel als groepjes, met plaatjes | 3 mandjes met 4 eendjes = ? |
-| 2 | **Op volgorde** | De tafel van boven naar beneden | 1×4, 2×4, 3×4 … |
-| 3 | **Door elkaar** | Dezelfde tafel, willekeurige volgorde | 7×4, 2×4, 9×4 … |
-| 4 | **Omgekeerd** | Ontbrekend getal (een opstapje naar delen) | ? × 4 = 28 |
-| 5 | **Vlot** | Door elkaar en snel (een bliksemster bij antwoord binnen ~4 s) | geen aftellende klok, alleen een bonus |
+| 1 | **Op volgorde** | De tafel van boven naar beneden | 1×4, 2×4, 3×4 … |
+| 2 | **Door elkaar** | Dezelfde tafel, willekeurige volgorde | 7×4, 2×4, 9×4 … |
+| 3 | **Omgekeerd** | Ontbrekend getal (een opstapje naar delen) | ? × 4 = 28 |
+| 4 | **Vlot** | Door elkaar en snel (een bliksemster bij antwoord binnen ~4 s) | geen aftellende klok, alleen een bonus |
 
 **Tafeldiploma:** de hele tafel door elkaar, foutloos. Dat levert een grote beloning op (zie §3).
+
+**Vrij oefenen** (sinds dec 2026): naast de stappen heeft elke tafel twee oefenvormen die altijd
+open zijn. Ze leveren geen sterren op, tellen niet mee voor het diploma of voor de beheersing per
+som, en geven minder muntjes (zie §3.2).
+
+| Oefenvorm | Wat |
+|---|---|
+| **Slepen** | Alle tien sommen staan op een kaart; de antwoorden liggen door elkaar in een bakje en sleep je naar de goede som (of tik een antwoord en dan de som). Een verkeerde plek: het antwoord gaat terug. |
+| **Meerkeuze** | De tafel door elkaar; kies het goede antwoord uit vier. De foute keuzes lijken erop (de buren in de tafel, net ernaast). |
 
 ### 2.2 Volgorde van de tafels
 Veel methodes doen in groep 4 eerst **1, 2, 10, 5**, daarna **3 en 4**, en in groep 5 **6, 7, 8 en 9**. Op het ouderscherm kun je de volgorde instellen, zodat het spel aansluit bij wat ze op school doet.
@@ -77,6 +100,8 @@ Hoe de munt heet, kan je dochter zelf kiezen. Dat is maar één instelling.
 | **Tafeldiploma** | +25 en een **bijzonder diplomadier** dat je niet kunt kopen |
 | **3, 6 en 10 diploma's** | een **diplomagebouw** in het dorp (Regenbooghuis, Sterrenwacht, Kasteel), met een cadeau erin |
 | Eerste ster op de grote mix / het meesterlevel | eenhoorntje / draakje |
+| Uitleg klaar | +5, +5 extra als de sommen meteen goed waren, en de eerste keer +15 |
+| Oefenrondje klaar (Slepen of Meerkeuze) | +5, en +5 extra als het foutloos was (geen muntjes per som, geen reeksen) |
 
 Dag- en weekdoelen (cadeaukistjes, verrassingseieren) zijn op verzoek **niet** gebouwd.
 

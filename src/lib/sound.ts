@@ -123,3 +123,28 @@ export function stopMusic() {
   }
   musicGain = null;
 }
+
+// ---------- voorlezen ----------
+// De uitleg kan voorgelezen worden met de stem van de iPad (Nederlands als die er is).
+export const canSpeak = typeof window !== 'undefined' && 'speechSynthesis' in window;
+
+function dutchVoice(): SpeechSynthesisVoice | undefined {
+  const voices = window.speechSynthesis.getVoices();
+  return voices.find((v) => v.lang === 'nl-NL') ?? voices.find((v) => v.lang.startsWith('nl'));
+}
+
+export function speak(text: string) {
+  if (!canSpeak || !game.sound) return;
+  const s = window.speechSynthesis;
+  s.cancel();
+  const u = new SpeechSynthesisUtterance(text);
+  u.lang = 'nl-NL';
+  const voice = dutchVoice();
+  if (voice) u.voice = voice;
+  u.rate = 0.9;
+  s.speak(u);
+}
+
+export function stopSpeaking() {
+  if (canSpeak) window.speechSynthesis.cancel();
+}

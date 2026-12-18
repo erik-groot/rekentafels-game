@@ -25,14 +25,34 @@ export interface StepDef {
   desc: string;
 }
 
-/** De vijf stappen per tafel. */
+/** De vijf stappen per tafel. De eerste is de uitleg (een korte les, geen sterren om te halen:
+ *  klaar is klaar); de andere vier zijn de officiële stappen op weg naar het diploma. */
 export const STEPS: StepDef[] = [
-  { name: 'Snappen', short: 'Groepjes', desc: 'De tafel als groepjes, met plaatjes' },
+  { name: 'Uitleg', short: 'Uitleg', desc: 'Wat betekent keer, en een handig trucje' },
   { name: 'Op volgorde', short: 'Rijtje', desc: 'De tafel van boven naar beneden' },
   { name: 'Door elkaar', short: 'Mix', desc: 'Dezelfde tafel, door elkaar' },
   { name: 'Omgekeerd', short: '? ×', desc: 'Welk getal mist er?' },
   { name: 'Vlot', short: 'Bliksem', desc: 'Door elkaar en snel, voor bliksemsterren' },
 ];
+/** Index van de uitleg. */
+export const LESSON_STEP = 0;
+/** Index van "Door elkaar": die stap opent de mixen. */
+export const MIXED_STEP = 2;
+/** Index van "Vlot", de snelheidsstap. */
+export const FAST_STEP = 4;
+
+export type PracticeMode = 'drag' | 'choice';
+
+export interface PracticeDef extends StepDef {
+  mode: PracticeMode;
+}
+
+/** Vrij oefenen: altijd open, geen sterren, wel een paar muntjes. Telt niet mee voor het diploma. */
+export const PRACTICE: PracticeDef[] = [
+  { mode: 'drag', name: 'Slepen', short: 'Slepen', desc: 'Sleep elk antwoord naar de goede som' },
+  { mode: 'choice', name: 'Meerkeuze', short: 'Kiezen', desc: 'Kies het goede antwoord uit vier' },
+];
+export const practiceDef = (mode: PracticeMode) => PRACTICE.find((p) => p.mode === mode) ?? PRACTICE[0];
 
 export interface MixDef {
   id: string;
@@ -57,7 +77,12 @@ export const mixDef = (id: string) => MIXES.find((m) => m.id === id);
 export type Level =
   | { type: 'step'; table: number; step: number }
   | { type: 'diploma'; table: number }
-  | { type: 'mix'; id: string };
+  | { type: 'mix'; id: string }
+  | { type: 'practice'; table: number; mode: PracticeMode };
+
+/** Snelheidsronde: alleen Vlot en het Meesterlevel (bliksemmuntjes en -sterren). */
+export const isSpeedRound = (level: Level) =>
+  (level.type === 'step' && level.step === FAST_STEP) || (level.type === 'mix' && !!mixDef(level.id)?.master);
 
 /** Hoe goed een som zit: Leitner-bakje 0 t/m 4, laatst gezien, gemiddelde tijd. */
 export interface FactStat {
@@ -90,10 +115,11 @@ export function diplomaUnlocked(p: Progress, table: number): boolean {
 
 export function mixUnlocked(p: Progress, mix: MixDef): boolean {
   if (mix.master) return (p.mixStars.groot ?? 0) >= 1;
-  return mix.tables.every((t) => stepStars(p, t, 2) >= 1);
+  return mix.tables.every((t) => stepStars(p, t, MIXED_STEP) >= 1);
 }
 
 export function levelUnlocked(p: Progress, level: Level): boolean {
+  if (level.type === 'practice') return true;
   if (level.type === 'step') return stepUnlocked(p, level.table, level.step);
   if (level.type === 'diploma') return diplomaUnlocked(p, level.table);
   const mix = mixDef(level.id);
@@ -104,12 +130,14 @@ export function levelUnlocked(p: Progress, level: Level): boolean {
 export function levelStars(p: Progress, level: Level): number {
   if (level.type === 'step') return stepStars(p, level.table, level.step);
   if (level.type === 'diploma') return p.diplomas.includes(level.table) ? 3 : 0;
+  if (level.type === 'practice') return 0;
   return p.mixStars[level.id] ?? 0;
 }
 
 export function levelTitle(level: Level): string {
   if (level.type === 'step') return `Tafel van ${level.table} · ${STEPS[level.step].name}`;
   if (level.type === 'diploma') return `Diploma tafel van ${level.table}`;
+  if (level.type === 'practice') return `Tafel van ${level.table} · ${practiceDef(level.mode).name}`;
   return mixDef(level.id)?.name ?? 'Mix';
 }
 
@@ -159,7 +187,7 @@ function pickWeighted<T>(items: T[], weight: (x: T) => number, n: number, rng: R
 
 /** Herhaalsommen uit tafels die ze al geoefend heeft (niet de huidige). */
 export function reviewFacts(p: Progress, exclude: number[], n: number, now: number, rng: Rng): Question[] {
-  const started = TABLES.filter((t) => !exclude.includes(t) && stepStars(p, t, 2) >= 1);
+  const started = TABLES.filter((t) => !exclude.includes(t) && stepStars(p, t, MIXED_STEP) >= 1);
   const candidates: Question[] = [];
   for (const b of started)
     for (let a = 1; a <= 10; a++) {
@@ -176,6 +204,11 @@ const range10 = () => Array.from({ length: 10 }, (_, i) => i + 1);
 export function buildRound(level: Level, p: Progress, now = Date.now(), rng: Rng = Math.random): Question[] {
   if (level.type === 'diploma') {
     return shuffle(range10(), rng).map((a) => ({ a, b: level.table, kind: 'normal' }));
+  }
+  if (level.type === 'practice') {
+    // Slepen: de tafel op volgorde (de antwoorden worden apart geschud). Meerkeuze: door elkaar.
+    const order = level.mode === 'drag' ? range10() : shuffle(range10(), rng);
+    return order.map((a) => ({ a, b: level.table, kind: 'normal' }));
   }
   if (level.type === 'step') {
     const b = level.table;
@@ -226,14 +259,14 @@ export function recordAnswer(facts: Record<string, FactStat>, q: Question, corre
 /** Sterren voor een ronde. Bij Vlot en het meesterlevel tellen ook de bliksemantwoorden. */
 export function roundStars(level: Level, mistakes: number, fast: number, total: number): number {
   const base = mistakes === 0 ? 3 : mistakes <= 2 ? 2 : 1;
-  const speedy = (level.type === 'step' && level.step === 4) || (level.type === 'mix' && mixDef(level.id)?.master);
-  if (!speedy) return base;
+  if (!isSpeedRound(level)) return base;
   const speed = fast >= total * 0.8 ? 3 : fast >= total * 0.5 ? 2 : 1;
   return Math.min(base, speed);
 }
 
 /** Leg het resultaat van een ronde vast. Geeft het aantal nieuwe sterren terug. */
 export function applyResult(p: Progress, level: Level, stars: number, mistakes: number): { newStars: number; diploma: boolean } {
+  if (level.type === 'practice') return { newStars: 0, diploma: false };
   if (level.type === 'diploma') {
     const passed = mistakes === 0 && !p.diplomas.includes(level.table);
     if (passed) p.diplomas.push(level.table);
@@ -241,7 +274,7 @@ export function applyResult(p: Progress, level: Level, stars: number, mistakes: 
   }
   if (level.type === 'step') {
     const key = String(level.table);
-    const row = (p.steps[key] ??= [0, 0, 0, 0, 0]);
+    const row = (p.steps[key] ??= STEPS.map(() => 0));
     const gained = Math.max(0, stars - (row[level.step] ?? 0));
     row[level.step] = Math.max(row[level.step] ?? 0, stars);
     return { newStars: gained, diploma: false };
@@ -251,5 +284,23 @@ export function applyResult(p: Progress, level: Level, stars: number, mistakes: 
   return { newStars: Math.max(0, stars - old), diploma: false };
 }
 
-/** Totaal aantal sterren voor één tafel (max 15). */
+/** Totaal aantal sterren voor één tafel (max 3 per stap). */
 export const tableStars = (p: Progress, table: number) => STEPS.reduce((s, _, i) => s + stepStars(p, table, i), 0);
+
+// ---------- meerkeuze ----------
+
+/** Vier antwoorden om uit te kiezen (oplopend): het goede plus drie die er echt op lijken,
+ *  zoals de buren in de tafel ((a±1) × b) en net-ernaast-fouten. */
+export function choiceOptions(q: Question, rng: Rng = Math.random): number[] {
+  const right = answerOf(q);
+  const { a, b } = q;
+  // Eerst de fouten die kinderen echt maken, daarna wat er net naast ligt.
+  const likely = [(a - 1) * b, (a + 1) * b, a * (b - 1), a * (b + 1)];
+  const near = [right - 1, right + 1, right + 2, right - 2, right + 10, right - 10, (a + 2) * b, (a - 2) * b];
+  const ok = (n: number, taken: number[]) => n > 0 && n !== right && !taken.includes(n);
+  const picked: number[] = [];
+  for (const n of shuffle(likely, rng)) if (picked.length < 2 && ok(n, picked)) picked.push(n);
+  for (const n of shuffle([...likely, ...near], rng)) if (picked.length < 3 && ok(n, picked)) picked.push(n);
+  for (let n = right + 3; picked.length < 3; n++) if (ok(n, picked)) picked.push(n);
+  return [right, ...picked].sort((x, y) => x - y);
+}

@@ -6,10 +6,22 @@
   import NumPad from '../components/NumPad.svelte';
   import RoundResult from '../components/RoundResult.svelte';
   import { addCoins, completeRound, game, noteAnswer, type RoundOutcome } from '../lib/game.svelte';
-  import { answerOf, buildRound, levelTitle, nextLevel, type Level, type Question } from '../lib/learn';
+  import {
+    answerOf,
+    buildRound,
+    choiceOptions,
+    diplomaUnlocked,
+    FAST_STEP,
+    isSpeedRound,
+    levelTitle,
+    nextLevel,
+    roundStars,
+    stepUnlocked,
+    type Level,
+    type Question,
+  } from '../lib/learn';
   import { requeueIfWrong } from '../lib/round';
-  import { coinsForAnswer, FAST_MS, praise, REWARD, roundBonus, STREAK_EVERY } from '../lib/rewards';
-  import { diplomaUnlocked, mixDef, roundStars, stepUnlocked } from '../lib/learn';
+  import { coinsForAnswer, FAST_MS, practiceBonus, praise, REWARD, roundBonus, STREAK_EVERY } from '../lib/rewards';
   import { sfx } from '../lib/sound';
 
   let { level, onhome, onnext }: { level: Level; onhome: () => void; onnext: (l: Level) => void } = $props();
@@ -42,9 +54,14 @@
   const q = $derived(queue[index]);
   const title = $derived(levelTitle(level));
   const isDiploma = $derived(level.type === 'diploma');
-  const speedy = $derived(level.type === 'step' && level.step === 4);
+  const speedy = $derived(level.type === 'step' && level.step === FAST_STEP);
   // Bliksemmuntjes alleen waar snelheid de bedoeling is: Vlot en het Meesterlevel.
-  const speedRound = $derived(speedy || (level.type === 'mix' && !!mixDef(level.id)?.master));
+  const speedRound = $derived(isSpeedRound(level));
+  // Vrij oefenen: geen sterren en geen muntjes per som (wel aan het eind), telt niet mee voor de beheersing.
+  const practice = $derived(level.type === 'practice');
+  const choice = $derived(level.type === 'practice' && level.mode === 'choice');
+  let options: number[] = $state([]);
+  let picked: number | null = $state(null);
   // Mascotte: het nieuwste dier uit het huis
   const mascot = $derived(game.animals[game.animals.length - 1]?.species ?? 'kitten');
 
@@ -59,7 +76,21 @@
     mistakes = correctCount = fastCount = earnedInRound = streak = streakCoins = 0;
     result = null;
     quitting = false;
+    prepare();
+  }
+
+  /** Klaarzetten voor de som op `index`. */
+  function prepare() {
+    picked = null;
+    options = choice && queue[index] ? choiceOptions(queue[index]) : [];
     startedAt = performance.now();
+  }
+
+  function pick(n: number) {
+    if (feedback !== 'none' || quitting) return;
+    picked = n;
+    typed = String(n);
+    ok();
   }
   start();
 
@@ -67,6 +98,7 @@
     sfx.key();
     // Nog niets beantwoord: gewoon terug.
     if (index === 0 && feedback === 'none' && typed === '') onhome();
+    else if (practice) onhome(); // oefenen: er valt niets te verliezen
     else quitting = true;
   }
 
@@ -106,8 +138,16 @@
     if (feedback !== 'none' || typed === '' || !q) return;
     const ms = performance.now() - startedAt;
     const correct = Number(typed) === answerOf(q);
-    noteAnswer(q, correct, ms);
-    if (correct) {
+    if (!practice) noteAnswer(q, correct, ms);
+    if (correct && practice) {
+      feedback = 'correct';
+      correctCount++;
+      if (marks[index] === 'todo') marks[index] = 'good';
+      bubble = praise();
+      mascotBounce++;
+      sfx.correct();
+      setTimeout(next, 900);
+    } else if (correct) {
       feedback = 'correct';
       const coins = coinsForAnswer(true, ms, speedRound);
       const fast = ms < FAST_MS;
@@ -146,8 +186,8 @@
 
   function next() {
     if (index + 1 >= queue.length) {
-      const stars = roundStars(level, mistakes, fastCount, firstTotal);
-      const bonus = roundBonus(mistakes);
+      const stars = practice ? 0 : roundStars(level, mistakes, fastCount, firstTotal);
+      const bonus = practice ? practiceBonus(mistakes) : roundBonus(mistakes);
       const outcome = completeRound(level, stars, mistakes, bonus);
       result = {
         ...outcome,
@@ -163,16 +203,18 @@
     index++;
     typed = '';
     feedback = 'none';
-    startedAt = performance.now();
+    prepare();
   }
 
   // Volgende oefening: liefst de volgende stap (of het diploma) van dezelfde tafel.
   const upcoming = $derived.by((): Level | null => {
     if (!result) return null;
+    // Na het oefenen: verder op weg naar het diploma van deze tafel.
+    if (level.type === 'practice') return nextLevel(game, [level.table]);
     if (level.type === 'step') {
       const t = level.table;
-      if (level.step < 4 && stepUnlocked(game, t, level.step + 1)) return { type: 'step', table: t, step: level.step + 1 };
-      if (level.step === 4 && diplomaUnlocked(game, t) && !game.diplomas.includes(t)) return { type: 'diploma', table: t };
+      if (level.step < FAST_STEP && stepUnlocked(game, t, level.step + 1)) return { type: 'step', table: t, step: level.step + 1 };
+      if (level.step === FAST_STEP && diplomaUnlocked(game, t) && !game.diplomas.includes(t)) return { type: 'diploma', table: t };
     }
     return nextLevel(game, game.settings.order.filter((t) => !game.settings.hidden.includes(t)));
   });
@@ -263,7 +305,23 @@
       </div>
     </section>
     <section class="right">
-      <NumPad disabled={feedback !== 'none' || quitting} ondigit={digit} onback={back} onok={ok} />
+      {#if choice}
+        <div class="choices" class:disabled={feedback !== 'none' || quitting}>
+          {#each options as n, i (n)}
+            {@const right = q && n === answerOf(q)}
+            <button
+              class="btn choice {['sky', 'mint', 'butter', 'lavender'][i]}"
+              class:hit={feedback !== 'none' && right}
+              class:miss={feedback === 'wrong' && picked === n}
+              disabled={feedback !== 'none' || quitting}
+              onpointerdown={(e) => (e.preventDefault(), pick(n))}
+              onclick={(e) => e.detail === 0 && pick(n)}>{n}</button
+            >
+          {/each}
+        </div>
+      {:else}
+        <NumPad disabled={feedback !== 'none' || quitting} ondigit={digit} onback={back} onok={ok} />
+      {/if}
     </section>
   </main>
 
@@ -514,6 +572,33 @@
     transform: translateY(-50%) rotate(45deg);
   }
 
+  .choices {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: clamp(12px, 2.4vmin, 22px);
+    width: 100%;
+    max-width: 440px;
+  }
+  .choice {
+    aspect-ratio: 1.25;
+    border-radius: 30px;
+    padding: 0;
+    font-size: clamp(2.4rem, 8vmin, 4rem);
+    font-weight: 650;
+    font-variant-numeric: tabular-nums;
+    transition: opacity 0.2s, transform 0.2s;
+  }
+  .choices.disabled .choice:not(.hit):not(.miss) {
+    opacity: 0.45;
+  }
+  .choice.hit {
+    --c: var(--mint-deep);
+    animation: bump 0.4s ease;
+  }
+  .choice.miss {
+    --c: var(--peach-deep);
+    animation: shake 0.45s ease;
+  }
   .quit-backdrop {
     position: fixed;
     inset: 0;

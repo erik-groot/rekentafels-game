@@ -3,13 +3,16 @@ import {
   answerOf,
   applyResult,
   buildRound,
+  choiceOptions,
   diplomaUnlocked,
   factKey,
   MIXES,
   mixUnlocked,
   nextLevel,
+  PRACTICE,
   recordAnswer,
   roundStars,
+  STEPS,
   stepUnlocked,
   type FactStat,
   type Progress,
@@ -24,7 +27,7 @@ function seeded(seed = 1) {
 const NOW = Date.UTC(2026, 11, 17);
 
 describe('stappen per tafel', () => {
-  it('stap 1 (Snappen) is de hele tafel met plaatjes', () => {
+  it('stap 1 (de uitleg) heeft als ronde de hele tafel met plaatjes', () => {
     const r = buildRound({ type: 'step', table: 4, step: 0 }, empty(), NOW, seeded());
     expect(r).toHaveLength(10);
     expect(r.every((q) => q.kind === 'groups' && q.b === 4)).toBe(true);
@@ -34,7 +37,8 @@ describe('stappen per tafel', () => {
     const r = buildRound({ type: 'step', table: 3, step: 1 }, empty(), NOW);
     expect(r.map((q) => q.a)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
   });
-  it('stap 4 vraagt het ontbrekende getal', () => {
+  it('stap 4 (Omgekeerd) vraagt het ontbrekende getal', () => {
+    expect(STEPS.map((s) => s.name)).toEqual(['Uitleg', 'Op volgorde', 'Door elkaar', 'Omgekeerd', 'Vlot']);
     const r = buildRound({ type: 'step', table: 6, step: 3 }, empty(), NOW, seeded());
     expect(r.every((q) => q.kind === 'missing')).toBe(true);
     expect(answerOf({ a: 7, b: 6, kind: 'missing' })).toBe(7);
@@ -62,6 +66,8 @@ describe('stappen per tafel', () => {
     expect(stepUnlocked(p, 5, 1)).toBe(false);
     p.steps['5'] = [1, 0, 0, 0, 0];
     expect(stepUnlocked(p, 5, 1)).toBe(true);
+    expect(diplomaUnlocked(p, 5)).toBe(false);
+    p.steps['5'] = [1, 1, 1, 0, 1];
     expect(diplomaUnlocked(p, 5)).toBe(false);
     p.steps['5'] = [1, 1, 1, 1, 1];
     expect(diplomaUnlocked(p, 5)).toBe(true);
@@ -137,5 +143,43 @@ describe('sterren en voortgang', () => {
     p.diplomas.push(1);
     expect(nextLevel(p)).toEqual({ type: 'step', table: 2, step: 0 });
     expect(nextLevel(p, [7, 1, 2, 3, 4, 5, 6, 8, 9, 10])).toEqual({ type: 'step', table: 7, step: 0 });
+  });
+});
+
+describe('vrij oefenen', () => {
+  it('Slepen: alle tien sommen van de tafel, op volgorde', () => {
+    const r = buildRound({ type: 'practice', table: 6, mode: 'drag' }, empty(), NOW, seeded());
+    expect(r.map((q) => q.a)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
+    expect(r.every((q) => q.b === 6 && q.kind === 'normal')).toBe(true);
+  });
+  it('Meerkeuze: de hele tafel door elkaar', () => {
+    const r = buildRound({ type: 'practice', table: 8, mode: 'choice' }, empty(), NOW, seeded(4));
+    expect(r.map((q) => q.a).sort((a, b) => a - b)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
+    expect(r.every((q) => q.b === 8)).toBe(true);
+  });
+  it('is altijd open en levert geen sterren of diploma op', () => {
+    const p = empty();
+    for (const pr of PRACTICE) {
+      const level = { type: 'practice' as const, table: 9, mode: pr.mode };
+      expect(applyResult(p, level, 3, 0)).toEqual({ newStars: 0, diploma: false });
+    }
+    expect(p).toEqual(empty());
+  });
+  it('meerkeuze: vier verschillende positieve antwoorden, waarvan één goed', () => {
+    for (let seed = 1; seed < 40; seed++)
+      for (const b of [1, 2, 5, 9, 10])
+        for (let a = 1; a <= 10; a++) {
+          const opts = choiceOptions({ a, b, kind: 'normal' }, seeded(seed));
+          expect(opts).toHaveLength(4);
+          expect(new Set(opts).size).toBe(4);
+          expect(opts.filter((n) => n === a * b)).toHaveLength(1);
+          expect(opts.every((n) => n > 0)).toBe(true);
+          expect([...opts].sort((x, y) => x - y)).toEqual(opts);
+        }
+  });
+  it('meerkeuze: de foute antwoorden lijken erop (buren in de tafel)', () => {
+    const opts = choiceOptions({ a: 7, b: 8, kind: 'normal' }, seeded(7));
+    const neighbours = [48, 64, 49, 63];
+    expect(opts.filter((n) => neighbours.includes(n)).length).toBeGreaterThanOrEqual(2);
   });
 });
