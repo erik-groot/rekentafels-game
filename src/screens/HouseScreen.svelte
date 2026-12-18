@@ -89,9 +89,9 @@
 
   <footer>
     <span class="left">
-      <button class="ui-btn navy" onclick={onshop}><UiIcon name="shop" /><span class="lbl">Winkel</span></button>
-      <button class="ui-btn" onclick={onalbum}><UiIcon name="book" /><span class="lbl">Plakboek</span></button>
-      <button class="ui-btn sage" onclick={() => (game.animals.length ? (sfx.pop(), (walking = true)) : onvillage())}><UiIcon name="village" /><span class="lbl">Dorp</span></button>
+      <button class="ui-btn navy" onclick={onshop} aria-label="Winkel"><UiIcon name="shop" /><span class="lbl">Winkel</span></button>
+      <button class="ui-btn" onclick={onalbum} aria-label="Plakboek"><UiIcon name="book" /><span class="lbl">Plakboek</span></button>
+      <button class="ui-btn sage" aria-label="Dorp" onclick={() => (game.animals.length ? (sfx.pop(), (walking = true)) : onvillage())}><UiIcon name="village" /><span class="lbl">Dorp</span></button>
     </span>
     <button class="ui-btn coral play" onclick={onplay}>Rekenen en verdienen</button>
   </footer>

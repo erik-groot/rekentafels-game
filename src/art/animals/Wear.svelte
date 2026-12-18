@@ -77,14 +77,14 @@
 <!-- op het hoofd -->
 {#if wear.head && BOW[wear.head]}
   {@const c = BOW[wear.head]}
-  <g transform="translate({a.cx + a.half * 0.62} {a.top + 10}) rotate(-18)">
+  <g transform="translate({a.cx + a.half * 0.66} {a.top + 4}) rotate(-18)">
     <path d="M0 0 L -24 -14 Q -30 0 -24 14 Z" fill={c[0]} stroke={c[1]} stroke-width="3" stroke-linejoin="round" />
     <path d="M0 0 L 24 -14 Q 30 0 24 14 Z" fill={c[0]} stroke={c[1]} stroke-width="3" stroke-linejoin="round" />
     <circle r="7" fill={c[0]} stroke={c[1]} stroke-width="3" />
     <circle cx="-14" cy="-4" r="2.5" fill="#fff" opacity=".7" />
   </g>
 {:else if wear.head === 'bloem'}
-  <g transform="translate({a.cx - a.half * 0.6} {a.top + 10})">
+  <g transform="translate({a.cx - a.half * 0.64} {a.top + 4})">
     {#each [0, 72, 144, 216, 288] as r (r)}
       <ellipse cx="0" cy="-10" rx="8" ry="11" fill="#F9C6D2" stroke="#C9607A" stroke-width="2.2" transform="rotate({r})" />
     {/each}

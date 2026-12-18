@@ -83,9 +83,9 @@
 
   <footer>
     <span class="left">
-      <button class="ui-btn navy" onclick={onshop}><UiIcon name="shop" /><span class="lbl">Winkel</span></button>
+      <button class="ui-btn navy" onclick={onshop} aria-label="Winkel"><UiIcon name="shop" /><span class="lbl">Winkel</span></button>
       {#if game.animals.length}
-        <button class="ui-btn" onclick={() => (sfx.pop(), (picking = true))}><UiIcon name="paw" /><span class="lbl">Wie gaat mee?</span></button>
+        <button class="ui-btn" aria-label="Wie gaat mee?" onclick={() => (sfx.pop(), (picking = true))}><UiIcon name="paw" /><span class="lbl">Wie gaat mee?</span></button>
       {/if}
     </span>
     <button class="ui-btn coral play" onclick={onplay}>Rekenen en verdienen</button>

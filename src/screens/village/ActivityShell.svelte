@@ -196,10 +196,11 @@
     }
     .bubble::after {
       bottom: 30px;
-      right: -15px;
+      right: auto;
+      left: -15px;
       border: 13px solid transparent;
-      border-left-color: #5b4636;
-      border-right: 0;
+      border-right-color: #5b4636;
+      border-left: 0;
     }
   }
 </style>
