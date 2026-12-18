@@ -3,7 +3,7 @@
   import { sfx } from '../lib/sound';
   import AnimalSprite from '../art/AnimalSprite.svelte';
   import { speciesDef, theName, type AreaId, type Species } from '../lib/catalog';
-  import { levelTitle, mixDef, type Level } from '../lib/learn';
+  import { isSpeedRound, levelTitle, type Level } from '../lib/learn';
   import { REWARD } from '../lib/rewards';
   import { game } from '../lib/game.svelte';
   import { nextDiplomaArea } from '../lib/goals';
@@ -50,13 +50,28 @@
   } = $props();
 
   // Bliksem telt alleen bij Vlot en het Meesterlevel.
-  const speedRound = $derived((level?.type === 'step' && level.step === 4) || (level?.type === 'mix' && !!mixDef(level.id)?.master));
+  const speedRound = $derived(!!level && isSpeedRound(level));
+  const isPractice = $derived(level?.type === 'practice');
   const diplomaCount = $derived(game.diplomas.length);
   const nextArea = $derived(diploma ? nextDiplomaArea(game) : null);
   const isDiplomaRound = $derived(level?.type === 'diploma');
   const failedDiploma = $derived(isDiplomaRound && mistakes > 0);
   const title = $derived(
-    diploma ? 'Diploma gehaald!' : animal ? 'Nieuw dier verdiend!' : failedDiploma ? 'Bijna!' : stars === 3 ? 'Foutloos!' : stars === 2 ? 'Goed gedaan!' : 'Ronde klaar!',
+    diploma
+      ? 'Diploma gehaald!'
+      : animal
+        ? 'Nieuw dier verdiend!'
+        : failedDiploma
+          ? 'Bijna!'
+          : isPractice
+            ? mistakes === 0
+              ? 'Foutloos!'
+              : 'Goed geoefend!'
+            : stars === 3
+              ? 'Foutloos!'
+              : stars === 2
+                ? 'Goed gedaan!'
+                : 'Ronde klaar!',
   );
   const confettiColors = ['var(--pink)', 'var(--mint)', 'var(--sky)', 'var(--butter)', 'var(--lavender)', 'var(--peach)'];
   const confetti = Array.from({ length: 40 }, (_, i) => ({
@@ -77,7 +92,7 @@
 </script>
 
 <div class="backdrop">
-  {#if (stars >= 2 && !failedDiploma) || diploma || animal}
+  {#if (stars >= 2 && !failedDiploma) || diploma || animal || (isPractice && mistakes === 0)}
     <div class="confetti" aria-hidden="true">
       {#each confetti as c, i (i)}
         <i style="left:{c.left}%; background:{c.color}; animation-delay:{c.delay}s; animation-duration:{c.dur}s; --rot:{c.rot}deg; border-radius:{c.round ? '50%' : '3px'}"></i>
@@ -100,6 +115,11 @@
       <p class="big-news">Wat knap! Voor deze mix krijg je <strong>een {speciesDef(animal).label.toLowerCase()}</strong>.</p>
     {:else if failedDiploma}
       <p class="big-news">Voor het diploma moet alles in één keer goed. Je had er {mistakes} fout. Probeer het nog eens!</p>
+    {:else if isPractice}
+      <p class="big-news">
+        {mistakes === 0 ? 'Alles in één keer goed!' : `${mistakes} keer was het nog niet goed. Oefenen helpt!`}
+        Oefenen telt niet mee voor sterren of je diploma.
+      </p>
     {:else if !isDiplomaRound}
       <div class="stars">
         {#each [1, 2, 3] as s (s)}

@@ -9,6 +9,10 @@ export const REWARD = {
   perfect: 5,
   newStar: 5, // per nieuwe ster bij een stap of mix
   diploma: 25, // plus een bijzonder dier (en soms een bijzondere kamer)
+  // Vrij oefenen (Slepen, Meerkeuze): geen muntjes per som, wel aan het eind.
+  // Samen hooguit 10, ongeveer de helft van een gewone ronde.
+  practiceDone: 5,
+  practicePerfect: 5,
 } as const;
 
 /** Antwoord sneller dan dit (ms) geeft een bliksembonus. */
@@ -29,6 +33,11 @@ export function starsFor(mistakes: number): 1 | 2 | 3 {
 
 export function roundBonus(mistakes: number): number {
   return REWARD.roundDone + (mistakes === 0 ? REWARD.perfect : 0);
+}
+
+/** Muntjes voor een oefenrondje (Slepen of Meerkeuze). */
+export function practiceBonus(mistakes: number): number {
+  return REWARD.practiceDone + (mistakes === 0 ? REWARD.practicePerfect : 0);
 }
 
 const PRAISE = ['Goed zo!', 'Super!', 'Knap hoor!', 'Top!', 'Wauw!', 'Yes!', 'Prima!'];

@@ -8,6 +8,7 @@
   import AlbumScreen from './screens/AlbumScreen.svelte';
   import HouseScreen from './screens/HouseScreen.svelte';
   import LearnScreen from './screens/LearnScreen.svelte';
+  import DragScreen from './screens/DragScreen.svelte';
   import PlayScreen from './screens/PlayScreen.svelte';
   import RoomScreen from './screens/RoomScreen.svelte';
   import ShopScreen from './screens/ShopScreen.svelte';
@@ -98,8 +99,13 @@
 {:else if screen.name === 'learn'}
   <LearnScreen onback={house} onplay={play} />
 {:else if screen.name === 'play'}
-  {#key JSON.stringify(screen.level)}
-    <PlayScreen level={screen.level} onhome={house} onnext={play} />
+  {@const level = screen.level}
+  {#key JSON.stringify(level)}
+    {#if level.type === 'practice' && level.mode === 'drag'}
+      <DragScreen {level} onhome={house} onnext={play} />
+    {:else}
+      <PlayScreen {level} onhome={house} onnext={play} />
+    {/if}
   {/key}
 {:else}
   {#await import('./screens/StyleGuide.svelte') then m}

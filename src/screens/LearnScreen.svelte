@@ -1,5 +1,5 @@
 <script lang="ts">
-  // Oefenkaart: per tafel 5 stappen en een diploma, plus de gemengde levels.
+  // Oefenkaart: per tafel twee vrije oefenvormen, vier stappen en een diploma, plus de gemengde levels.
   import AnimalSprite from '../art/AnimalSprite.svelte';
   import Coins from '../components/Coins.svelte';
   import UiIcon from '../components/icons/UiIcon.svelte';
@@ -11,9 +11,11 @@
   import {
     diplomaUnlocked,
     levelTitle,
+    MIXED_STEP,
     MIXES,
     mixUnlocked,
     nextLevel,
+    PRACTICE,
     STEPS,
     stepStars,
     stepUnlocked,
@@ -21,6 +23,7 @@
     type Level,
     type MixDef,
   } from '../lib/learn';
+  import { REWARD } from '../lib/rewards';
   import { sfx } from '../lib/sound';
 
   let { onback, onplay }: { onback: () => void; onplay: (level: Level) => void } = $props();
@@ -42,7 +45,7 @@
 
   function lockText(mix: MixDef): string {
     if (mix.master) return 'Eerst een ster bij de Grote mix';
-    const missing = mix.tables.filter((t) => stepStars(game, t, 2) < 1);
+    const missing = mix.tables.filter((t) => stepStars(game, t, MIXED_STEP) < 1);
     return `Eerst "Door elkaar" bij tafel ${missing.join(', ')}`;
   }
 
@@ -81,7 +84,7 @@
           <button class="table" class:next={t === nextTable} onclick={() => (sfx.pop(), (open = t))}>
             {#if game.diplomas.includes(t)}<span class="medal" title="diploma"><UiIcon name="medal" size={22} /></span>{/if}
             <span class="num">{t}</span>
-            <span class="pips" aria-label="{total} van 15 sterren">
+            <span class="pips" aria-label="{total} van {STEPS.length * 3} sterren">
               {#each STEPS as _, i (i)}
                 <i class="pip s{stepStars(game, t, i)}"></i>
               {/each}
@@ -121,6 +124,20 @@
     {@const animal = DIPLOMA_ANIMAL[t]}
     {@const hasDiploma = game.diplomas.includes(t)}
     <Sheet title="Tafel van {t}" onclose={() => (open = null)}>
+      <h3 class="part">Vrij oefenen <small>geen sterren, wel {REWARD.practiceDone} tot {REWARD.practiceDone + REWARD.practicePerfect} muntjes</small></h3>
+      <div class="practice">
+        {#each PRACTICE as pr (pr.mode)}
+          <button class="pcard" onclick={() => start({ type: 'practice', table: t, mode: pr.mode })}>
+            <span class="idx sky"><UiIcon name={pr.mode === 'drag' ? 'move' : 'check'} size={24} /></span>
+            <span class="what">
+              <strong>{pr.name}</strong>
+              <small>{pr.desc}</small>
+            </span>
+            <span class="pgo"><UiIcon name="play" size={22} /></span>
+          </button>
+        {/each}
+      </div>
+      <h3 class="part">Op weg naar je diploma</h3>
       <ol class="steps">
         {#each STEPS as st, i (i)}
           {@const ok = stepUnlocked(game, t, i)}
@@ -172,6 +189,52 @@
 </div>
 
 <style>
+  .part {
+    display: flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 4px 10px;
+    margin: 4px 4px 10px;
+    font: 700 1.2rem var(--font);
+  }
+  .part small {
+    color: var(--ui-soft);
+    font: 600 0.95rem var(--font-body);
+  }
+  .practice {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 10px;
+    margin-bottom: 18px;
+  }
+  .pcard {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 14px;
+    border-radius: 18px;
+    background: var(--ui-paper);
+    text-align: left;
+    color: inherit;
+    transition: transform 0.1s;
+  }
+  .pcard:active {
+    transform: scale(0.98);
+  }
+  .idx.sky {
+    background: #d7ecfb;
+    color: #2f5d80;
+  }
+  .pgo {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    flex-shrink: 0;
+    border-radius: 50%;
+    background: var(--ui-sage);
+    color: #fff;
+  }
   .teaser {
     display: flex;
     align-items: center;

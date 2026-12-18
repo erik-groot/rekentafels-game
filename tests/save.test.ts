@@ -2,9 +2,16 @@ import { describe, expect, it } from 'vitest';
 import { emptySave, parseSave, pickNewer } from '../src/lib/save';
 
 describe('parseSave', () => {
+  it('haalt de oude stap Omgekeerd eruit en houdt de andere sterren', () => {
+    const old = parseSave({ v: 3, steps: { '4': [3, 2, 3, 1, 2], '6': [2, 1, 1, 0, 0] } })!;
+    expect(old.steps).toEqual({ '4': [3, 2, 3, 2], '6': [2, 1, 1, 0] });
+    // Een nieuw bestand wordt niet nog eens omgezet.
+    const again = parseSave(JSON.parse(JSON.stringify(old)))!;
+    expect(again.steps).toEqual(old.steps);
+  });
   it('vult ontbrekende velden aan en negeert rommel', () => {
     const s = parseSave({ coins: 12, bestStars: { '3': 2, '11': 3, x: 1, '4': 9 }, hearts: -5 });
-    expect(s).toMatchObject({ coins: 12, hearts: 0, steps: { '3': [1, 1, 2, 0, 0] }, sound: true, v: 3 });
+    expect(s).toMatchObject({ coins: 12, hearts: 0, steps: { '3': [1, 1, 2, 0] }, sound: true, v: 4 });
     expect(Object.keys(s!.steps)).toEqual(['3']);
   });
   it('leest voortgang, sommen en instellingen en negeert rommel', () => {
@@ -17,7 +24,7 @@ describe('parseSave', () => {
       pending: ['owl', 'draak'],
       animals: [{ id: 'a1', species: 'kitten', name: 'Mimi', area: 'woonkamer', love: 7 }],
     })!;
-    expect(s.steps).toEqual({ '7': [3, 2, 3, 0, 0] });
+    expect(s.steps).toEqual({ '7': [3, 2, 3, 0] });
     expect(s.diplomas).toEqual([7]);
     expect(s.facts).toEqual({ '3x7': { box: 4, last: 5, ms: 2000 } });
     expect(s.settings.order).toHaveLength(10);
