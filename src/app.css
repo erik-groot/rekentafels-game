@@ -169,10 +169,10 @@ button {
   --ui-soft: #7a6a5e;
   --ui-paper: #fffcf6;
   --ui-sand: #f4ecdd;
-  --ui-coral: #e07a5f;
+  --ui-coral: #d86f53; /* wit erop: >= 3:1 */
   --ui-coral-d: #b85c44;
-  --ui-sage: #81b29a;
-  --ui-sage-d: #5e8f77;
+  --ui-sage: #679b82; /* wit erop: >= 3:1 */
+  --ui-sage-d: #4f7d66;
   --ui-gold: #f2c14e;
   --ui-navy: #3d5a80;
   --ui-shadow: 0 8px 24px rgba(63, 50, 41, 0.18), 0 2px 4px rgba(63, 50, 41, 0.12);

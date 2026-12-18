@@ -36,6 +36,8 @@
   let result: (RoundOutcome & { stars: number; bonus: number; earned: number; correct: number; fast: number; mistakes: number }) | null =
     $state(null);
   let popupId = 0;
+  // Stoppen vragen we eerst na, zodat een per ongeluk getikt kruisje de ronde niet weggooit.
+  let quitting = $state(false);
 
   const q = $derived(queue[index]);
   const title = $derived(levelTitle(level));
@@ -54,9 +56,30 @@
     bubble = isDiploma ? 'Zet hem op!' : speedy ? 'Zo snel als je kunt!' : 'Daar gaan we!';
     mistakes = correctCount = fastCount = earnedInRound = streak = streakCoins = 0;
     result = null;
+    quitting = false;
     startedAt = performance.now();
   }
   start();
+
+  function askQuit() {
+    sfx.key();
+    // Nog niets beantwoord: gewoon terug.
+    if (index === 0 && feedback === 'none' && typed === '') onhome();
+    else quitting = true;
+  }
+
+  function keepPlaying() {
+    quitting = false;
+    // Tijd van het nadenken over stoppen telt niet mee voor de bliksem.
+    if (feedback === 'none') startedAt = performance.now();
+  }
+
+  function onkeydown(e: KeyboardEvent) {
+    // Een knop met focus handelt Enter zelf af.
+    if (e.target instanceof HTMLButtonElement) return;
+    if (quitting && e.key === 'Escape') keepPlaying();
+    else if (!quitting && feedback === 'wrong' && e.key === 'Enter') next();
+  }
 
   function digit(d: number) {
     if (feedback !== 'none' || typed.length >= 3) return;
@@ -153,6 +176,8 @@
   });
 </script>
 
+<svelte:window {onkeydown} />
+
 <div class="play">
   <svg class="backdrop" viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
     <defs>
@@ -171,7 +196,7 @@
   </svg>
 
   <header>
-    <button class="btn round paper" onpointerdown={onhome} aria-label="terug naar het huis">
+    <button class="btn round paper" onclick={askQuit} aria-label="stoppen met deze ronde">
       <svg viewBox="0 0 48 48" width="28" height="28"><path d="M12 12 L36 36 M36 12 L12 36" stroke="var(--ink)" stroke-width="6" stroke-linecap="round" /></svg>
     </button>
     <div class="progress" aria-label="voortgang">
@@ -218,7 +243,7 @@
                 {q.a} {q.a === 1 ? 'groepje' : 'groepjes'} van {q.b} is <strong>{q.a * q.b}</strong>{#if q.kind === 'missing'}, dus er mist een <strong>{q.a}</strong>{/if}
               </p>
               {#if q.a !== q.b && q.a * q.b > 0}<p class="flip">En andersom: {q.b} × {q.a} = {q.a * q.b}</p>{/if}
-              <button class="btn sky big" onpointerdown={next}>Verder</button>
+              <button class="btn sky big" onclick={next}>Verder</button>
             </div>
           {/if}
         {/if}
@@ -236,9 +261,22 @@
       </div>
     </section>
     <section class="right">
-      <NumPad disabled={feedback !== 'none'} ondigit={digit} onback={back} onok={ok} />
+      <NumPad disabled={feedback !== 'none' || quitting} ondigit={digit} onback={back} onok={ok} />
     </section>
   </main>
+
+  {#if quitting}
+    <div class="quit-backdrop">
+      <div class="quit" role="dialog" aria-modal="true" aria-labelledby="quit-title">
+        <h2 id="quit-title">Stoppen met deze ronde?</h2>
+        <p>Je muntjes hou je, maar de ronde telt dan niet mee.</p>
+        <div class="quit-actions">
+          <button class="btn mint big" onclick={keepPlaying}>Doorgaan</button>
+          <button class="btn paper big" onclick={onhome}>Stoppen</button>
+        </div>
+      </div>
+    </div>
+  {/if}
 
   {#if result}
     <RoundResult
@@ -472,6 +510,42 @@
     border-left: 3.5px solid var(--ink);
     border-bottom: 3.5px solid var(--ink);
     transform: translateY(-50%) rotate(45deg);
+  }
+
+  .quit-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 30;
+    display: grid;
+    place-items: center;
+    padding: 20px;
+    background: rgba(91, 58, 41, 0.35);
+  }
+  .quit {
+    width: min(100%, 480px);
+    padding: 28px 28px 32px;
+    border-radius: 36px;
+    background: var(--paper);
+    border: var(--line) solid var(--ink);
+    box-shadow: 0 10px 0 var(--ink);
+    text-align: center;
+    animation: rise 0.25s ease;
+  }
+  .quit h2 {
+    margin: 0 0 8px;
+    font-size: 1.9rem;
+    font-weight: 650;
+  }
+  .quit p {
+    margin: 0 0 22px;
+    font-size: 1.2rem;
+    color: #8a6a55;
+  }
+  .quit-actions {
+    display: flex;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 14px;
   }
 
   @media (max-aspect-ratio: 1/1) {
