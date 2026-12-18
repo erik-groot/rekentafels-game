@@ -52,7 +52,7 @@ launchctl bootstrap "gui/$(id -u)" "$PLIST"
 sleep 1
 if curl -fsS "http://127.0.0.1:$PORT/api/health" >/dev/null; then
   echo "✓ Tafelspel draait op http://127.0.0.1:$PORT"
-  echo "  Volgende stap: tailscale serve --bg $PORT   (zie docs/HOSTING.md)"
+  echo "  Volgende stap: tailscale serve --bg --https=8446 http://127.0.0.1:$PORT   (zie docs/HOSTING.md)"
 else
   echo "Server reageert nog niet; kijk in $APP_DIR/logs/server.log" >&2
   exit 1

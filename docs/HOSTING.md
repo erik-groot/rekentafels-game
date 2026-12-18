@@ -25,20 +25,29 @@ Dit script:
 
 ## 2. Via Tailscale beschikbaar maken (eenmalig)
 
+De app krijgt een eigen HTTPS-poort, **8446**, en is alleen binnen het tailnet bereikbaar:
+
 ```bash
-tailscale serve --bg 3000
+tailscale serve --bg --https=8446 http://127.0.0.1:3000
 ```
 
-> Komt `tailscale` niet als commando? Bij de App Store-versie van Tailscale staat het hier:
-> `/Applications/Tailscale.app/Contents/MacOS/Tailscale serve --bg 3000`
+> **Niet** `tailscale serve --bg 3000` gebruiken. Dat zet de app op het hoofdadres (poort 443).
+> Op de Mac Mini draait daar al een andere app, en dat adres staat via Funnel open voor het
+> internet. Poort 8443 t/m 8445 zijn ook al in gebruik. Kijk vóór een wijziging altijd eerst met
+> `tailscale serve status` welke poorten bezet zijn.
 
-Met `tailscale serve status` zie je het adres, iets als
-`https://mac-mini.jouw-tailnet.ts.net`. Deze instelling blijft bewaard, ook na een herstart.
+> Komt `tailscale` niet als commando? Bij de App Store-versie van Tailscale staat het hier:
+> `/Applications/Tailscale.app/Contents/MacOS/Tailscale serve --bg --https=8446 http://127.0.0.1:3000`
+
+Het adres is dan **https://eriks-mac-mini.tail7562f2.ts.net:8446**. In `tailscale serve status`
+staat het met `(tailnet only)` erachter. Deze instelling blijft bewaard, ook na een herstart.
+
+Weer uitzetten: `tailscale serve --https=8446 off`.
 
 ## 3. Op de iPad zetten
 
 1. Zet Tailscale aan op de iPad.
-2. Open het `https://…ts.net`-adres in **Safari**.
+2. Open **https://eriks-mac-mini.tail7562f2.ts.net:8446** in **Safari** (let op de `:8446`).
 3. Tik op het deel-icoon en kies **Zet op beginscherm**.
 4. Open de app vanaf het beginscherm. Hij opent schermvullend, zonder Safari-balken.
 
@@ -58,6 +67,7 @@ verschijnt dan de knop **"Nieuwe versie! Tik om bij te werken"**.
 
 | Wat | Waar |
 |---|---|
+| Adres (alleen tailnet) | `https://eriks-mac-mini.tail7562f2.ts.net:8446` → `127.0.0.1:3000` |
 | Back-up van de voortgang | `data/speler.json` (neem mee in je Time Machine-back-up) |
 | Serverlog | `logs/server.log` |
 | Server herstarten | `launchctl kickstart -k gui/$(id -u)/nl.tafelspel` |
