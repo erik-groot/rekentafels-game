@@ -17,16 +17,16 @@ Een rekenspel voor de iPad (groep 4) waarin je met tafelsommen muntjes verdient 
 ## 2. De leercurve
 
 ### 2.1 Stappen per tafel
-Elke tafel (1 t/m 10) heeft 4 officiële stappen op weg naar het diploma. Elke stap haal je met
-1 tot 3 sterren. (Tot dec 2026 was er ook een stap **Omgekeerd**, ? × 4 = 28. Die is eruit;
-sterren die al gehaald waren bij de andere stappen blijven staan.)
+Elke tafel (1 t/m 10) heeft 5 officiële stappen op weg naar het diploma. Elke stap haal je met
+1 tot 3 sterren.
 
 | Stap | Naam | Wat | Voorbeeld |
 |---|---|---|---|
 | 1 | **Snappen** | Tafel als groepjes, met plaatjes | 3 mandjes met 4 eendjes = ? |
 | 2 | **Op volgorde** | De tafel van boven naar beneden | 1×4, 2×4, 3×4 … |
 | 3 | **Door elkaar** | Dezelfde tafel, willekeurige volgorde | 7×4, 2×4, 9×4 … |
-| 4 | **Vlot** | Door elkaar en snel (een bliksemster bij antwoord binnen ~4 s) | geen aftellende klok, alleen een bonus |
+| 4 | **Omgekeerd** | Ontbrekend getal (een opstapje naar delen) | ? × 4 = 28 |
+| 5 | **Vlot** | Door elkaar en snel (een bliksemster bij antwoord binnen ~4 s) | geen aftellende klok, alleen een bonus |
 
 **Tafeldiploma:** de hele tafel door elkaar, foutloos. Dat levert een grote beloning op (zie §3).
 

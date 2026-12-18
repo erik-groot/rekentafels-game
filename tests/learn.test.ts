@@ -37,12 +37,10 @@ describe('stappen per tafel', () => {
     const r = buildRound({ type: 'step', table: 3, step: 1 }, empty(), NOW);
     expect(r.map((q) => q.a)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
   });
-  it('er zijn vier stappen: Omgekeerd zit er niet meer in', () => {
-    expect(STEPS.map((s) => s.name)).toEqual(['Snappen', 'Op volgorde', 'Door elkaar', 'Vlot']);
-    for (let step = 0; step < STEPS.length; step++) {
-      const r = buildRound({ type: 'step', table: 6, step }, empty(), NOW, seeded());
-      expect(r.some((q) => q.kind === 'missing')).toBe(false);
-    }
+  it('stap 4 (Omgekeerd) vraagt het ontbrekende getal', () => {
+    expect(STEPS.map((s) => s.name)).toEqual(['Snappen', 'Op volgorde', 'Door elkaar', 'Omgekeerd', 'Vlot']);
+    const r = buildRound({ type: 'step', table: 6, step: 3 }, empty(), NOW, seeded());
+    expect(r.every((q) => q.kind === 'missing')).toBe(true);
     expect(answerOf({ a: 7, b: 6, kind: 'missing' })).toBe(7);
     expect(answerOf({ a: 7, b: 6, kind: 'normal' })).toBe(42);
   });
@@ -54,7 +52,7 @@ describe('stappen per tafel', () => {
   });
   it('door elkaar: herhaalt lastige sommen uit eerdere tafels (~30%)', () => {
     const p = empty();
-    p.steps['2'] = [3, 3, 3, 0];
+    p.steps['2'] = [3, 3, 3, 0, 0];
     for (let a = 1; a <= 10; a++) p.facts[factKey(a, 2)] = { box: a <= 4 ? 0 : 4, last: NOW, ms: 3000 };
     const r = buildRound({ type: 'step', table: 7, step: 2 }, p, NOW, seeded(3));
     expect(r).toHaveLength(10);
@@ -66,12 +64,12 @@ describe('stappen per tafel', () => {
     const p = empty();
     expect(stepUnlocked(p, 5, 0)).toBe(true);
     expect(stepUnlocked(p, 5, 1)).toBe(false);
-    p.steps['5'] = [1, 0, 0, 0];
+    p.steps['5'] = [1, 0, 0, 0, 0];
     expect(stepUnlocked(p, 5, 1)).toBe(true);
     expect(diplomaUnlocked(p, 5)).toBe(false);
-    p.steps['5'] = [1, 1, 1, 0];
+    p.steps['5'] = [1, 1, 1, 0, 1];
     expect(diplomaUnlocked(p, 5)).toBe(false);
-    p.steps['5'] = [1, 1, 1, 1];
+    p.steps['5'] = [1, 1, 1, 1, 1];
     expect(diplomaUnlocked(p, 5)).toBe(true);
   });
 });
@@ -81,7 +79,7 @@ describe('gemengde levels', () => {
     const p = empty();
     const mix1 = MIXES[0];
     expect(mixUnlocked(p, mix1)).toBe(false);
-    for (const t of mix1.tables) p.steps[String(t)] = [1, 1, 1, 0];
+    for (const t of mix1.tables) p.steps[String(t)] = [1, 1, 1, 0, 0];
     expect(mixUnlocked(p, mix1)).toBe(true);
   });
   it('gebruiken alleen sommen uit de tafels van de mix', () => {
@@ -120,8 +118,8 @@ describe('beheersing (Leitner)', () => {
 
 describe('sterren en voortgang', () => {
   it('Vlot telt ook de bliksemantwoorden', () => {
-    expect(roundStars({ type: 'step', table: 3, step: 3 }, 0, 9, 10)).toBe(3);
-    expect(roundStars({ type: 'step', table: 3, step: 3 }, 0, 3, 10)).toBe(1);
+    expect(roundStars({ type: 'step', table: 3, step: 4 }, 0, 9, 10)).toBe(3);
+    expect(roundStars({ type: 'step', table: 3, step: 4 }, 0, 3, 10)).toBe(1);
     expect(roundStars({ type: 'step', table: 3, step: 2 }, 0, 0, 10)).toBe(3);
   });
   it('telt alleen nieuwe sterren', () => {
@@ -140,7 +138,7 @@ describe('sterren en voortgang', () => {
   it('stelt de volgende oefening voor in de schoolvolgorde', () => {
     const p = empty();
     expect(nextLevel(p)).toEqual({ type: 'step', table: 1, step: 0 });
-    p.steps['1'] = [3, 3, 3, 3];
+    p.steps['1'] = [3, 3, 3, 3, 3];
     expect(nextLevel(p)).toEqual({ type: 'diploma', table: 1 });
     p.diplomas.push(1);
     expect(nextLevel(p)).toEqual({ type: 'step', table: 2, step: 0 });

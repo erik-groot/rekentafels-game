@@ -25,18 +25,18 @@ export interface StepDef {
   desc: string;
 }
 
-/** De vier stappen per tafel, op weg naar het diploma. ("Omgekeerd", ? × 4 = 28, is er
- *  sinds dec 2026 uit.) */
+/** De vijf stappen per tafel, op weg naar het diploma. */
 export const STEPS: StepDef[] = [
   { name: 'Snappen', short: 'Groepjes', desc: 'De tafel als groepjes, met plaatjes' },
   { name: 'Op volgorde', short: 'Rijtje', desc: 'De tafel van boven naar beneden' },
   { name: 'Door elkaar', short: 'Mix', desc: 'Dezelfde tafel, door elkaar' },
+  { name: 'Omgekeerd', short: '? ×', desc: 'Welk getal mist er?' },
   { name: 'Vlot', short: 'Bliksem', desc: 'Door elkaar en snel, voor bliksemsterren' },
 ];
 /** Index van "Door elkaar": die stap opent de mixen. */
 export const MIXED_STEP = 2;
 /** Index van "Vlot", de snelheidsstap. */
-export const FAST_STEP = 3;
+export const FAST_STEP = 4;
 
 export type PracticeMode = 'drag' | 'choice';
 
@@ -89,7 +89,7 @@ export interface FactStat {
 }
 
 export interface Progress {
-  /** sterren per stap per tafel: steps["7"] = [3, 2, 0, 0] */
+  /** sterren per stap per tafel: steps["7"] = [3, 2, 0, 0, 0] */
   steps: Record<string, number[]>;
   diplomas: number[];
   mixStars: Record<string, number>;
@@ -215,6 +215,8 @@ export function buildRound(level: Level, p: Progress, now = Date.now(), rng: Rng
         return own('groups');
       case 1:
         return range10().map((a) => ({ a, b, kind: 'normal' }));
+      case 3:
+        return own('missing');
       default: {
         // Door elkaar en Vlot: ~70% deze tafel, ~30% herhaling van eerdere tafels.
         const reviews = reviewFacts(p, [b], 3, now, rng);

@@ -36,7 +36,7 @@ export interface Settings {
 }
 
 export interface SaveData {
-  v: 4;
+  v: 3;
   updatedAt: number;
   coins: number;
   hearts: number;
@@ -52,7 +52,7 @@ export interface SaveData {
   placed: Partial<Record<AreaId, PlacedDecor[]>>;
 
   // --- leren ---
-  /** sterren per stap per tafel: steps["7"] = [3, 2, 0, 0] (Snappen, Op volgorde, Door elkaar, Vlot) */
+  /** sterren per stap per tafel: steps["7"] = [3, 2, 0, 0, 0] (Snappen, Op volgorde, Door elkaar, Omgekeerd, Vlot) */
   steps: Record<string, number[]>;
   diplomas: number[];
   mixStars: Record<string, number>;
@@ -67,7 +67,7 @@ export interface SaveData {
 
 export function emptySave(): SaveData {
   return {
-    v: 4,
+    v: 3,
     updatedAt: 0,
     coins: 0,
     hearts: 0,
@@ -178,20 +178,20 @@ export function parseSave(raw: unknown): SaveData | null {
 
   // Leervoortgang. Versie 1 en 2 hadden alleen "beste sterren per tafel" (dat was
   // de tafel door elkaar): die tellen als stap 3, en de stappen ervoor als gehaald.
-  // Tot en met versie 3 waren er vijf stappen; "Omgekeerd" (de vierde) is eruit,
-  // de sterren van de andere stappen blijven staan.
+  // Een kort uitgeprobeerde versie 4 had vier stappen (zonder Omgekeerd): daar
+  // komt Omgekeerd weer tussen, zonder sterren.
   const steps: Record<string, number[]> = {};
-  const fiveSteps = num(raw.v, 0) < 4;
-  const keep = fiveSteps ? [0, 1, 2, 4] : STEPS.map((_, i) => i);
+  const fourSteps = raw.v === 4;
   if (isObj(raw.steps)) {
     for (const [k, row] of Object.entries(raw.steps)) {
       if (!isTable(Number(k)) || !Array.isArray(row)) continue;
-      steps[k] = keep.map((i) => Math.min(3, int(row[i], 0)));
+      const cells = fourSteps ? [row[0], row[1], row[2], 0, row[3]] : row;
+      steps[k] = STEPS.map((_, i) => Math.min(3, int(cells[i], 0)));
     }
   } else if (isObj(raw.bestStars)) {
     for (const [k, val] of Object.entries(raw.bestStars)) {
       const n = int(val, 0);
-      if (isTable(Number(k)) && n >= 1 && n <= 3) steps[k] = [1, 1, n, 0];
+      if (isTable(Number(k)) && n >= 1 && n <= 3) steps[k] = [1, 1, n, 0, 0];
     }
   }
 
@@ -218,7 +218,7 @@ export function parseSave(raw: unknown): SaveData | null {
   };
 
   const out: SaveData = {
-    v: 4,
+    v: 3,
     updatedAt: num(raw.updatedAt, 0),
     coins: int(raw.coins, base.coins),
     hearts: int(raw.hearts, base.hearts),
