@@ -1,15 +1,17 @@
 <script lang="ts">
   // Plakboek: je eigen dieren (met paspoort) en alle dieren die je kunt verzamelen.
-  import AnimalSprite from '../art/AnimalSprite.svelte';
+  import AnimalSprite, { type Reaction } from '../art/AnimalSprite.svelte';
   import Coins from '../components/Coins.svelte';
+  import PassportDetails from '../components/PassportDetails.svelte';
   import Heart from '../components/icons/Heart.svelte';
   import UiIcon from '../components/icons/UiIcon.svelte';
   import Sheet from '../components/Sheet.svelte';
   import { areaDef, DIPLOMA_ANIMAL, homesFor, MIX_ANIMAL, SPECIES, speciesDef, theName, type SpeciesDef } from '../lib/catalog';
   import { game, moveAnimal, renameAnimal } from '../lib/game.svelte';
-  import { friendship, nextFriendship, PETS_PER_DAY } from '../lib/goals';
+  import { friendship, nextFriendship } from '../lib/goals';
   import { mixDef } from '../lib/learn';
   import { sfx } from '../lib/sound';
+  import { royalToday, trickDef, type TrickId } from '../lib/village';
   import { hasRoomFor } from '../lib/world';
   import type { OwnedAnimal } from '../lib/save';
 
@@ -19,6 +21,8 @@
   let openId: string | null = $state(null);
   let draft = $state('');
   let message = $state('');
+  let react: Reaction | null = $state(null);
+  const royal = $derived(royalToday(game, new Date()));
 
   const open = $derived(game.animals.find((a) => a.id === openId) ?? null);
   const ownedCount = (sp: SpeciesDef['id']) => game.animals.filter((a) => a.species === sp).length;
@@ -27,6 +31,7 @@
   function show(a: OwnedAnimal) {
     sfx.pop();
     openId = a.id;
+    react = null;
     draft = a.name;
     message = '';
   }
@@ -43,6 +48,11 @@
     const r = moveAnimal(open.id, area);
     message = r.ok ? `${open.name} woont nu in ${theName(area)}.` : r.reason;
     if (r.ok) sfx.pop();
+  }
+
+  function showTrick(t: TrickId) {
+    sfx.pop();
+    react = { n: (react?.n ?? 0) + 1, kind: 'trick', trick: t, text: trickDef(t).name + '!' };
   }
 
   function howToGet(s: SpeciesDef): string {
@@ -75,7 +85,7 @@
         {#each game.animals as a (a.id)}
           {@const lvl = friendship(a.love)}
           <button class="card" onclick={() => show(a)}>
-            <span class="art"><AnimalSprite species={a.species} width={120} still /></span>
+            <span class="art"><AnimalSprite species={a.species} width={120} wear={a.wear} crown={royal === a.id} still /></span>
             <strong>{a.name}</strong>
             <small>{speciesDef(a.species).label} · {areaDef(a.area).name}</small>
             <span class="hearts" aria-label="vriendschap {lvl} van 5">
@@ -105,7 +115,7 @@
     {@const homes = homesFor(open.species).filter((h) => h !== open.area && game.areas.includes(h))}
     <Sheet title="Paspoort" onclose={() => (openId = null)}>
       <div class="passport">
-        <div class="photo"><AnimalSprite species={open.species} width={170} happy /></div>
+        <div class="photo"><AnimalSprite species={open.species} width={170} wear={open.wear} crown={royal === open.id} tricks={open.tricks} {react} /></div>
         <div class="info">
           <label>
             <span>Naam</span>
@@ -121,7 +131,7 @@
             </span>
             <small>
               {#if next === null}Allerbeste vrienden!
-              {:else}Nog {next - open.love} aaitjes tot het volgende hartje. Aai {open.name} in het huis (tot {PETS_PER_DAY}× per dag).{/if}
+              {:else}Nog {next - open.love} hartjes tot het volgende niveau. Aaien, voeren, verzorgen en spelen geeft hartjes.{/if}
             </small>
           </div>
           {#if homes.length}
@@ -137,6 +147,7 @@
           {#if message}<p class="msg">{message}</p>{/if}
         </div>
       </div>
+      <PassportDetails animal={open} ontrick={showTrick} />
     </Sheet>
   {/if}
 </div>
