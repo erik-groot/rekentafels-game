@@ -2,6 +2,30 @@
 import { AREAS, DECOR, SPECIES, areaDef, decorDef, fitsArea, snapDecor, type AreaId, type DecorId, type Species } from './catalog';
 import { catchUpDiplomaRewards } from './goals';
 import { SCHOOL_ORDER, STEPS, TABLES, type FactStat } from './learn';
+import {
+  ACCESSORIES,
+  COOKIES,
+  FLAVORS,
+  ICINGS,
+  MAX_BASKET,
+  MAX_COMPANIONS,
+  MAX_SCOOPS,
+  PASS_ROWS,
+  PRODUCE,
+  STAMPS,
+  STICKERS,
+  TOPPINGS,
+  TRICKS,
+  type AccessoryId,
+  type BasketItem,
+  type Care,
+  type Produce,
+  type Slot,
+  type StampId,
+  type StickerId,
+  type TrickId,
+} from './village';
+import { moveHomeFromVillage } from './world';
 
 export interface OwnedAnimal {
   id: string;
@@ -13,6 +37,18 @@ export interface OwnedAnimal {
   /** dag (YYYY-MM-DD) en aantal aaitjes die dag, om het per dag te begrenzen */
   lovedDay: string;
   lovedToday: number;
+  /** wat het vandaag al gegeten en gedaan heeft (hartjesgrens per dag) */
+  care?: Care;
+  /** ontdekte lievelingen */
+  found?: ('ijs' | 'koek')[];
+  /** accessoires van de kapper */
+  wear?: Partial<Record<Slot, AccessoryId>>;
+  tricks?: TrickId[];
+  stickers?: StickerId[];
+  /** laatste check-up: kilo en centimeter */
+  weight?: number;
+  height?: number;
+  medals?: { goud: number; zilver: number };
 }
 
 /** Een voorwerp dat ergens staat. (x, y) zoals snapDecor het geeft. */
@@ -62,6 +98,27 @@ export interface SaveData {
   /** verdiende dieren die nog een plekje moeten krijgen */
   pending: Species[];
 
+  // --- het dorp ---
+  /** verblijven met een uitbouw (5 plekjes in plaats van 3) */
+  upgraded: AreaId[];
+  /** lekkers in je mandje */
+  basket: BasketItem[];
+  /** dieren die meegaan naar het dorp */
+  companions: string[];
+  /** gekochte accessoires (elk dier mag ze op) */
+  accessories: AccessoryId[];
+  /** Dorpspas: stempels, verdiende cadeaus en welke cadeaus al getoond zijn */
+  stamps: StampId[];
+  passGifts: DecorId[];
+  passSeen: DecorId[];
+  /** boerderij: wat er vandaag al geoogst is, en wat ooit */
+  farm: { day: string; done: Produce[] };
+  harvested: Produce[];
+  books: string[];
+  constellations: string[];
+  /** koning(in) van de dag */
+  royal?: { id: string; day: string };
+
   settings: Settings;
 }
 
@@ -88,6 +145,17 @@ export function emptySave(): SaveData {
     mixStars: {},
     facts: {},
     pending: [],
+    upgraded: [],
+    basket: [],
+    companions: [],
+    accessories: [],
+    stamps: [],
+    passGifts: [],
+    passSeen: [],
+    farm: { day: '', done: [] },
+    harvested: [],
+    books: [],
+    constellations: [],
     settings: { order: [...SCHOOL_ORDER], hidden: [], houseName: 'Het Dierenhuis', music: false },
   };
 }
@@ -98,6 +166,75 @@ const int = (x: unknown, fallback: number) => Math.floor(num(x, fallback));
 const isObj = (x: unknown): x is Record<string, unknown> => !!x && typeof x === 'object' && !Array.isArray(x);
 const str = (x: unknown, fallback: string, max = 40) => (typeof x === 'string' ? x.slice(0, max) : fallback);
 const isTable = (x: unknown): x is number => typeof x === 'number' && TABLES.includes(x);
+
+const oneOf = <T extends string>(list: readonly { id: T }[]) => {
+  const ids = new Set<string>(list.map((x) => x.id));
+  return (x: unknown): x is T => typeof x === 'string' && ids.has(x);
+};
+const isFlavor = oneOf(FLAVORS);
+const isTopping = oneOf(TOPPINGS);
+const isCookie = oneOf(COOKIES);
+const isIcing = oneOf(ICINGS);
+const isProduce = oneOf(PRODUCE);
+const isAccessory = oneOf(ACCESSORIES);
+const isTrick = oneOf(TRICKS);
+const isSticker = oneOf(STICKERS);
+const isStamp = oneOf(STAMPS);
+const SLOTS = ['head', 'face', 'neck'] as const;
+const strList = (x: unknown, max = 60, len = 30) =>
+  Array.isArray(x) ? [...new Set(x.filter((v): v is string => typeof v === 'string').map((v) => v.slice(0, len)))].slice(0, max) : [];
+const listOf = <T>(x: unknown, ok: (v: unknown) => v is T): T[] => (Array.isArray(x) ? [...new Set(x.filter(ok))] : []);
+
+/** Het dorpsdeel van een dier: alles optioneel, rommel valt weg. */
+function parseAnimalExtras(a: Record<string, unknown>): Partial<OwnedAnimal> {
+  const out: Partial<OwnedAnimal> = {};
+  if (isObj(a.care) && typeof a.care.day === 'string')
+    out.care = { day: a.care.day.slice(0, 10), treats: int(a.care.treats, 0), done: strList(a.care.done, 20) };
+  const found = listOf(a.found, (v): v is 'ijs' | 'koek' => v === 'ijs' || v === 'koek');
+  if (found.length) out.found = found;
+  if (isObj(a.wear)) {
+    const wear: Partial<Record<Slot, AccessoryId>> = {};
+    for (const slot of SLOTS) {
+      const id = a.wear[slot];
+      if (isAccessory(id) && ACCESSORIES.find((x) => x.id === id)!.slot === slot) wear[slot] = id;
+    }
+    if (Object.keys(wear).length) out.wear = wear;
+  }
+  const tricks = listOf(a.tricks, isTrick);
+  if (tricks.length) out.tricks = tricks;
+  const stickers = listOf(a.stickers, isSticker);
+  if (stickers.length) out.stickers = stickers;
+  if (typeof a.weight === 'number' && a.weight > 0) out.weight = int(a.weight, 0);
+  if (typeof a.height === 'number' && a.height > 0) out.height = int(a.height, 0);
+  if (isObj(a.medals)) out.medals = { goud: int(a.medals.goud, 0), zilver: int(a.medals.zilver, 0) };
+  return out;
+}
+
+function parseBasket(x: unknown): BasketItem[] {
+  if (!Array.isArray(x)) return [];
+  const out: BasketItem[] = [];
+  let units = 0;
+  for (const b of x) {
+    if (!isObj(b) || units >= MAX_BASKET) continue;
+    if (b.kind === 'ijs') {
+      const scoops = Array.isArray(b.scoops) ? b.scoops.filter(isFlavor).slice(0, MAX_SCOOPS) : [];
+      if (!scoops.length) continue;
+      out.push({ kind: 'ijs', cone: b.cone === 'bakje' ? 'bakje' : 'hoorntje', scoops, topping: isTopping(b.topping) ? b.topping : 'geen' });
+      units += 1;
+    } else if (b.kind === 'koek' && isCookie(b.shape)) {
+      const n = Math.min(int(b.n, 0), MAX_BASKET - units);
+      if (n < 1) continue;
+      out.push({ kind: 'koek', shape: b.shape, icing: isIcing(b.icing) ? b.icing : 'wit', n });
+      units += n;
+    } else if (b.kind === 'oogst' && isProduce(b.what)) {
+      const n = Math.min(int(b.n, 0), MAX_BASKET - units);
+      if (n < 1) continue;
+      out.push({ kind: 'oogst', what: b.what, n });
+      units += n;
+    }
+  }
+  return out;
+}
 
 const AREA_IDS = new Set<string>(AREAS.map((a) => a.id));
 const DECOR_IDS = new Set<string>(DECOR.map((d) => d.id));
@@ -135,6 +272,7 @@ export function parseSave(raw: unknown): SaveData | null {
                 love: int(a.love, 0),
                 lovedDay: str(a.lovedDay, '', 10),
                 lovedToday: int(a.lovedToday, 0),
+                ...parseAnimalExtras(a),
               },
             ]
           : [],
@@ -172,7 +310,8 @@ export function parseSave(raw: unknown): SaveData | null {
       ids.add(key);
       used[id] = (used[id] ?? 0) + 1;
       const pos = snapDecor(item, e.x, e.y);
-      (placed[area as AreaId] ??= []).push({ id: key, item: id, ...pos, ...(e.flip === true ? { flip: true } : {}) });
+      const list = (placed[area as AreaId] ??= []);
+      list.push({ id: key, item: id, ...pos, ...(e.flip === true ? { flip: true } : {}) });
     }
   }
 
@@ -208,6 +347,13 @@ export function parseSave(raw: unknown): SaveData | null {
 
   const pending = Array.isArray(raw.pending) ? (raw.pending as unknown[]).filter((s): s is Species => SPECIES_IDS.has(s as string)) : [];
 
+  const animalIds = new Set(animals.map((a) => a.id));
+  const isGift = (x: unknown): x is DecorId => PASS_ROWS.some((r) => r.gift === x);
+  const farm = isObj(raw.farm) && typeof raw.farm.day === 'string' ? { day: raw.farm.day.slice(0, 10), done: listOf(raw.farm.done, isProduce) } : base.farm;
+  const royal = isObj(raw.royal) && typeof raw.royal.id === 'string' && animalIds.has(raw.royal.id) && typeof raw.royal.day === 'string'
+    ? { id: raw.royal.id, day: raw.royal.day.slice(0, 10) }
+    : undefined;
+
   const rs = isObj(raw.settings) ? raw.settings : {};
   const order = Array.isArray(rs.order) ? [...new Set((rs.order as unknown[]).filter(isTable))] : [];
   const settings: Settings = {
@@ -235,10 +381,24 @@ export function parseSave(raw: unknown): SaveData | null {
     mixStars,
     facts,
     pending,
+    upgraded: listOf(raw.upgraded, (x): x is AreaId => AREA_IDS.has(x as string) && !areaDef(x as AreaId).village && areas.includes(x as AreaId)),
+    basket: parseBasket(raw.basket),
+    companions: strList(raw.companions, MAX_COMPANIONS).filter((id) => animalIds.has(id)),
+    accessories: listOf(raw.accessories, isAccessory).filter((id) => !ACCESSORIES.find((x) => x.id === id)!.host),
+    stamps: listOf(raw.stamps, isStamp),
+    passGifts: listOf(raw.passGifts, isGift),
+    passSeen: listOf(raw.passSeen, isGift),
+    farm,
+    harvested: listOf(raw.harvested, isProduce),
+    books: strList(raw.books, 40),
+    constellations: strList(raw.constellations, 40),
+    ...(royal ? { royal } : {}),
     settings,
   };
   // Diplomabeloningen zijn veranderd (dec 2026): wie al diploma's had, krijgt de nieuwe alsnog.
   catchUpDiplomaRewards(out);
+  // Sinds dec 2026 woont er niemand meer in het dorp: wie er woonde, verhuist naar huis.
+  moveHomeFromVillage(out);
   return out;
 }
 

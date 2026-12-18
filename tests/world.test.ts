@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { AREAS, DECOR, DECOR_GROUPS, FLOOR_ZONE, WALL_ZONE, areaDef, fitsArea, snapDecor, decorDef } from '../src/lib/catalog';
+import { AREAS, DECOR, DECOR_GROUPS, FLOOR_ZONE, WALL_ZONE, animalSpots, areaDef, fitsArea, snapDecor, decorDef, upgradePrice } from '../src/lib/catalog';
 import { emptySave } from '../src/lib/save';
-import { available, buyAnimal, buyArea, buyDecor, flipDecor, freeHomes, moveDecor, placeDecor, removeDecor } from '../src/lib/world';
+import { available, buyAnimal, buyArea, buyDecor, buyUpgrade, capacity, flipDecor, freeHomes, moveDecor, placeDecor, removeDecor } from '../src/lib/world';
 
 const rich = () => ({ ...emptySave(), coins: 1000 });
 
@@ -20,20 +20,18 @@ describe('verblijven bouwen', () => {
 });
 
 describe('dieren kopen', () => {
-  it('een konijntje kan pas als de tuin er is', () => {
+  it('elk dier mag in elke kamer en elk buitenverblijf thuis', () => {
     const s = rich();
-    expect(freeHomes(s, 'bunny')).toEqual([]);
-    expect(buyAnimal(s, 'bunny', 'tuin').ok).toBe(false);
     buyArea(s, 'tuin');
-    expect(buyAnimal(s, 'bunny', 'tuin').ok).toBe(true);
-    expect(s.animals.at(-1)).toMatchObject({ species: 'bunny', area: 'tuin', name: 'Pluis' });
-  });
-  it('een kitten mag in elke kamer, maar niet buiten', () => {
-    const s = rich();
     buyArea(s, 'keuken');
-    buyArea(s, 'tuin');
-    expect(freeHomes(s, 'kitten')).toEqual(['woonkamer', 'keuken']);
-    expect(buyAnimal(s, 'kitten', 'tuin').ok).toBe(false);
+    expect(freeHomes(s, 'bunny')).toEqual(['woonkamer', 'tuin', 'keuken']);
+    expect(buyAnimal(s, 'duckling', 'keuken').ok).toBe(true);
+    expect(buyAnimal(s, 'kitten', 'tuin').ok).toBe(true);
+    expect(s.animals.at(-1)).toMatchObject({ species: 'kitten', area: 'tuin' });
+  });
+  it('maar niet in een verblijf dat er nog niet is', () => {
+    const s = rich();
+    expect(buyAnimal(s, 'bunny', 'tuin')).toEqual({ ok: false, reason: 'Daar is geen plek meer.' });
   });
   it('een verblijf raakt vol', () => {
     const s = rich();
@@ -45,6 +43,44 @@ describe('dieren kopen', () => {
     const s = rich();
     buyAnimal(s, 'kitten', 'woonkamer');
     expect(s.animals.map((a) => a.name)).toEqual(['Mimi', 'Saartje']);
+  });
+});
+
+describe('uitbouw', () => {
+  it('maakt van 3 plekjes er 5', () => {
+    const s = rich();
+    expect(capacity(s, 'woonkamer')).toBe(3);
+    expect(buyUpgrade(s, 'woonkamer').ok).toBe(true);
+    expect(capacity(s, 'woonkamer')).toBe(5);
+    expect(s.coins).toBe(1000 - upgradePrice(areaDef('woonkamer')));
+    expect(buyUpgrade(s, 'woonkamer')).toEqual({ ok: false, reason: 'Dit is al groot.' });
+    for (let i = 0; i < 4; i++) expect(buyAnimal(s, 'hamster', 'woonkamer').ok).toBe(true);
+    expect(buyAnimal(s, 'hamster', 'woonkamer').ok).toBe(false);
+  });
+  it('kan alleen bij een verblijf dat er al is, en niet in het dorp', () => {
+    const s = rich();
+    expect(buyUpgrade(s, 'tuin')).toEqual({ ok: false, reason: 'Bouw dit eerst.' });
+    buyArea(s, 'bakkerij');
+    expect(buyUpgrade(s, 'bakkerij').ok).toBe(false);
+  });
+  it('kost tussen 80 en 150 muntjes', () => {
+    for (const a of AREAS.filter((a) => !a.village)) {
+      expect(upgradePrice(a), a.id).toBeGreaterThanOrEqual(80);
+      expect(upgradePrice(a), a.id).toBeLessThanOrEqual(150);
+    }
+  });
+});
+
+describe('plekjes voor dieren', () => {
+  it('verdeelt de dieren over het zichtbare stuk', () => {
+    const spots = animalSpots(areaDef('woonkamer'), 5, 400, 1200);
+    expect(spots).toHaveLength(5);
+    for (const p of spots) {
+      expect(p.cx).toBeGreaterThanOrEqual(400);
+      expect(p.cx).toBeLessThanOrEqual(1200);
+    }
+    expect(spots.map((p) => p.cx)).toEqual([...spots.map((p) => p.cx)].sort((a, b) => a - b));
+    expect(animalSpots(areaDef('tuin'), 1)[0].cx).toBe(800);
   });
 });
 
@@ -131,27 +167,6 @@ describe('winkel', () => {
   });
 });
 
-describe('catalogus', () => {
-  it('elk buitendier heeft een bestaand buitenverblijf', async () => {
-    const { SPECIES, areaDef, residentsOf } = await import('../src/lib/catalog');
-    for (const s of SPECIES.filter((s) => s.home !== 'binnen' && s.home !== 'overal')) {
-      const a = areaDef(s.home as Parameters<typeof areaDef>[0]);
-      expect(a?.kind, s.id).toBe('outdoor');
-    }
-    for (const a of AREAS) expect(residentsOf(a).length, a.id).toBeGreaterThan(0);
-  });
-  it('nieuwe dieren kunnen in bos en Australië wonen', () => {
-    const s = rich();
-    expect(buyArea(s, 'bos').ok).toBe(true);
-    expect(buyAnimal(s, 'squirrel', 'bos').ok).toBe(true);
-    expect(buyAnimal(s, 'glider', 'bos').ok).toBe(true);
-    expect(buyAnimal(s, 'koala', 'bos').ok).toBe(false);
-    expect(buyArea(s, 'australie').ok).toBe(true);
-    expect(buyAnimal(s, 'joey', 'australie').ok).toBe(true);
-    expect(buyAnimal(s, 'koala', 'australie').ok).toBe(true);
-  });
-});
-
 describe('namen van verblijven', () => {
   it('gebruikt het juiste lidwoord', async () => {
     const { theName } = await import('../src/lib/catalog');
@@ -162,22 +177,29 @@ describe('namen van verblijven', () => {
 });
 
 describe('het dorp', () => {
-  it('elk dier mag in een dorpsgebouw wonen', async () => {
-    const { SPECIES, VILLAGE_AREAS, homesFor, residentsOf } = await import('../src/lib/catalog');
-    expect(VILLAGE_AREAS.length).toBeGreaterThanOrEqual(8);
-    for (const sp of SPECIES) for (const a of VILLAGE_AREAS) expect(homesFor(sp.id), `${sp.id} in ${a.id}`).toContain(a.id);
-    for (const a of VILLAGE_AREAS) expect(residentsOf(a).length).toBe(SPECIES.filter((s) => !s.exclusive).length);
+  it('heeft gebouwen in buurtjes, elk met iets te doen', async () => {
+    const { VILLAGE_AREAS, STREETS } = await import('../src/lib/catalog');
+    expect(VILLAGE_AREAS.length).toBe(12);
+    for (const a of VILLAGE_AREAS) {
+      expect(a.activity, a.id).toBeTruthy();
+      expect(STREETS.map((x) => x.id), a.id).toContain(a.street);
+    }
+    // van links naar rechts in de volgorde waarin je ze koopt
+    const bought = VILLAGE_AREAS.filter((a) => !a.diplomas);
+    expect(bought.map((a) => a.price)).toEqual([...bought.map((a) => a.price)].sort((a, b) => a - b));
+    expect(bought.map((a) => a.box.x)).toEqual([...bought.map((a) => a.box.x)].sort((a, b) => a - b));
   });
-  it('een eendje kan bij de bakker wonen, maar niet in de keuken', () => {
+  it('in het dorp woont niemand', () => {
     const s = rich();
     expect(buyArea(s, 'bakkerij').ok).toBe(true);
-    expect(buyArea(s, 'keuken').ok).toBe(true);
-    expect(buyAnimal(s, 'duckling', 'keuken').ok).toBe(false);
-    expect(buyAnimal(s, 'duckling', 'bakkerij').ok).toBe(true);
+    expect(capacity(s, 'bakkerij')).toBe(0);
+    expect(buyAnimal(s, 'duckling', 'bakkerij').ok).toBe(false);
+    expect(freeHomes(s, 'duckling')).toEqual(['woonkamer']);
   });
-  it('het huisoverzicht bevat geen dorpsgebouwen', async () => {
+  it('het huis heeft 5 kamers en 6 buitenverblijven', async () => {
     const { HOUSE_AREAS } = await import('../src/lib/catalog');
     expect(HOUSE_AREAS.some((a) => a.village)).toBe(false);
-    expect(HOUSE_AREAS.length).toBe(9);
+    expect(HOUSE_AREAS.filter((a) => a.kind === 'indoor')).toHaveLength(5);
+    expect(HOUSE_AREAS.filter((a) => a.kind === 'outdoor')).toHaveLength(6);
   });
 });

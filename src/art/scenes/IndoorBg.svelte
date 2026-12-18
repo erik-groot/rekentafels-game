@@ -11,6 +11,7 @@
     'cream-tiles': { wall: '#F1E4C8', wall2: '#E4D3B0', floor: '#E5D4B5', floor2: '#C9B08A', curtain: '#81B29A', curtainLine: '#4E7563' },
     'dusty-blue': { wall: '#AFC2D4', wall2: '#93A9BE', floor: '#D7C2A6', floor2: '#C7AF90', curtain: '#F2CC8F', curtainLine: '#A88544' },
     mustard: { wall: '#EBCB7E', wall2: '#DDB866', floor: '#D3A877', floor2: '#C29464', curtain: '#3D5A80', curtainLine: '#26394F' },
+    attic: { wall: '#E2C49A', wall2: '#D2B183', floor: '#B88A5B', floor2: '#9C7350', curtain: '#B5A0D4', curtainLine: '#7A64A8' },
   } as const;
   const c = $derived(T[theme as keyof typeof T] ?? T.sage);
   const line = '#5B4636';
@@ -45,6 +46,12 @@
     <stop offset="1" stop-color="#E9F3F2" />
   </linearGradient>
   <clipPath id="{uid}-glass"><rect x="640" y="150" width="320" height="290" rx="14" /></clipPath>
+  <clipPath id="{uid}-round"><circle cx="800" cy="300" r="120" /></clipPath>
+  <pattern id="{uid}-boards" width="110" height="200" patternUnits="userSpaceOnUse">
+    <rect width="110" height="200" fill={c.wall} />
+    <path d="M108 0 V200" stroke={c.wall2} stroke-width="6" />
+    <circle cx="30" cy="60" r="4" fill={c.wall2} />
+  </pattern>
 </defs>
 
 <!-- muur -->
@@ -60,10 +67,36 @@
   {#each Array.from({ length: 12 }, (_, i) => i) as i (i)}
     <rect x={-60 + i * 150} y="436" width="110" height="170" rx="8" fill="none" stroke="#7F95AA" stroke-width="4" />
   {/each}
+{:else if theme === 'attic'}
+  <rect x="-2000" y="-2000" width="5600" height="2660" fill="url(#{uid}-boards)" />
 {:else}
   <rect x="-2000" y="-2000" width="5600" height="2660" fill="url(#{uid}-tri)" />
 {/if}
 
+{#if theme === 'attic'}
+  <!-- rond zolderraam en schuine balken -->
+  <circle cx="800" cy="300" r="146" fill="#C9995F" stroke={line} stroke-width="5" />
+  <g clip-path="url(#{uid}-round)">
+    <rect x="660" y="160" width="280" height="280" fill="url(#{uid}-sky)" />
+    <circle cx="860" cy="240" r="30" fill="#FBE7A6" />
+    <path d="M680 260 a22 22 0 0 1 40 -12 a26 26 0 0 1 48 8 a18 18 0 0 1 2 34 h-84 a16 16 0 0 1 -6 -30 z" fill="#fff" opacity=".9" />
+    <path d="M660 400 Q760 350 940 380 V440 H660 Z" fill="#B5604B" />
+  </g>
+  <path d="M800 180 V420 M680 300 H920" stroke="#C9995F" stroke-width="14" />
+  <circle cx="800" cy="300" r="120" fill="none" stroke={line} stroke-width="4" />
+  <g stroke={line} stroke-width="5" stroke-linejoin="round">
+    <path d="M-2000 560 L-2000 -2000 L560 -2000 L380 -60 L-60 560 Z" fill="#9C6B47" />
+    <path d="M3600 560 L3600 -2000 L1040 -2000 L1220 -60 L1660 560 Z" fill="#9C6B47" />
+    <path d="M-60 560 L380 -60" stroke="#7A5236" stroke-width="22" />
+    <path d="M1660 560 L1220 -60" stroke="#7A5236" stroke-width="22" />
+  </g>
+  <path d="M60 300 L240 60 M1540 300 L1360 60" stroke="#B88A5B" stroke-width="8" stroke-linecap="round" opacity=".6" />
+  <!-- slinger lichtjes -->
+  <path d="M380 40 Q800 150 1220 40" fill="none" stroke={line} stroke-width="3" />
+  {#each [470, 590, 710, 830, 950, 1070] as x, i (x)}
+    <circle cx={x} cy={64 + Math.sin((i / 5) * Math.PI) * 40} r="11" fill={['#F2C14E', '#F4A6B8', '#9CC9E6'][i % 3]} stroke={line} stroke-width="3" />
+  {/each}
+{:else}
 <!-- raam -->
 <rect x="620" y="130" width="360" height="330" rx="24" fill="#F6F0E6" stroke={line} stroke-width="5" />
 <g clip-path="url(#{uid}-glass)">
@@ -80,6 +113,7 @@
 <path d="M1006 110 Q1034 300 1000 486 Q966 470 948 486 Q958 300 932 110 Z" fill={c.curtain} stroke={c.curtainLine} stroke-width="4" stroke-linejoin="round" />
 <path d="M612 130 Q600 300 616 460 M988 130 Q1000 300 984 460" stroke="#fff" stroke-width="6" opacity=".25" fill="none" />
 <rect x="570" y="98" width="460" height="18" rx="9" fill="#6E4B33" />
+{/if}
 
 <!-- vloer -->
 {#if theme === 'cream-tiles'}
@@ -90,7 +124,10 @@
 {:else}
   <rect x="-2000" y="656" width="5600" height="3000" fill="url(#{uid}-planks)" />
 {/if}
-{#if theme === 'mustard'}
+{#if theme === 'attic'}
+  <ellipse cx="800" cy="860" rx="420" ry="90" fill="#B5A0D4" stroke="#7A64A8" stroke-width="4" />
+  <ellipse cx="800" cy="860" rx="330" ry="64" fill="none" stroke="#FBEFF6" stroke-width="6" stroke-dasharray="18 14" />
+{:else if theme === 'mustard'}
   <ellipse cx="800" cy="860" rx="460" ry="100" fill="#81B29A" stroke="#4E7563" stroke-width="4" />
   <ellipse cx="800" cy="860" rx="380" ry="76" fill="#E07A5F" />
   <ellipse cx="800" cy="860" rx="290" ry="54" fill="#F2CC8F" />

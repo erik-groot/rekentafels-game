@@ -7,10 +7,11 @@
   import UiIcon from '../components/icons/UiIcon.svelte';
   import Sheet from '../components/Sheet.svelte';
   import Toast from '../components/Toast.svelte';
-  import { AREAS, areaDef, DECOR, DECOR_GROUPS, homesFor, SPECIES, theName, type AreaId, type DecorDef, type Place, type SpeciesDef } from '../lib/catalog';
-  import { buyAnimal, buyArea, buyDecor, game } from '../lib/game.svelte';
+  import { areaDef, BIG_SPOTS, BASE_SPOTS, DECOR, DECOR_GROUPS, HOUSE_AREAS, SPECIES, theName, upgradePrice, VILLAGE_AREAS, type AreaDef, type AreaId, type DecorDef, type Place, type SpeciesDef } from '../lib/catalog';
+  import { buyAnimal, buyArea, buyDecor, buyUpgrade, game } from '../lib/game.svelte';
   import { sfx } from '../lib/sound';
-  import { available, freeHomes } from '../lib/world';
+  import { ACTIVITIES } from '../lib/village';
+  import { available, capacity, freeHomes } from '../lib/world';
 
   type Tab = 'dieren' | 'binnen' | 'buiten' | 'kamers';
   let { onback, onplay }: { onback: () => void; onplay: () => void } = $props();
@@ -53,11 +54,25 @@
     requestAnimationFrame(() => (toast = text));
   }
 
+  /** Elk dier mag overal thuis wonen: het telt alleen of er nog een plekje vrij is. */
   function animalStatus(s: SpeciesDef): { ok: boolean; text: string } {
-    const homes = homesFor(s.id);
-    if (!homes.some((h) => game.areas.includes(h))) return { ok: false, text: `Bouw eerst ${theName(homes[0])}` };
-    if (freeHomes(game, s.id).length === 0) return { ok: false, text: 'Geen plek meer' };
-    return { ok: true, text: s.home === 'binnen' ? 'Woont in huis of dorp' : s.home === 'overal' ? 'Woont overal' : areaDef(s.home).village ? `Woont in ${theName(s.home)}` : `${theName(s.home, true)} of het dorp` };
+    if (freeHomes(game, s.id).length === 0) return { ok: false, text: 'Alles is vol: bouw of maak groter' };
+    return { ok: true, text: freeSpots === 1 ? 'Nog 1 plekje vrij' : `Nog ${freeSpots} plekjes vrij` };
+  }
+  const freeSpots = $derived(
+    HOUSE_AREAS.filter((a) => game.areas.includes(a.id)).reduce((n, a) => n + capacity(game, a.id) - game.animals.filter((x) => x.area === a.id).length, 0),
+  );
+
+  /** Bouwen: nieuwe kamers en verblijven, uitbouwen, en het dorp. */
+  const houseToBuild = $derived(HOUSE_AREAS.filter((a) => a.price > 0).sort((a, b) => a.price - b.price));
+  const upgrades = $derived(HOUSE_AREAS.filter((a) => game.areas.includes(a.id)));
+  const villageToBuild = VILLAGE_AREAS.filter((a) => a.price > 0);
+
+  function getUpgrade(a: AreaDef) {
+    if (buyUpgrade(a.id).ok) {
+      sfx.fanfare();
+      say(`${theName(a.id, true)} is groter: nu ${BIG_SPOTS} plekjes!`);
+    }
   }
 
   function getAnimal(s: SpeciesDef) {
@@ -89,6 +104,30 @@
     }
   }
 </script>
+
+{#snippet areaCard(a: AreaDef, sub: string)}
+  {@const built = game.areas.includes(a.id)}
+  {@const short = a.price - game.coins}
+  <article class="card wide">
+    <div class="art scene">
+      <AreaScene area={a.id} mini preserve="xMidYMid slice" />
+    </div>
+    <h3>{a.name}</h3>
+    <p class="sub">{sub}</p>
+    <div class="buy">
+      {#if built}
+        <span class="done"><UiIcon name="check" size={22} /> Gebouwd</span>
+      {:else}
+        <span class="price"><Coin size={28} />{a.price}</span>
+        {#if short > 0}
+          <button class="ui-btn" disabled>Nog {short}</button>
+        {:else}
+          <button class="ui-btn sage" onclick={() => getArea(a.id)}>Bouwen</button>
+        {/if}
+      {/if}
+    </div>
+  </article>
+{/snippet}
 
 <div class="shop">
   <header>
@@ -162,28 +201,40 @@
           {/each}
         {/each}
       {:else}
-        {#each AREAS.filter((a) => a.price > 0) as a (a.id)}
-          {@const built = game.areas.includes(a.id)}
-          {@const short = a.price - game.coins}
+        <h2>Het huis</h2>
+        {#each houseToBuild as a (a.id)}
+          {@render areaCard(a, a.kind === 'indoor' ? 'Kamer in het huis' : 'Buitenverblijf')}
+        {/each}
+        <h2>Groter maken</h2>
+        <p class="intro">Met een uitbouw passen er {BIG_SPOTS} dieren in plaats van {BASE_SPOTS}.</p>
+        {#each upgrades as a (a.id)}
+          {@const big = game.upgraded.includes(a.id)}
+          {@const price = upgradePrice(a)}
+          {@const short = price - game.coins}
           <article class="card wide">
             <div class="art scene">
-              <AreaScene area={a.id} mini preserve="xMidYMid slice" />
+              <AreaScene area={a.id} placed={game.placed[a.id] ?? []} animals={game.animals.filter((x) => x.area === a.id)} mini preserve="xMidYMid slice" />
+              <span class="owned">{big ? BIG_SPOTS : BASE_SPOTS} plekjes</span>
             </div>
-            <h3>{a.name}</h3>
-            <p class="sub">{a.village ? 'In het dorp' : a.kind === 'indoor' ? 'Kamer in het huis' : 'Buitenverblijf'}</p>
+            <h3>{a.name} groter</h3>
+            <p class="sub">Van {BASE_SPOTS} naar {BIG_SPOTS} plekjes</p>
             <div class="buy">
-              {#if built}
-                <span class="done"><UiIcon name="check" size={22} /> Gebouwd</span>
+              {#if big}
+                <span class="done"><UiIcon name="check" size={22} /> Al groot</span>
               {:else}
-                <span class="price"><Coin size={28} />{a.price}</span>
+                <span class="price"><Coin size={28} />{price}</span>
                 {#if short > 0}
                   <button class="ui-btn" disabled>Nog {short}</button>
                 {:else}
-                  <button class="ui-btn sage" onclick={() => getArea(a.id)}>Bouwen</button>
+                  <button class="ui-btn sage" onclick={() => getUpgrade(a)}>Uitbouwen</button>
                 {/if}
               {/if}
             </div>
           </article>
+        {/each}
+        <h2>Het dorp</h2>
+        {#each villageToBuild as a (a.id)}
+          {@render areaCard(a, a.activity ? ACTIVITIES[a.activity].about : 'In het dorp')}
         {/each}
       {/if}
     </div>

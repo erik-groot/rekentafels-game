@@ -86,7 +86,9 @@ describe('vriendschap', () => {
     expect(moveAnimal(s, id, 'keuken').ok).toBe(false);
     s.areas.push('keuken');
     expect(moveAnimal(s, id, 'keuken').ok).toBe(true);
-    s.areas.push('tuin');
-    expect(moveAnimal(s, id, 'tuin').ok).toBe(false);
+    // elk dier mag overal thuis wonen, maar niet in het dorp
+    s.areas.push('tuin', 'bakkerij');
+    expect(moveAnimal(s, id, 'tuin').ok).toBe(true);
+    expect(moveAnimal(s, id, 'bakkerij').ok).toBe(false);
   });
 });

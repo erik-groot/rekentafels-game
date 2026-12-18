@@ -4,13 +4,15 @@
   import AnimalSprite from '../art/AnimalSprite.svelte';
   import AdoptSheet from '../components/AdoptSheet.svelte';
   import BuildSheet from '../components/BuildSheet.svelte';
+  import CompanionSheet from '../components/CompanionSheet.svelte';
   import Welcome from '../components/Welcome.svelte';
   import Coins from '../components/Coins.svelte';
   import Speaker from '../components/icons/Speaker.svelte';
   import UiIcon from '../components/icons/UiIcon.svelte';
-  import { speciesDef, type AreaDef, type AreaId } from '../lib/catalog';
+  import { speciesDef, theName, type AreaDef, type AreaId } from '../lib/catalog';
   import { DEMO, game, toggleSound } from '../lib/game.svelte';
   import { sfx } from '../lib/sound';
+  import { guests } from '../lib/world';
 
   let {
     onopen,
@@ -35,11 +37,13 @@
   let scroller: HTMLDivElement;
   let building: AreaDef | null = $state(null);
   let adopting = $state(false);
+  let walking = $state(false);
   const waiting = $derived(game.pending[0] ?? null);
+  const guest = $derived(waiting ? null : (guests(game)[0] ?? null));
 
   onMount(() => {
-    // Start met het huis (x = 1300 van 3060) in het midden van het scherm.
-    requestAnimationFrame(() => (scroller.scrollLeft = (1300 / 3060) * scroller.scrollWidth - scroller.clientWidth / 2));
+    // Start met het huis (x = 1300 van 3490) in het midden van het scherm.
+    requestAnimationFrame(() => (scroller.scrollLeft = (1300 / 3490) * scroller.scrollWidth - scroller.clientWidth / 2));
   });
 
   function area(a: AreaDef) {
@@ -76,13 +80,18 @@
       <span class="w-art"><AnimalSprite species={waiting} width={74} still /></span>
       <span class="w-text"><strong>{speciesDef(waiting).label} wacht op een plekje!</strong><small>Tik om te kiezen waar het gaat wonen</small></span>
     </button>
+  {:else if guest}
+    <button class="waiting" onclick={() => (sfx.pop(), (adopting = true))}>
+      <span class="w-art"><AnimalSprite species={guest.species} width={74} still wear={guest.wear} /></span>
+      <span class="w-text"><strong>{guest.name} logeert nog in {theName(guest.area)}</strong><small>Tik om een plekje thuis te kiezen</small></span>
+    </button>
   {/if}
 
   <footer>
     <span class="left">
-      <button class="ui-btn navy" onclick={onshop}><UiIcon name="shop" /><span class="lbl">Winkel</span></button>
-      <button class="ui-btn" onclick={onalbum}><UiIcon name="book" /><span class="lbl">Plakboek</span></button>
-      <button class="ui-btn sage" onclick={onvillage}><UiIcon name="village" /><span class="lbl">Dorp</span></button>
+      <button class="ui-btn navy" onclick={onshop} aria-label="Winkel"><UiIcon name="shop" /><span class="lbl">Winkel</span></button>
+      <button class="ui-btn" onclick={onalbum} aria-label="Plakboek"><UiIcon name="book" /><span class="lbl">Plakboek</span></button>
+      <button class="ui-btn sage" aria-label="Dorp" onclick={() => (game.animals.length ? (sfx.pop(), (walking = true)) : onvillage())}><UiIcon name="village" /><span class="lbl">Dorp</span></button>
     </span>
     <button class="ui-btn coral play" onclick={onplay}>Rekenen en verdienen</button>
   </footer>
@@ -91,12 +100,22 @@
     <Welcome />
   {/if}
 
-  {#if adopting && waiting}
+  {#if adopting && (waiting || guest)}
     <AdoptSheet
       onclose={() => (adopting = false)}
       onshop={() => {
         adopting = false;
         onshop();
+      }}
+    />
+  {/if}
+
+  {#if walking}
+    <CompanionSheet
+      onclose={() => (walking = false)}
+      ongo={() => {
+        walking = false;
+        onvillage();
       }}
     />
   {/if}

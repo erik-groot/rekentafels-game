@@ -18,13 +18,19 @@
     bunny: { top: 68, half: 40, neck: 146 },
     kitten: { top: 60, neck: 146 },
     puppy: { top: 56, neck: 142 },
-    fawn: { top: 74, half: 36, neck: 150 },
+    fawn: { top: 74, half: 36, neck: 154 },
     piglet: { top: 66, half: 48, neck: 152, eyes: 100, gap: 44 },
     penguin: { top: 64, half: 50, neck: 156 },
     owl: { top: 62, half: 44, neck: 150 },
     lamb: { top: 58, half: 40, neck: 150 },
     elephant: { top: 64, half: 42, neck: 148 },
     polarbear: { top: 64, half: 48, neck: 150 },
+    // gecontroleerd met de accessoireproef in de stijlgids (#stijl)
+    hedgehog: { eyes: 124, gap: 34, neck: 170 },
+    hamster: { neck: 156 },
+    calf: { neck: 158 },
+    foal: { neck: 160 },
+    panda: { neck: 152 },
   };
   export const anchorOf = (sp: Species): Anchor => ({ ...DEFAULT, ...ANCHORS[sp] });
 </script>

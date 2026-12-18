@@ -3,28 +3,83 @@
   // naar elke plek in de kamer. Meubels zakken naar de vloer, schilderijen gaan aan de muur.
   import { tick } from 'svelte';
   import AreaScene, { type DragView } from '../art/scenes/AreaScene.svelte';
+  import type { Reaction } from '../art/AnimalSprite.svelte';
   import DecorArt from '../art/decor/DecorArt.svelte';
+  import Basket from '../components/Basket.svelte';
   import Coins from '../components/Coins.svelte';
   import UiIcon from '../components/icons/UiIcon.svelte';
+  import Shopkeeper from '../components/Shopkeeper.svelte';
   import {
     areaDef,
     DECOR,
     decorDef,
     snapDecor,
+    streetOf,
     WALL_ZONE,
     type AreaId,
     type DecorId,
     type Place,
   } from '../lib/catalog';
-  import { flipDecor, game, moveDecor, petAnimal, placeDecor, removeDecor } from '../lib/game.svelte';
-  import type { PlacedDecor } from '../lib/save';
+  import { feed, flipDecor, game, moveDecor, petAnimal, placeDecor, removeDecor } from '../lib/game.svelte';
+  import type { OwnedAnimal, PlacedDecor } from '../lib/save';
   import { sfx } from '../lib/sound';
-  import { available } from '../lib/world';
+  import { ACTIVITIES, basketUnits, companionsOf, COOKIES, favorites, FLAVORS, royalToday } from '../lib/village';
+  import { available, capacity } from '../lib/world';
 
-  let { area, onback, onshop }: { area: AreaId; onback: () => void; onshop: () => void } = $props();
+  let {
+    area,
+    onback,
+    onshop,
+    onactivity,
+  }: { area: AreaId; onback: () => void; onshop: () => void; onactivity?: () => void } = $props();
 
   const def = $derived(areaDef(area));
-  const animals = $derived(game.animals.filter((a) => a.area === area));
+  const act = $derived(def.activity ? ACTIVITIES[def.activity] : null);
+  /** Thuis: wie hier woont. In het dorp: je maatjes (en wie hier nog logeert). */
+  const animals = $derived.by(() => {
+    const here = game.animals.filter((a) => a.area === area);
+    if (!def.village) return here;
+    const mates = companionsOf(game);
+    return [...mates, ...here.filter((a) => !mates.includes(a))];
+  });
+
+  // Welk stuk van de scène in beeld is (de scène wordt bijgesneden): daarover staan de dieren.
+  let roomW = $state(1180);
+  let roomH = $state(820);
+  const visW = $derived(Math.min(1600, (1000 * roomW) / Math.max(1, roomH)));
+  const lo = $derived(800 - visW / 2);
+  const hi = $derived(800 + visW / 2);
+  /** in een dorpsgebouw staat de winkelier rechts; de maatjes links daarvan */
+  const range = $derived<[number, number]>(act ? [lo, lo + visW * 0.7] : [lo, hi]);
+  const hostX = $derived(hi - visW * 0.15);
+  let hello = $state(true);
+
+  // Voeren uit het mandje
+  let basketOpen = $state(false);
+  let reacts: Record<string, Reaction> = $state({});
+  let rn = 0;
+  function react(id: string, r: Omit<Reaction, 'n'>) {
+    reacts[id] = { ...r, n: ++rn };
+  }
+  function give(index: number, id: string) {
+    const a = game.animals.find((x) => x.id === id);
+    const item = game.basket[index];
+    if (!a || !item) return;
+    const r = feed(id, index);
+    if (!r.ok) return say(r.reason);
+    if (r.full) {
+      sfx.pop();
+      return react(id, { kind: 'full', text: 'Ik zit vol! Morgen weer.' });
+    }
+    sfx.munch();
+    react(id, { kind: r.favorite ? 'fav' : 'eat', hearts: r.hearts });
+    if (r.discovered) {
+      sfx.fanfare();
+      say(item.kind === 'ijs' ? `Lievelingsijs van ${a.name}: ${flavorName(a)}!` : `Lievelingskoekje van ${a.name}: ${cookieName(a)}!`);
+    }
+  }
+  const flavorName = (a: OwnedAnimal) => FLAVORS.find((f) => f.id === favorites(a.id).ijs)!.name.toLowerCase();
+  const cookieName = (a: OwnedAnimal) => COOKIES.find((c) => c.id === favorites(a.id).koek)!.name.toLowerCase();
   const placed = $derived(game.placed[area] ?? []);
   let editing = $state(false);
   let selected: string | null = $state(null);
@@ -231,6 +286,7 @@
   function toggleEditing() {
     editing = !editing;
     selected = null;
+    basketOpen = false;
   }
 </script>
 
@@ -239,6 +295,9 @@
 <div
   class="room"
   class:editing
+  class:feeding={basketOpen}
+  bind:clientWidth={roomW}
+  bind:clientHeight={roomH}
   role="presentation"
   onpointerdown={(e) => {
     if (editing && !(e.target as Element).closest('.decor, .tools, .tray')) selected = null;
@@ -253,6 +312,12 @@
     drag={view}
     bind:svg
     preserve="xMidYMax slice"
+    {range}
+    {reacts}
+    royal={royalToday(game, new Date())}
+    host={act?.host ?? null}
+    {hostX}
+    onhost={() => (sfx.pop(), (hello = true))}
     {onitemdown}
     onpet={(a) => {
       sfx.squeak();
@@ -262,16 +327,35 @@
 
   <header>
     <div class="left">
-      <button class="ui-btn icon" onclick={onback} aria-label="terug naar het huis"><UiIcon name="home" /></button>
-      <div class="ui-title">{def.name} <small>{animals.length}/{def.spots.length} dieren</small></div>
+      {#if def.village}
+        <button class="ui-btn icon" onclick={onback} aria-label="terug naar het dorp"><UiIcon name="village" /></button>
+        <div class="ui-title">{def.name} <small>{def.street ? streetOf(def.street).name : 'Het dorp'}</small></div>
+      {:else}
+        <button class="ui-btn icon" onclick={onback} aria-label="terug naar het huis"><UiIcon name="home" /></button>
+        <div class="ui-title">{def.name} <small>{animals.length}/{capacity(game, area)} dieren</small></div>
+      {/if}
     </div>
     <Coins value={game.coins} />
   </header>
 
-  {#if !editing}
+  {#if act && hello && !editing && !basketOpen}
+    <Shopkeeper name={act.host.name} text={act.hello} onclose={() => (hello = false)} />
+  {/if}
+
+  {#if basketOpen}
+    <Basket onfeed={give} onclose={() => (basketOpen = false)} onhint={say} />
+  {:else if !editing}
     <footer>
-      <button class="ui-btn navy" onclick={onshop}><UiIcon name="shop" /> Winkel</button>
-      <button class="ui-btn" onclick={toggleEditing}><UiIcon name="brush" /> Inrichten</button>
+      <span class="left">
+        {#if !def.village}<button class="ui-btn navy" onclick={onshop}><UiIcon name="shop" /> Winkel</button>{/if}
+        <button class="ui-btn" onclick={toggleEditing}><UiIcon name="brush" /> Inrichten</button>
+        <button class="ui-btn basket-btn" onclick={() => (sfx.pop(), (basketOpen = true), (hello = false))}>
+          <UiIcon name="basket" /> Mandje{#if game.basket.length}<b>{basketUnits(game)}</b>{/if}
+        </button>
+      </span>
+      {#if act && onactivity}
+        <button class="ui-btn coral go" onclick={onactivity}>{act.button}</button>
+      {/if}
     </footer>
   {:else}
     {#if !view && !selected}
@@ -376,6 +460,26 @@
   .left {
     display: flex;
     gap: 10px;
+  }
+  footer .left {
+    flex-wrap: wrap;
+  }
+  .go {
+    min-height: 4.2rem;
+    padding: 0 30px;
+    font-size: 1.4rem;
+  }
+  .basket-btn b {
+    margin-left: 4px;
+    min-width: 28px;
+    padding: 1px 8px;
+    border-radius: 14px;
+    background: var(--ui-coral);
+    color: #fff;
+    font: 700 0.95rem var(--font);
+  }
+  .room.feeding > :global(svg) {
+    height: calc(100% - 130px - env(safe-area-inset-bottom));
   }
   small {
     font: 600 0.95rem var(--font-body);

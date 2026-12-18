@@ -130,12 +130,21 @@ diplomadieren en -gebouwen bij het opstarten alsnog.
 
 ### 3.3 Het dierenhuis
 
-> **Stand nu:** het dierenhuis (4 kamers, 5 buitenverblijven) plus **het dorp** met 9 gebouwen:
-> dierenarts, bakkerij, speeltuin, school, gymzaal, bibliotheek, dierenkapper, ijssalon en
-> boerderij, en aan het eind van de straat het **Diplomaplein** met 3 gebouwen die je alleen met
-> diploma's verdient. Elk gebouw heeft een eigen binnenkant; alle dieren mogen in het dorp wonen.
-> Er zijn 99 spullen om te kopen (45 voor de vloer, 20 voor de muur, 34 voor buiten) plus 3 cadeaus,
-> 24 dieren om te kopen en 12 dieren die je alleen verdient (10 diplomavarianten, 2 mixen).
+> **Stand nu (dec 2026): huis = wonen, dorp = doen.** Het dierenhuis heeft 5 kamers (woonkamer,
+> keuken, slaapkamer, speelkamer, zolder) en 6 buitenverblijven (tuin, weide, vijver, bos,
+> Australië, erf). Elk verblijf heeft 3 plekjes, of 5 met een **uitbouw** (80 tot 150 muntjes,
+> onder Bouwen). Er zijn **geen regels meer over wie waar woont**: elk dier mag in elke kamer en
+> elk buitenverblijf, als er een plekje vrij is. In het dorp woont niemand meer; daar ga je naartoe
+> om dingen te doen (zie §3.4). Wie uit een oud bestand nog dieren in het dorp had, verhuist bij het
+> opstarten vanzelf naar huis (met een gratis erf of uitbouw als dat nodig is; anders "logeert" het
+> dier tot je een plekje kiest). Er zijn 99 spullen om te kopen (45 voor de vloer, 20 voor de muur,
+> 34 voor buiten) plus 8 cadeaus (3 diplomagebouwen, 5 van de Dorpspas), 24 dieren om te kopen en
+> 12 dieren die je alleen verdient (10 diplomavarianten, 2 mixen).
+>
+> **Thuis kun je nu ook iets doen:** aaien, voeren uit je **mandje** (knop Mandje in elke kamer:
+> sleep een ijsje, koekje of iets van de boerderij naar een dier), een geleerd kunstje zien als je
+> een dier aantikt, en spullen aantikken: lampen gaan aan en uit, de piano speelt een deuntje, de
+> fontein spuit en het aquarium bubbelt. De koning(in) van de dag draagt thuis een kroon.
 >
 > **Vrij inrichten (dec 2026):** spullen staan niet meer op vaste plekken. Met Inrichten sleep je ze
 > uit je rugzak (onderin) naar elke plek in de kamer, en verschuif je wat er al staat. Laat je een
@@ -166,6 +175,53 @@ diplomadieren en -gebouwen bij het opstarten alsnog.
 - **Verzorgen:** tik op een dier en het reageert (springt, knippert, maakt een geluidje). Voeren en spelen leveren hartjes op. Er zijn geen meters die leeglopen.
 - **Dierenpaspoort:** elk dier krijgt een naam die zij kiest, met een fotootje en een vriendschapslevel. Ook een plakboek met alle dieren die je kunt verzamelen (silhouetten van dieren die je nog niet hebt).
 - **Vrijspelen aan leren koppelen:** sommige verblijven vragen ook een diploma (de IJsland bijvoorbeeld de tafel van 3), zodat bouwen en leren samen oplopen.
+
+### 3.4 Het dorp (dec 2026)
+
+Het dorp is de plek om dingen te **doen**. Rekenen gebeurt hier licht en zonder druk: je verdient
+er geen muntjes mee, en bij een fout antwoord krijg je een hint en probeer je het nog eens. Er lopen
+geen meters leeg en niemand is ooit ziek of verdrietig; lekkers is een traktatie, geen plicht.
+
+**Wandelgroepje.** Tik op Dorp en kies 3 dieren die meegaan ("Wie gaat er mee?"; de vorige keuze
+staat klaar). Ze huppelen mee door de straat en staan in elk gebouw. Bij een activiteit kies je wie
+er aan de beurt is.
+
+**De straat**, van links naar rechts in de volgorde waarin je bouwt:
+
+| Buurt | Gebouw | Prijs | Wat je er doet |
+|---|---|---|---|
+| Snoepstraat | IJssalon | 150 | Een ijsje maken (hoorntje of bakje, tot 3 bolletjes uit 6 smaken, een topping) en **afrekenen**: groepjes muntjes tellen ("3 bolletjes van 2 muntjes"). Geven of in je mandje. |
+| | Bakkerij | 250 | Koekjes bakken: kies een vorm, leg **rijen koekjes** op de bakplaat ("3 rijen van 4") en zeg hoeveel het er zijn, de oven in, versieren. Eén plaat kost 5 muntjes. |
+| Zorgplein | Dierenarts | 300 | Een check-up: **wegen** op de balansweegschaal met gewichtjes van een tafel die ze al kent ("4 gewichtjes van 2 kilo"), meten tegen de meetlat, naar het hartje luisteren, oortjes en tandjes kijken, en een sticker. Eén keer per dier per dag. |
+| | Dierenkapper | 350 | Wassen met de spons, afspoelen, föhnen, borstelen, en een **accessoire** kiezen (14 stuks: strikjes, bloemetje, petje, strohoed, brilletjes, sjaaltje, bandana, ...). Een accessoire koop je één keer; daarna mag elk dier hem op. |
+| Speelkwartier | Speeltuin | 400 | Een maatje naar de schommel, glijbaan, wip (met z'n tweeën) of zandbak slepen. In de zandbak vind je soms een lolly voor je mandje. |
+| | Gymzaal | 450 | **Kangoeroesprongen** over een rij tegels: het dier springt telkens de tafel verder en jij tikt waar het landt. Aan het eind een medaille (goud bij foutloos, anders zilver). |
+| | School | 500 | De juf doet een kunstje voor in stapjes (pootje, draaien, springen, buigen); jij tikt ze na. Zes kunstjes; een dier leert er een per vriendschapsniveau. |
+| Dorpsrand | Bibliotheek | 550 | Zes **voorleesboekjes** waarin je eigen maatjes met hun naam de hoofdrol spelen, met plaatjes en voorlezen. Een uitgelezen boekje krijgt een ster op de kaft. |
+| | Boerderij | 600 | Eitjes rapen, wortels trekken, appels en aardbeien plukken: gratis voor je mandje, één keer per dag. |
+| Diplomaplein | Regenbooghuis | 3 diploma's | Een dier in het wolkenbed leggen en zijn **droom** zien (ijs, koekjes, vliegen, de maan, een regenboog). |
+| | Sterrenwacht | 6 diploma's | **Sterren verbinden** in tafelsprongen (4, 8, 12, ...) tussen losse sterren door, tot er een sterrenbeeld verschijnt (kat, vis, konijn, vogel, ster). |
+| | Kasteel | 10 diploma's | Feest! Kies een **koning(in) van de dag** voor de troon; die draagt de rest van de dag een kroon. |
+
+In elk gebouw staat een **winkelier** (een volwassen dier met een eigen hoedje of jas) die in een
+tekstwolkje vertelt wat je kunt doen; met het luidsprekertje wordt het voorgelezen. De sommen komen
+uit tafels die ze al geoefend heeft, met 1, 2, 5 en 10 als begin.
+
+**Hartjes en vriendschap.** Hartjes komen van aaien, voeren, verzorgen en spelen, met per dier per
+dag een grens. Zit een dier vol, dan zegt het "Ik zit vol, morgen weer!" en blijft het lekkers in je
+mandje. Een dier leert pas een nieuw kunstje als het je beter kent.
+
+**Ontdekken en verzamelen.**
+- **Lievelingseten:** elk dier heeft een eigen lievelingsijs en -koekje (vast per dier, niet per
+  soort). Geef je het, dan krijgt het sterretjesogen, doet het een dansje en komen er dubbel zoveel
+  hartjes. Daarna staat het in het paspoort.
+- **Paspoort** (in het plakboek): lievelingseten, accessoires (aan- en uitdoen), kunstjes (tik om ze
+  te laten zien), gewicht, lengte en stickers van de dierenarts, en medailles van de gymzaal. Wat nog
+  niet ontdekt is, zegt waar je het vindt.
+- **Dorpspas:** een stempelkaart met per buurt een rij stempels voor iets wat je voor het eerst doet
+  ("Eerste ijsje", "Lievelingsijs gevonden", "Op de weegschaal", ...). Een volle rij levert een
+  cadeau voor je huis op dat je niet kunt kopen (ijslamp, hartjesmand, bekerkast, moestuin,
+  sterrenslinger).
 
 ---
 
@@ -219,6 +275,7 @@ Vóór de rest bouwen we eerst een **stijlproef**: drie babydieren, één verbli
 | **5. Uitbreiden** ✅ | 9 verblijven, het dorp met 9 gebouwen, 26 dieren, 99 spullen die je vrij neerzet, gemengde levels | Inhoud voor heel groep 4 en 5 |
 | **6. Ouderdeel** ✅ | Ouderscherm (achter een volwassenensom): tafelvolgorde, heatmap van lastige sommen, back-up/herstel | Je ziet waar ze staat |
 | **7. Polish** ✅ | Geluid, muziek, welkomstuitleg, staande weergave, lazy laden. Nog te doen: testen op de echte iPad | Af en mooi |
+| **8. Het dorp om te doen** ✅ | Huis = wonen (uitbouw, zolder, erf, geen woonregels), wandelgroepje, mandje en voeren, Dorpspas, een activiteit in elk dorpsgebouw (§3.4), paspoort, aantikbare spullen | Je kunt in het dorp echt iets doen |
 
 Na fase 3 is er al een spel dat ze echt kan spelen. Daarna kunnen we in kleine stappen uitbreiden en bijsturen op wat zij leuk vindt.
 
