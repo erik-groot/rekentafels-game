@@ -3,8 +3,11 @@
 Een rekenspel voor de iPad: oefen de tafels van 1 t/m 10, verdien muntjes en bouw je eigen
 opvang voor babydieren. Het draait als PWA vanaf een Mac Mini en is via Tailscale bereikbaar.
 
+Er is ook een openbare versie op **https://erik-groot.github.io/rekentafels-game/**. Daar staat de
+voortgang alleen op het eigen apparaat, dus iedereen die het spel opent heeft een eigen opvang.
+
 - **Plan en leercurve:** [PLAN.md](PLAN.md)
-- **Hosten op de Mac Mini:** [docs/HOSTING.md](docs/HOSTING.md)
+- **Hosten op de Mac Mini en op GitHub Pages:** [docs/HOSTING.md](docs/HOSTING.md)
 
 ## Ontwikkelen
 
@@ -14,6 +17,7 @@ npm run dev      # ontwikkelserver met hot reload (ook bereikbaar in je netwerk)
 npm test         # tests van de rekenkern en het bewaren
 npm run check    # typecheck
 npm run preview  # productiebuild + server op http://127.0.0.1:3000
+npm run build:pages  # openbare build voor GitHub Pages (pad /rekentafels-game/, zonder server)
 ```
 
 Handige adressen:

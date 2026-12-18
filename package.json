@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "vite --host",
     "build": "vite build",
+    "build:pages": "VITE_SYNC=off vite build --base=/rekentafels-game/",
     "preview": "vite build && node server/index.js",
     "start": "node server/index.js",
     "check": "svelte-check --tsconfig ./tsconfig.json",

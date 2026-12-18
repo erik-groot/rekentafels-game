@@ -14,8 +14,8 @@ export default defineConfig({
         short_name: 'Tafels',
         description: 'Oefen de tafels en bouw je eigen opvang voor babydieren.',
         lang: 'nl',
-        start_url: '/',
-        scope: '/',
+        // start_url en scope volgen vanzelf het pad van de build: '/' op de Mac Mini,
+        // '/rekentafels-game/' op GitHub Pages (npm run build:pages).
         display: 'fullscreen',
         orientation: 'any',
         background_color: '#FFF7EC',

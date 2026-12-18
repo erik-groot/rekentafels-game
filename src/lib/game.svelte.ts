@@ -7,11 +7,15 @@ import * as village from './village';
 import * as world from './world';
 
 // Met #demo achter het adres speel je in een apart profiel met veel muntjes,
-// zodat je alles kunt uitproberen zonder de opvang van je dochter te veranderen.
+// zodat je alles kunt uitproberen zonder de echte opvang te veranderen.
 export const DEMO = typeof location !== 'undefined' && location.hash.includes('demo');
 export const PROFILE = DEMO ? 'demo' : 'speler';
 const LOCAL_KEY = `tafelspel:${PROFILE}`;
 const API = `/api/save/${PROFILE}`;
+
+// De openbare versie (GitHub Pages) heeft geen server: daar blijft alles op het
+// apparaat zelf, en heeft iedereen die het spel opent dus vanzelf een eigen opvang.
+export const SERVER_SYNC = import.meta.env.VITE_SYNC !== 'off';
 
 function loadLocal(): SaveData | null {
   try {
@@ -47,7 +51,7 @@ async function pushRemote(data: SaveData) {
   }
 }
 
-/** Roep aan na elke wijziging: bewaart lokaal en (iets later) op de server. */
+/** Roep aan na elke wijziging: bewaart lokaal en (iets later) op de server, als die er is. */
 export function persist() {
   game.updatedAt = Date.now();
   const snapshot = $state.snapshot(game) as SaveData;
@@ -56,6 +60,7 @@ export function persist() {
   } catch {
     /* opslag vol of geblokkeerd */
   }
+  if (!SERVER_SYNC) return;
   clearTimeout(pushTimer);
   pending = snapshot;
   pushTimer = setTimeout(flush, 1500);
@@ -75,6 +80,7 @@ if (typeof document !== 'undefined') {
 
 /** Bij het opstarten: haal de back-up op en neem de nieuwste versie. */
 export async function syncFromServer() {
+  if (!SERVER_SYNC) return;
   try {
     const res = await fetch(API, { cache: 'no-store' });
     if (res.status === 404) {
