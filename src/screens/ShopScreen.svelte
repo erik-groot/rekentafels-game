@@ -12,26 +12,36 @@
   import { sfx } from '../lib/sound';
   import { available, freeHomes } from '../lib/world';
 
-  type Tab = 'dieren' | Place | 'kamers';
+  type Tab = 'dieren' | 'binnen' | 'buiten' | 'kamers';
   let { onback, onplay }: { onback: () => void; onplay: () => void } = $props();
 
-  let tab: Tab = $state('dieren');
+  let tab = $state<Tab>('dieren');
+  /** Binnen: vloer of muur. */
+  let inside: 'floor' | 'wall' = $state('floor');
+  const place = $derived<Place | null>(tab === 'binnen' ? inside : tab === 'buiten' ? 'outdoor' : null);
+  let main: HTMLElement | undefined = $state();
+  function pick(t: Tab, sub?: 'floor' | 'wall') {
+    if (t === tab && (!sub || sub === inside)) return;
+    tab = t;
+    if (sub) inside = sub;
+    main?.scrollTo({ top: 0 });
+  }
   let toast = $state('');
   let choosing: SpeciesDef | null = $state(null);
 
   const tabs: { id: Tab; label: string }[] = [
     { id: 'dieren', label: 'Dieren' },
-    { id: 'floor', label: 'Vloer' },
-    { id: 'wall', label: 'Muur' },
-    { id: 'outdoor', label: 'Buiten' },
+    { id: 'binnen', label: 'Binnen' },
+    { id: 'buiten', label: 'Buiten' },
     { id: 'kamers', label: 'Bouwen' },
   ];
 
   const TAB_INFO: Record<Place, string> = {
-    floor: 'Voor op de vloer, in elke kamer en elk gebouw.',
-    wall: 'Om aan de muur te hangen, binnen.',
+    floor: 'Om neer te zetten op de vloer, in elke kamer en elk gebouw.',
+    wall: 'Om aan de muur te hangen, in elke kamer en elk gebouw.',
     outdoor: 'Voor de buitenverblijven, de speeltuin en de boerderij.',
   };
+  const count = (p: Place) => DECOR.filter((d) => !d.exclusive && d.place === p).length;
   /** Spullen voor dit tabblad, per kopje, van goedkoop naar duur. */
   const sections = (p: Place) =>
     DECOR_GROUPS[p]
@@ -86,13 +96,13 @@
     <h1>Winkel</h1>
     <nav>
       {#each tabs as t (t.id)}
-        <button class="tab" class:active={tab === t.id} onclick={() => (tab = t.id)}>{t.label}</button>
+        <button class="tab" class:active={tab === t.id} onclick={() => pick(t.id)}>{t.label}</button>
       {/each}
     </nav>
     <Coins value={game.coins} />
   </header>
 
-  <main>
+  <main bind:this={main}>
     <div class="grid">
       {#if tab === 'dieren'}
         {#each SPECIES.filter((x) => !x.exclusive).sort((a, b) => a.price - b.price) as s (s.id)}
@@ -116,9 +126,19 @@
             </div>
           </article>
         {/each}
-      {:else if tab === 'floor' || tab === 'wall' || tab === 'outdoor'}
-        <p class="intro">{TAB_INFO[tab]}</p>
-        {#each sections(tab) as g (g.id)}
+      {:else if place}
+        {#if tab === 'binnen'}
+          <div class="sub-nav">
+            <button class="sub-tab" class:active={inside === 'floor'} onclick={() => pick('binnen', 'floor')}>
+              Vloer <small>{count('floor')}</small>
+            </button>
+            <button class="sub-tab" class:active={inside === 'wall'} onclick={() => pick('binnen', 'wall')}>
+              Muur <small>{count('wall')}</small>
+            </button>
+          </div>
+        {/if}
+        <p class="intro">{TAB_INFO[place]}</p>
+        {#each sections(place) as g (g.id)}
           <h2>{g.label}</h2>
           {#each g.items as d (d.id)}
             {@const short = d.price - game.coins}
@@ -280,6 +300,45 @@
     grid-column: 1 / -1;
     margin: 14px 4px -4px;
     font: 700 1.5rem var(--font);
+  }
+  .sub-nav {
+    grid-column: 1 / -1;
+    position: sticky;
+    top: -22px;
+    z-index: 1;
+    display: flex;
+    justify-content: center;
+    gap: 10px;
+    margin: -22px -4px -6px;
+    padding: 14px 4px 10px;
+    background: var(--ui-sand);
+  }
+  .sub-tab {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 150px;
+    justify-content: center;
+    padding: 10px 22px;
+    border-radius: 999px;
+    background: var(--ui-paper);
+    box-shadow: 0 3px 0 #e2d6c3;
+    font: 600 1.15rem var(--font);
+    color: var(--ui-soft);
+  }
+  .sub-tab small {
+    padding: 1px 8px;
+    border-radius: 10px;
+    background: var(--ui-sand);
+    font: 700 0.85rem var(--font);
+  }
+  .sub-tab.active {
+    background: var(--ui-navy);
+    box-shadow: 0 3px 0 #26394f;
+    color: #fff;
+  }
+  .sub-tab.active small {
+    background: rgba(255, 255, 255, 0.2);
   }
   .intro {
     grid-column: 1 / -1;

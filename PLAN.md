@@ -116,7 +116,8 @@ diplomadieren en -gebouwen bij het opstarten alsnog.
 > uit je rugzak (onderin) naar elke plek in de kamer, en verschuif je wat er al staat. Laat je een
 > meubel op de muur los, dan zakt het naar de vloer; een schilderij op de vloer gaat aan de muur
 > hangen. Tik op iets om het te spiegelen of op te bergen, of sleep het terug naar de rugzak. De
-> winkel heeft tabbladen Vloer, Muur en Buiten, met kopjes (Meubels, Voor de dieren, Speelgoed, ...).
+> winkel heeft tabbladen Dieren, Binnen, Buiten en Bouwen; onder Binnen kies je Vloer of Muur, met
+> kopjes per soort (Meubels, Voor de dieren, Speelgoed, ...).
 > Oude bestanden met vaste plekken worden vanzelf omgezet.
 >
 > **Stand na stijlproef 2:** de opvang is nu een *dierenhuis*: een opengewerkt poppenhuis met
