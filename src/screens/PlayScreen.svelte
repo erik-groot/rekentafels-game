@@ -1,5 +1,6 @@
 <script lang="ts">
   import AnimalSprite from '../art/AnimalSprite.svelte';
+  import ArrayVisual from '../components/ArrayVisual.svelte';
   import CounterPill from '../components/CounterPill.svelte';
   import GroupsVisual from '../components/GroupsVisual.svelte';
   import Bolt from '../components/icons/Bolt.svelte';
@@ -11,17 +12,24 @@
     buildRound,
     choiceOptions,
     diplomaUnlocked,
+    factKey,
     FAST_STEP,
+    isHelpedKind,
     isSpeedRound,
     levelTitle,
+    MIXED_STEP,
     nextLevel,
     roundStars,
+    SMART_STEP,
+    stepsFor,
+    stepStars,
     stepUnlocked,
     type Level,
     type Question,
   } from '../lib/learn';
+  import { deriveFrom, hintFor, mistakeNote, pictureFor, strategyFor } from '../lib/lesson';
   import { requeueIfWrong } from '../lib/round';
-  import { coinsForAnswer, FAST_MS, practiceBonus, praise, REWARD, roundBonus, STREAK_EVERY } from '../lib/rewards';
+  import { coinsForAnswer, FAST_MS, learnCoins, practiceBonus, praise, REWARD, roundBonus, STREAK_EVERY } from '../lib/rewards';
   import { sfx } from '../lib/sound';
 
   let { level, onhome, onnext }: { level: Level; onhome: () => void; onnext: (l: Level) => void } = $props();
@@ -35,7 +43,7 @@
   let feedback: 'none' | 'correct' | 'wrong' = $state('none');
   let shake = $state(false);
   let bubble = $state('');
-  let popups: { id: number; text: string; fast: boolean }[] = $state([]);
+  let popups: { id: number; text: string; fast: boolean; gain?: boolean }[] = $state([]);
   let mascotBounce = $state(0);
   let startedAt = 0;
   let mistakes = 0;
@@ -45,8 +53,26 @@
   let streakCoins = 0;
   let earnedInRound = 0;
   let firstTotal = 0;
-  let result: (RoundOutcome & { stars: number; bonus: number; earned: number; correct: number; fast: number; mistakes: number }) | null =
-    $state(null);
+  let result:
+    | (RoundOutcome & { stars: number; bonus: number; earned: number; correct: number; fast: number; mistakes: number; mastered: boolean })
+    | null = $state(null);
+  // Een stap die al 3 sterren had: geen muntjes per som, wel voor leerwinst.
+  let mastered = false;
+  // Slim rekenen, zelf splitsen: na hoeveel rijen de lijn staat.
+  let splitAt: number | undefined = $state(undefined);
+  // Omdraaien: het plaatje draait een kwartslag.
+  let turned = $state(false);
+  // "Hoe dan?": pas na 3 seconden te tikken, zodat je eerst zelf nadenkt.
+  let helpReady = $state(false);
+  let helpOpen = $state(false);
+  let timers: ReturnType<typeof setTimeout>[] = [];
+  // Na een fout: de uitleg (bij een som die al goed zat eerst alleen het antwoord).
+  let whyOpen = $state(true);
+  let wrongGiven = $state(0);
+  // Traag maar goed: een tip om het sneller te doen, hooguit twee per ronde.
+  let tip = $state('');
+  let tips = 0;
+  let gainCoins = 0;
   let popupId = 0;
   // Stoppen vragen we eerst na, zodat een per ongeluk getikt kruisje de ronde niet weggooit.
   let quitting = $state(false);
@@ -55,6 +81,25 @@
   const title = $derived(levelTitle(level));
   const isDiploma = $derived(level.type === 'diploma');
   const speedy = $derived(level.type === 'step' && level.step === FAST_STEP);
+  const smart = $derived(level.type === 'step' && level.step === SMART_STEP);
+  // "Hoe dan?" bij Door elkaar en Vlot.
+  const canAskHow = $derived(level.type === 'step' && (level.step === MIXED_STEP || level.step === FAST_STEP));
+  // Sommen van Slim rekenen leggen we uit vanuit het aantal groepjes (nooit omdraaien).
+  const byGroups = $derived(!!q && isHelpedKind(q.kind) && q.kind !== 'flip');
+  const known = $derived(
+    !q ? '' : q.kind === 'flip' ? `${q.b} × ${q.a} = ${q.a * q.b}` : q.kind === 'derive' ? knownOf(q) : '',
+  );
+  const derivePic = $derived(q && q.kind === 'derive' && !q.bare ? pictureFor(q.a, q.b, { groups: true }) : null);
+  const explainPic = $derived(q ? pictureFor(q.a, q.b, { reveal: true, groups: byGroups }) : null);
+  const howPic = $derived(q ? pictureFor(q.a, q.b) : null);
+  const how = $derived(q ? hintFor(q.a, q.b) : null);
+  const note = $derived.by(() => (q && feedback === 'wrong' && q.kind !== 'missing' ? mistakeNote(q.a, q.b, wrongGiven) : null));
+  const prevFast = $derived(level.type === 'step' ? (game.lastFast[String(level.table)] ?? null) : null);
+
+  function knownOf(x: Question) {
+    const { from } = deriveFrom(x.a, x.b);
+    return `${from} × ${x.b} = ${from * x.b}`;
+  }
   // Bliksemmuntjes alleen waar snelheid de bedoeling is: Vlot en het Meesterlevel.
   const speedRound = $derived(isSpeedRound(level));
   // Vrij oefenen: geen sterren en geen muntjes per som (wel aan het eind), telt niet mee voor de beheersing.
@@ -72,8 +117,17 @@
     index = 0;
     typed = '';
     feedback = 'none';
-    bubble = isDiploma ? 'Zet hem op!' : speedy ? 'Zo snel als je kunt!' : 'Daar gaan we!';
-    mistakes = correctCount = fastCount = earnedInRound = streak = streakCoins = 0;
+    bubble = isDiploma
+      ? 'Zet hem op!'
+      : speedy
+        ? prevFast !== null
+          ? `Vorige keer ${prevFast} bliksemsnel!`
+          : 'Zo snel als je kunt!'
+        : smart
+          ? 'Reken slim!'
+          : 'Daar gaan we!';
+    mistakes = correctCount = fastCount = earnedInRound = streak = streakCoins = tips = gainCoins = 0;
+    mastered = level.type === 'step' && stepStars(game, level.table, level.step) >= 3;
     result = null;
     quitting = false;
     prepare();
@@ -83,7 +137,29 @@
   function prepare() {
     picked = null;
     options = choice && queue[index] ? choiceOptions(queue[index]) : [];
+    splitAt = undefined;
+    turned = false;
+    helpReady = helpOpen = false;
+    tip = '';
+    for (const t of timers) clearTimeout(t);
+    timers = [];
+    if (canAskHow) timers.push(setTimeout(() => (helpReady = true), 3000));
+    if (queue[index]?.kind === 'flip') timers.push(setTimeout(() => (turned = true), 1200));
     startedAt = performance.now();
+  }
+
+  function askHow() {
+    if (!helpReady || feedback !== 'none' || !q) return;
+    sfx.key();
+    helpOpen = true;
+    // Met hulp goed telt niet mee voor een hoger bakje.
+    queue[index] = { ...q, helped: true };
+  }
+
+  function chooseSplit(rows: number) {
+    if (feedback !== 'none' || quitting) return;
+    splitAt = rows;
+    sfx.key();
   }
 
   function pick(n: number) {
@@ -128,17 +204,19 @@
     sfx.key();
   }
 
-  function pop(text: string, fast = false) {
+  function pop(text: string, fast = false, gain = false) {
     const id = popupId++;
-    popups = [...popups, { id, text, fast }];
+    popups = [...popups, { id, text, fast, gain }];
     setTimeout(() => (popups = popups.filter((p) => p.id !== id)), 1200);
   }
 
   function ok() {
     if (feedback !== 'none' || typed === '' || !q) return;
+    if (q.kind === 'split' && !splitAt) return;
     const ms = performance.now() - startedAt;
     const correct = Number(typed) === answerOf(q);
-    if (!practice) noteAnswer(q, correct, ms);
+    const boxBefore = game.facts[factKey(q.a, q.b)]?.box ?? 0;
+    const news = practice ? { stuck: false, remembered: false } : noteAnswer(q, correct, ms);
     if (correct && practice) {
       feedback = 'correct';
       correctCount++;
@@ -149,34 +227,57 @@
       setTimeout(next, 900);
     } else if (correct) {
       feedback = 'correct';
-      const coins = coinsForAnswer(true, ms, speedRound);
-      const fast = ms < FAST_MS;
+      const fast = ms < FAST_MS && !q.helped;
+      // Muntjes per som, maar niet in een stap die al 3 sterren heeft: daar telt alleen leerwinst.
+      const base = mastered ? 0 : smart ? REWARD.derived : coinsForAnswer(true, fast ? ms : FAST_MS, speedRound);
+      const gain = Math.min(learnCoins(news), REWARD.gainMax - gainCoins);
+      gainCoins += gain;
       if (fast) fastCount++;
       correctCount++;
-      earnedInRound += coins;
-      addCoins(coins);
+      earnedInRound += base + gain;
+      addCoins(base + gain);
       if (marks[index] === 'todo') marks[index] = 'good';
       streak++;
-      bubble = praise();
+      bubble = news.remembered ? 'Onthouden!' : news.stuck ? 'Deze zit!' : praise();
       mascotBounce++;
       sfx.correct();
-      setTimeout(() => sfx.coin(), 180);
-      pop(`+${coins}`, fast && speedRound);
-      if (streak % STREAK_EVERY === 0) {
+      if (base + gain > 0) setTimeout(() => sfx.coin(), 180);
+      if (base > 0) pop(`+${base}`, fast && speedRound);
+      if (gain > 0) setTimeout(() => pop(`+${gain} ${news.remembered ? 'onthouden' : 'deze zit'}`, false, true), base > 0 ? 300 : 0);
+      if (!mastered && streak % STREAK_EVERY === 0) {
         streakCoins += REWARD.streak;
         earnedInRound += REWARD.streak;
         addCoins(REWARD.streak);
         bubble = `${streak} goed op rij!`;
         setTimeout(() => pop(`+${REWARD.streak} reeks`), 350);
       }
-      setTimeout(next, 1000);
+      // Goed, maar traag bij een som die nog niet vastzit: laat zien hoe het sneller kan.
+      let wait = 1000;
+      if (ms > 6000 && boxBefore <= 2 && q.kind === 'normal' && !q.retry && !q.helped && !practice && tips < 2) {
+        tips++;
+        tip = `Zo gaat hij sneller: ${strategyFor(q.a, q.b).short}.`;
+        bubble = 'Goed zo!';
+        wait = 3500;
+      }
+      setTimeout(next, wait);
     } else {
       feedback = 'wrong';
+      wrongGiven = Number(typed);
+      // Zat hij al goed (bakje 3 of 4)? Dan eerst alleen het goede antwoord, de uitleg achter "Hoe dan?".
+      whyOpen = boxBefore < 3 || isHelpedKind(q.kind);
       mistakes += q.retry ? 0 : 1;
       streak = 0;
       marks[index] = 'oops';
-      queue = requeueIfWrong(queue, q, false);
-      if (marks.length < queue.length) marks = [...marks, 'todo'];
+      // Meteen nog een keer, met de uitleg klein erbij (telt niet als extra fout),
+      // en aan het eind van de ronde nog eens.
+      let nq = queue;
+      if (!q.again) {
+        nq = [...nq.slice(0, index + 1), { ...q, again: true, retry: true, helped: false }, ...nq.slice(index + 1)];
+        marks = [...marks.slice(0, index + 1), 'todo', ...marks.slice(index + 1)];
+      }
+      const withEnd = requeueIfWrong(nq, q, false);
+      if (withEnd.length > nq.length) marks = [...marks, 'todo'];
+      queue = withEnd;
       bubble = 'Bijna! Kijk maar…';
       shake = true;
       setTimeout(() => (shake = false), 500);
@@ -187,22 +288,25 @@
   function next() {
     if (index + 1 >= queue.length) {
       const stars = practice ? 0 : roundStars(level, mistakes, fastCount, firstTotal);
-      const bonus = practice ? practiceBonus(mistakes) : roundBonus(mistakes);
-      const outcome = completeRound(level, stars, mistakes, bonus);
+      const bonus = practice ? practiceBonus(mistakes) : roundBonus(mistakes, mastered);
+      const outcome = completeRound(level, stars, mistakes, bonus, fastCount);
       result = {
         ...outcome,
         stars,
         bonus,
-        earned: earnedInRound + bonus + outcome.starCoins + (outcome.diploma ? REWARD.diploma : 0),
+        earned:
+          earnedInRound + bonus + outcome.starCoins + (outcome.diploma ? REWARD.diploma : 0) + outcome.bolts.length * REWARD.bolt,
         correct: correctCount,
         fast: fastCount,
         mistakes,
+        mastered,
       };
       return;
     }
     index++;
     typed = '';
     feedback = 'none';
+    if (queue[index]?.again) bubble = 'Nog een keer!';
     prepare();
   }
 
@@ -213,8 +317,10 @@
     if (level.type === 'practice') return nextLevel(game, [level.table]);
     if (level.type === 'step') {
       const t = level.table;
-      if (level.step < FAST_STEP && stepUnlocked(game, t, level.step + 1)) return { type: 'step', table: t, step: level.step + 1 };
-      if (level.step === FAST_STEP && diplomaUnlocked(game, t) && !game.diplomas.includes(t)) return { type: 'diploma', table: t };
+      const steps = stepsFor(t);
+      const after = steps[steps.indexOf(level.step) + 1];
+      if (after !== undefined && stepUnlocked(game, t, after)) return { type: 'step', table: t, step: after };
+      if (after === undefined && diplomaUnlocked(game, t) && !game.diplomas.includes(t)) return { type: 'diploma', table: t };
     }
     return nextLevel(game, game.settings.order.filter((t) => !game.settings.hidden.includes(t)));
   });
@@ -256,10 +362,30 @@
       <div class="card" class:correct={feedback === 'correct'} class:wrong={feedback === 'wrong'} class:shake>
         <div class="table-tag" class:gold={isDiploma}>{title}</div>
         {#if q}
+          {#if known && feedback !== 'wrong'}
+            <div class="known">Je weet: <strong>{known}</strong></div>
+          {/if}
           {#if q.kind === 'groups' && feedback !== 'wrong'}
             <div class="groups-hint">
               <GroupsVisual a={q.a} b={q.b} />
               <p>{q.a} {q.a === 1 ? 'groepje' : 'groepjes'} van {q.b}</p>
+            </div>
+          {:else if derivePic && feedback !== 'wrong'}
+            <div class="smart-hint">
+              <ArrayVisual a={derivePic.rows} b={derivePic.cols} parts={derivePic.parts} ghost={derivePic.ghost} labels={derivePic.labels} />
+              <p>{deriveFrom(q.a, q.b).hint}</p>
+            </div>
+          {:else if q.kind === 'split' && feedback !== 'wrong'}
+            <div class="smart-hint">
+              <ArrayVisual a={q.a} b={q.b} chosen={splitAt} onsplit={chooseSplit} />
+              <p>{splitAt ? 'Hoeveel is het samen?' : 'Splits hem in twee stukken: tik tussen twee rijen.'}</p>
+            </div>
+          {:else if q.kind === 'flip' && feedback !== 'wrong'}
+            <div class="smart-hint">
+              <button class="turn-box" style="--n:{Math.max(q.a, q.b)}" onclick={() => (turned = !turned)} aria-label="draai het plaatje om">
+                <span class="turn" class:turned><ArrayVisual a={q.a} b={q.b} small /></span>
+              </button>
+              <p>{turned ? `${q.b} groepjes van ${q.a}: net zoveel stippen!` : `${q.a} groepjes van ${q.b}`}</p>
             </div>
           {/if}
           <div class="sum">
@@ -279,20 +405,43 @@
               {/if}
             {/if}
           </div>
-          {#if q.review && feedback === 'none'}<div class="review">Weet je deze nog?</div>{/if}
+          {#if q.review && feedback === 'none' && !q.again}<div class="review">Weet je deze nog?</div>{/if}
+          {#if q.again && feedback === 'none'}<p class="again-tip">{strategyFor(q.a, q.b, byGroups).text}</p>{/if}
+          {#if tip && feedback === 'correct'}<p class="tip">{tip}</p>{/if}
+          {#if canAskHow && feedback === 'none' && !q.again}
+            {#if helpOpen && how && howPic}
+              <div class="how">
+                {#if how.known}<div class="known">Je weet: <strong>{how.known}</strong></div>{/if}
+                <ArrayVisual a={howPic.rows} b={howPic.cols} parts={howPic.parts} ghost={howPic.ghost} labels={howPic.labels} small />
+                <p>{how.hint}</p>
+              </div>
+            {:else}
+              <button class="btn paper how-btn" class:ready={helpReady} disabled={!helpReady} onclick={askHow}>Hoe dan?</button>
+            {/if}
+          {/if}
           {#if feedback === 'wrong'}
             <div class="explain">
-              <GroupsVisual a={q.a} b={q.b} />
-              <p>
-                {q.a} {q.a === 1 ? 'groepje' : 'groepjes'} van {q.b} is <strong>{q.a * q.b}</strong>{#if q.kind === 'missing'}, dus er mist een <strong>{q.a}</strong>{/if}
-              </p>
-              {#if q.a !== q.b && q.a * q.b > 0}<p class="flip">En andersom: {q.b} × {q.a} = {q.a * q.b}</p>{/if}
+              {#if note}<p class="note">{note}</p>{/if}
+              {#if whyOpen && explainPic}
+                <ArrayVisual
+                  a={explainPic.rows}
+                  b={explainPic.cols}
+                  parts={explainPic.parts}
+                  ghost={explainPic.ghost}
+                  labels={explainPic.labels}
+                  small
+                />
+                <p>{strategyFor(q.a, q.b, byGroups).text}</p>
+                {#if q.kind === 'missing'}<p>Dus er mist een <strong>{q.a}</strong>.</p>{/if}
+              {:else}
+                <button class="btn paper" onclick={() => (whyOpen = true)}>Hoe dan?</button>
+              {/if}
               <button class="btn sky big" onclick={next}>Verder</button>
             </div>
           {/if}
         {/if}
         {#each popups as p (p.id)}
-          <div class="popup">{p.text}{#if p.fast}<Bolt size={30} />{/if}</div>
+          <div class="popup" class:gain={p.gain}>{p.text}{#if p.fast}<Bolt size={30} />{/if}</div>
         {/each}
       </div>
       <div class="mascot">
@@ -320,7 +469,7 @@
           {/each}
         </div>
       {:else}
-        <NumPad disabled={feedback !== 'none' || quitting} ondigit={digit} onback={back} onok={ok} />
+        <NumPad disabled={feedback !== 'none' || quitting || (q?.kind === 'split' && !splitAt)} ondigit={digit} onback={back} onok={ok} />
       {/if}
     </section>
   </main>
@@ -524,7 +673,76 @@
   }
   .explain p {
     margin: 0;
-    font-size: 1.4rem;
+    font-size: 1.3rem;
+    max-width: 30em;
+  }
+  .explain .note {
+    font-weight: 650;
+    color: var(--pink-deep);
+  }
+  .known {
+    display: inline-block;
+    margin-bottom: 12px;
+    padding: 4px 16px;
+    border-radius: 999px;
+    background: var(--cream);
+    border: 3px solid var(--ink);
+    font-size: 1.35rem;
+  }
+  .smart-hint,
+  .how {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 16px;
+  }
+  .how {
+    margin: 16px 0 0;
+    animation: rise 0.3s ease;
+  }
+  .how .known {
+    margin: 0;
+  }
+  .smart-hint p,
+  .how p,
+  .again-tip,
+  .tip {
+    margin: 0;
+    font-size: 1.2rem;
+    color: #8a6a55;
+  }
+  .again-tip,
+  .tip {
+    margin-top: 14px;
+    animation: rise 0.3s ease;
+  }
+  .tip {
+    color: var(--ink);
+    font-weight: 600;
+  }
+  .how-btn {
+    margin-top: 16px;
+    opacity: 0.45;
+    transition: opacity 0.3s;
+  }
+  .how-btn.ready {
+    opacity: 1;
+  }
+  .turn-box {
+    all: unset;
+    display: grid;
+    place-items: center;
+    width: calc(var(--n) * 17px + 24px);
+    height: calc(var(--n) * 17px + 24px);
+    cursor: pointer;
+  }
+  .turn {
+    display: block;
+    transition: transform 0.8s cubic-bezier(0.5, 0, 0.3, 1.3);
+  }
+  .turn.turned {
+    transform: rotate(-90deg);
   }
   .popup {
     position: absolute;
@@ -537,6 +755,11 @@
     color: var(--coin-deep);
     -webkit-text-stroke: 1.5px var(--ink);
     animation: popup 1.2s ease-out forwards;
+  }
+  .popup.gain {
+    top: 64px;
+    font-size: 1.7rem;
+    white-space: nowrap;
   }
   .mascot {
     position: relative;

@@ -3,7 +3,7 @@
   import { sfx } from '../lib/sound';
   import AnimalSprite from '../art/AnimalSprite.svelte';
   import { speciesDef, theName, type AreaId, type Species } from '../lib/catalog';
-  import { isSpeedRound, LESSON_STEP, levelTitle, type Level } from '../lib/learn';
+  import { factsLeft, isSpeedRound, LESSON_STEP, levelTitle, PASS_STARS, stepsPassed, type Level } from '../lib/learn';
   import { REWARD } from '../lib/rewards';
   import { game } from '../lib/game.svelte';
   import { nextDiplomaArea } from '../lib/goals';
@@ -23,6 +23,9 @@
     animal = null,
     diploma = false,
     areas = [],
+    bolts = [],
+    prevFast = null,
+    mastered = false,
     level,
     species = 'kitten',
     next = null,
@@ -41,6 +44,12 @@
     animal?: Species | null;
     diploma?: boolean;
     areas?: AreaId[];
+    /** tafels met een nieuw bliksemdiploma */
+    bolts?: number[];
+    /** Vlot: bliksemsnel de vorige keer */
+    prevFast?: number | null;
+    /** de stap had al 3 sterren */
+    mastered?: boolean;
     level?: Level;
     species?: Species;
     next?: Level | null;
@@ -57,10 +66,20 @@
   const nextArea = $derived(diploma ? nextDiplomaArea(game) : null);
   const isDiplomaRound = $derived(level?.type === 'diploma');
   const failedDiploma = $derived(isDiplomaRound && mistakes > 0);
+  const table = $derived(level && level.type !== 'mix' ? level.table : 0);
+  const isStep = $derived(level?.type === 'step' && level.step !== LESSON_STEP);
+  // Een stap haal je met 2 sterren (Vlot met 1).
+  const passStars = $derived(level?.type === 'step' ? PASS_STARS[level.step] : 0);
+  // Alle stappen gehaald, maar nog niet elke som op 2 dagen goed: dan wacht het diploma op morgen.
+  const leftForDiploma = $derived(
+    isStep && table && !game.diplomas.includes(table) && stepsPassed(game, table) ? factsLeft(game, table).length : 0,
+  );
   const title = $derived(
     diploma
       ? 'Diploma gehaald!'
-      : animal
+      : bolts.length
+        ? 'Bliksemdiploma!'
+        : animal
         ? 'Nieuw dier verdiend!'
         : failedDiploma
           ? 'Bijna!'
@@ -95,25 +114,31 @@
 </script>
 
 <div class="backdrop">
-  {#if (stars >= 2 && !failedDiploma) || diploma || animal || (isPractice && mistakes === 0) || isLesson}
+  {#if (stars >= 2 && !failedDiploma) || diploma || bolts.length || animal || (isPractice && mistakes === 0) || isLesson}
     <div class="confetti" aria-hidden="true">
       {#each confetti as c, i (i)}
         <i style="left:{c.left}%; background:{c.color}; animation-delay:{c.delay}s; animation-duration:{c.dur}s; --rot:{c.rot}deg; border-radius:{c.round ? '50%' : '3px'}"></i>
       {/each}
     </div>
   {/if}
-  <div class="card" class:gold={diploma || !!animal}>
+  <div class="card" class:gold={diploma || !!animal || bolts.length > 0}>
     <div class="mascot"><AnimalSprite species={animal ?? species} width={150} happy {bounce} /></div>
     <h2>{title}</h2>
     {#if level}<p class="what">{levelTitle(level)}</p>{/if}
     {#if diploma}
       <p class="big-news">
-        Je kent de hele tafel van {level?.type === 'diploma' ? level.table : ''}! Als beloning krijg je
+        Je snapt de tafel van {table}: je weet de sommen, of je rekent ze slim uit. Als beloning krijg je
         {#if animal}<strong>een {speciesDef(animal).label.toLowerCase()}</strong> en{/if} {REWARD.diploma} muntjes.
       </p>
       {#each areas as a (a)}
         <p class="big-news extra">En je hebt nu {diplomaCount} diploma's: <strong>{theName(a)}</strong> staat voor je klaar op het Diplomaplein in het dorp!</p>
       {/each}
+    {/if}
+    {#each bolts as t (t)}
+      <p class="big-news bolt"><Bolt size={30} /> Bliksemdiploma! Je weet de tafel van {t} uit je hoofd. (+{REWARD.bolt} muntjes)</p>
+    {/each}
+    {#if diploma}
+      <!-- het diploma is hierboven al verteld -->
     {:else if animal}
       <p class="big-news">Wat knap! Voor deze mix krijg je <strong>een {speciesDef(animal).label.toLowerCase()}</strong>.</p>
     {:else if failedDiploma}
@@ -135,6 +160,27 @@
         {/each}
       </div>
       {#if newStars > 0}<p class="new">+{newStars} nieuwe {newStars === 1 ? 'ster' : 'sterren'}! (+{starCoins} muntjes)</p>{/if}
+      {#if isStep && stars < passStars}
+        <p class="hint">Haal {passStars} sterren om verder te gaan: dan mag je hooguit 2 foutjes maken.</p>
+      {/if}
+    {/if}
+    {#if speedRound && level?.type === 'step' && prevFast !== null}
+      <p class="hint">
+        {fast > prevFast
+          ? `Vorige keer ${prevFast} bliksemsnel, nu ${fast}. Sneller dan vorige keer!`
+          : fast === prevFast
+            ? `Net als vorige keer ${fast} bliksemsnel.`
+            : `Vorige keer ${prevFast} bliksemsnel, nu ${fast}. Volgende keer weer!`}
+      </p>
+    {/if}
+    {#if leftForDiploma > 0}
+      <p class="hint">
+        Alle stappen gehaald! Nog {leftForDiploma} {leftForDiploma === 1 ? 'som moet' : 'sommen moeten'} morgen nog een keer goed gaan, dan
+        mag je op voor je diploma.
+      </p>
+    {/if}
+    {#if mastered}
+      <p class="hint">Deze stap kun je al! Muntjes krijg je hier nu voor sommen die beter gaan zitten.</p>
     {/if}
     <div class="earned">
       <Coin size={52} /> <strong>+{earned}</strong>
@@ -160,6 +206,12 @@
 <style>
   .extra {
     margin-top: 6px;
+  }
+  .bolt {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
   }
   .backdrop {
     position: fixed;

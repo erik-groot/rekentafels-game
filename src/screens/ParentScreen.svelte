@@ -1,9 +1,25 @@
 <script lang="ts">
   // Ouderscherm, achter een "volwassenensom": voortgang, instellingen en back-ups.
+  import Bolt from '../components/icons/Bolt.svelte';
   import UiIcon from '../components/icons/UiIcon.svelte';
-  import { DIPLOMA_ANIMAL, speciesDef } from '../lib/catalog';
   import { game, PROFILE, restoreSave, SERVER_SYNC, toggleSound, updateSettings } from '../lib/game.svelte';
-  import { factKey, LESSON_STEP, MIXES, needScore, SCHOOL_ORDER, STEPS, stepStars, TABLES, tableStars } from '../lib/learn';
+  import {
+    factKey,
+    factLevel,
+    hasSmartStep,
+    LESSON_STEP,
+    MIXES,
+    SCHOOL_ORDER,
+    SMART_STEP,
+    STEPS,
+    stepPassed,
+    stepsFor,
+    stepStars,
+    TABLES,
+    tableStars,
+  } from '../lib/learn';
+  import { strategyFor } from '../lib/lesson';
+  import { hardestPairs, LEVEL_LABEL, recentDays, tableLevels, weekSentence } from '../lib/parent';
 
   let { onback }: { onback: () => void } = $props();
 
@@ -28,22 +44,49 @@
   const totalStars = $derived(TABLES.reduce((s, t) => s + tableStars(game, t), 0) + Object.values(game.mixStars).reduce((a, b) => a + b, 0));
   const seen = $derived(Object.keys(game.facts).length);
   const mastered = $derived(Object.values(game.facts).filter((f) => f.box >= 3).length);
-  const hardest = $derived(
-    Object.entries(game.facts)
-      .filter(([, f]) => f.box <= 2)
-      .sort((x, y) => needScore(y[1], now) - needScore(x[1], now) || y[1].ms - x[1].ms)
-      .slice(0, 8)
-      .map(([k, f]) => ({ k, f, a: k.split('x')[0], b: k.split('x')[1] })),
+  // De tafels in de volgorde van de ouder, zonder de tafels die uit staan.
+  const visible = $derived(game.settings.order.filter((t) => !game.settings.hidden.includes(t)));
+  const overview = $derived(
+    visible.map((t) => ({
+      t,
+      counts: tableLevels(game.facts, t),
+      // Slim rekenen: null bij de tafels van 1 en 10 (daar hoort die stap niet bij).
+      smart: hasSmartStep(t) ? stepPassed(game, t, SMART_STEP) : null,
+      diploma: game.diplomas.includes(t),
+      bolt: game.bolts.includes(t),
+    })),
   );
-  const cellColor = (a: number, b: number) => {
-    const f = game.facts[factKey(a, b)];
-    if (!f) return '#ece3d6';
-    return ['#e9896f', '#f1ad7c', '#f4d27a', '#b8d79a', '#7fbf8e'][f.box];
+  const stepCell = (t: number, i: number) => {
+    if (!stepsFor(t).includes(i)) return '—';
+    const stars = stepStars(game, t, i);
+    if (i === LESSON_STEP) return stars ? '✓' : '·';
+    return '★'.repeat(stars) || '·';
   };
-  const cellTitle = (a: number, b: number) => {
+  const hardest = $derived(hardestPairs(game.facts, now));
+  const TIPS = [
+    'Vraag: hoe heb je het uitgerekend? Zeg niet: sneller!',
+    'Leg 6 rijen van 7 knopen. Hoeveel, zonder te tellen?',
+    'Zoek keersommen om je heen, zoals een eierdoos met 2 rijen van 6.',
+    'Een paar minuten samen, één keer per week, hielp in onderzoek al.',
+  ];
+
+  // Rondes per dag, de laatste 14 dagen.
+  const hasLog = $derived(Object.keys(game.log).length > 0);
+  const days = $derived(recentDays(game.log, now));
+  const dayScale = $derived(Math.max(3, ...days.map((d) => d.n)));
+  const barHeight = (n: number) => (n ? Math.max(6, Math.round((n / dayScale) * 72)) : 3);
+  // Alle sommen: groen = uit het hoofd, oranje = rekent het uit, rood = nog niet goed, grijs = geen info.
+  const cellLevel = (a: number, b: number) => factLevel(game.facts[factKey(a, b)]);
+  /** "bakje 2, gemiddeld 4,2 s, op 2 dagen goed" */
+  function factInfo(a: number, b: number): string {
     const f = game.facts[factKey(a, b)];
-    return f ? `${a} × ${b}: bakje ${f.box}, gemiddeld ${(f.ms / 1000).toFixed(1)} s` : `${a} × ${b}: nog niet geoefend`;
-  };
+    if (!f) return 'nog niet geoefend';
+    const secs = f.ms ? `, gemiddeld ${(f.ms / 1000).toFixed(1).replace('.', ',')} s` : '';
+    const d = f.days ?? 0;
+    return `${LEVEL_LABEL[factLevel(f)]}: bakje ${f.box}${secs}, op ${d} ${d === 1 ? 'dag' : 'dagen'} in één keer goed`;
+  }
+  // De aangetikte som (op de iPad is er geen muis om overheen te gaan).
+  let picked: { a: number; b: number } | null = $state(null);
 
   // --- instellingen ---
   const isSchool = $derived(game.settings.order.join() === SCHOOL_ORDER.join());
@@ -147,55 +190,176 @@
         <div><strong>{mastered}/{seen}</strong><span>sommen zitten goed</span></div>
       </section>
 
-      <div class="two">
-        <section class="panel">
-          <h2>Alle sommen</h2>
-          <p class="hint">Rij = aantal groepjes, kolom = de tafel. Kleur = hoe goed de som zit.</p>
-          <div class="heat" role="table">
-            <span></span>
-            {#each TABLES as b (b)}<span class="head">{b}</span>{/each}
-            {#each TABLES as a (a)}
-              <span class="head">{a}×</span>
-              {#each TABLES as b (b)}
-                <span class="cell" style="background:{cellColor(a, b)}" title={cellTitle(a, b)}></span>
-              {/each}
-            {/each}
-          </div>
-          <div class="legend">
-            <span><i style="background:#ece3d6"></i>niet geoefend</span>
-            <span><i style="background:#e9896f"></i>lastig</span>
-            <span><i style="background:#f4d27a"></i>gaat beter</span>
-            <span><i style="background:#7fbf8e"></i>zit goed</span>
-          </div>
-        </section>
-
-        <section class="panel">
-          <h2>Lastigste sommen</h2>
-          {#if hardest.length}
-            <ol class="hard">
-              {#each hardest as h (h.k)}
-                <li><strong>{h.a} × {h.b} = {Number(h.a) * Number(h.b)}</strong><span>{h.f.ms ? `${(h.f.ms / 1000).toFixed(1)} s` : 'nog niet goed'}</span></li>
-              {/each}
-            </ol>
-          {:else}
-            <p class="hint">Nog niets lastigs gevonden. Goed bezig!</p>
-          {/if}
-          <h2>Per tafel</h2>
-          <table class="steps">
-            <thead><tr><th></th>{#each STEPS as s (s.name)}<th>{s.short}</th>{/each}<th>Diploma</th></tr></thead>
+      <section class="panel">
+        <h2>Per tafel</h2>
+        <p class="goal">
+          Het doel volgens SLO: aan het eind van groep 4 de tafels van 1 t/m 5 en 10 uit het hoofd, aan het eind van groep 5 alle
+          tafels. Methodes als Pluspunt en De wereld in getallen vragen alle tafels al vlot aan het eind van groep 4.
+        </p>
+        <div class="scroll">
+          <table class="overview">
+            <thead>
+              <tr>
+                <th scope="col">Tafel</th>
+                <th scope="col"><i class="dot weet"></i>Uit het hoofd</th>
+                <th scope="col"><i class="dot rekent"></i>Rekent het uit</th>
+                <th scope="col"><i class="dot nog-niet"></i>Nog niet goed</th>
+                <th scope="col"><i class="dot nieuw"></i>Nog niet geoefend</th>
+                <th scope="col">Slim rekenen</th>
+                <th scope="col">Diploma</th>
+                <th scope="col">Bliksem&shy;diploma</th>
+              </tr>
+            </thead>
             <tbody>
-              {#each game.settings.order as t (t)}
+              {#each overview as r (r.t)}
                 <tr>
-                  <th>{t}</th>
-                  {#each STEPS as _, i (i)}<td>{i === LESSON_STEP ? (stepStars(game, t, i) ? '✓' : '·') : '★'.repeat(stepStars(game, t, i)) || '·'}</td>{/each}
-                  <td>{game.diplomas.includes(t) ? speciesDef(DIPLOMA_ANIMAL[t]).label : '·'}</td>
+                  <th scope="row">{r.t}</th>
+                  <td class="num" class:zero={!r.counts.weet}>{r.counts.weet}</td>
+                  <td class="num" class:zero={!r.counts.rekent}>{r.counts.rekent}</td>
+                  <td class="num" class:zero={!r.counts['nog-niet']}>{r.counts['nog-niet']}</td>
+                  <td class="num" class:zero={!r.counts.nieuw}>{r.counts.nieuw}</td>
+                  {#if r.smart === null}
+                    <td class="no">—</td>
+                  {:else}
+                    <td class:yes={r.smart} class:no={!r.smart}>{r.smart ? '✓ gehaald' : 'nog niet'}</td>
+                  {/if}
+                  <td class:yes={r.diploma} class:no={!r.diploma}>{r.diploma ? '✓ gehaald' : 'nog niet'}</td>
+                  <td class:yes={r.bolt} class:no={!r.bolt}>
+                    {#if r.bolt}<span class="bolt"><Bolt size={18} /> gehaald</span>{:else}nog niet{/if}
+                  </td>
                 </tr>
               {/each}
             </tbody>
           </table>
-          <p class="hint">Mixen: {MIXES.map((m) => `${m.name}: ${'★'.repeat(game.mixStars[m.id] ?? 0) || '–'}`).join(' · ')}</p>
+        </div>
+        <ul class="levels">
+          <li><i class="dot weet"></i><strong>Uit het hoofd:</strong> goed in bakje 3 of hoger, en gemiddeld binnen 4 seconden.</li>
+          <li><i class="dot rekent"></i><strong>Rekent het uit:</strong> gaat goed, maar nog niet vlot of nog niet vaak genoeg.</li>
+          <li><i class="dot nog-niet"></i><strong>Nog niet goed:</strong> onlangs fout, of pas één keer goed.</li>
+        </ul>
+        <p class="hint small">Elke som zit in een bakje van 0 tot 4. Goed: een bakje hoger. Fout: terug naar bakje 0.</p>
+      </section>
+
+      <section class="panel">
+        <h2>Alle sommen</h2>
+        <p class="hint">Elke kolom is een tafel. Tik op een som voor meer uitleg.</p>
+        <div class="scroll">
+          <table class="sums">
+            <thead>
+              <tr>
+                <th scope="col" class="corner">tafel</th>
+                {#each TABLES as b (b)}<th scope="col">{b}</th>{/each}
+              </tr>
+            </thead>
+            <tbody>
+              {#each TABLES as a (a)}
+                <tr>
+                  <th scope="row">{a} ×</th>
+                  {#each TABLES as b (b)}
+                    {@const lv = cellLevel(a, b)}
+                    <td>
+                      <button
+                        class="sum {lv}"
+                        class:on={picked?.a === a && picked?.b === b}
+                        title="{a} × {b}: {factInfo(a, b)}"
+                        aria-label="{a} × {b}: {factInfo(a, b)}"
+                        onclick={() => (picked = picked?.a === a && picked?.b === b ? null : { a, b })}>{a} × {b}</button
+                      >
+                    </td>
+                  {/each}
+                </tr>
+              {/each}
+            </tbody>
+          </table>
+        </div>
+        <div class="legend">
+          <span><i class="dot weet"></i>uit het hoofd</span>
+          <span><i class="dot rekent"></i>rekent het uit</span>
+          <span><i class="dot nog-niet"></i>nog niet goed</span>
+          <span><i class="dot nieuw"></i>nog geen info</span>
+        </div>
+        {#if picked}
+          {@const p = picked}
+          <div class="picked">
+            <strong>{p.a} × {p.b} = {p.a * p.b}</strong>
+            <span><i class="dot {cellLevel(p.a, p.b)}"></i>{factInfo(p.a, p.b)}</span>
+            <small>Slim uitrekenen: {strategyFor(p.a, p.b).text}</small>
+          </div>
+        {/if}
+      </section>
+
+      <div class="duo">
+        <section class="panel">
+          <h2>Lastigste sommen</h2>
+          {#if hardest.length}
+            <p class="hint">Met onder elke som een slimme manier om hem uit te rekenen.</p>
+            <ul class="hard">
+              {#each hardest as h (h.key)}
+                <li>
+                  <span class="pair"><strong>{h.label}</strong><em><i class="dot {h.level}"></i>{LEVEL_LABEL[h.level]}</em></span>
+                  <small>{h.strategy}</small>
+                </li>
+              {/each}
+            </ul>
+          {:else}
+            <p class="hint">Nog niets lastigs gevonden. Goed bezig!</p>
+          {/if}
+        </section>
+        <section class="panel">
+          <h2>Zo help je thuis</h2>
+          <ol class="tips">
+            {#each TIPS as tip (tip)}<li>{tip}</li>{/each}
+          </ol>
         </section>
       </div>
+
+      <section class="panel">
+          <h2>Rondes per dag</h2>
+          {#if hasLog}
+            <p class="hint">De laatste 14 dagen.</p>
+            <div class="days" role="img" aria-label={days.map((d) => d.title).join(', ')}>
+              {#each days as d (d.day)}
+                <div class="day" class:today={d.today} class:monday={d.monday} title={d.title}>
+                  <span class="col">
+                    <span class="n">{d.n || ''}</span>
+                    <span class="bar" class:empty={!d.n} style="height: {barHeight(d.n)}px"></span>
+                  </span>
+                  <span class="wd">{d.short}</span>
+                  <small>{d.date}</small>
+                </div>
+              {/each}
+            </div>
+            <p class="week">{weekSentence(game.log, now)} {weekSentence(game.log, now, 1)}</p>
+          {:else if game.rounds}
+            <p class="hint">Hier zie je vanaf de volgende ronde per dag hoeveel rondes er gespeeld zijn.</p>
+          {:else}
+            <p class="hint">Nog geen rondes gespeeld.</p>
+          {/if}
+      </section>
+
+      <section class="panel">
+        <h2>Stappen in het spel</h2>
+        <p class="hint">Sterren per stap, hoogstens 3. Een streepje: die stap hoort niet bij deze tafel.</p>
+        <div class="scroll">
+          <table class="steps">
+            <thead>
+              <tr><th scope="col">Tafel</th>{#each STEPS as s (s.name)}<th scope="col">{s.name}</th>{/each}</tr>
+            </thead>
+            <tbody>
+              {#each visible as t (t)}
+                <tr>
+                  <th scope="row">{t}</th>
+                  {#each STEPS as _, i (i)}
+                    {@const cell = stepCell(t, i)}
+                    <td class:muted={cell === '—' || cell === '·'}>{cell}</td>
+                  {/each}
+                </tr>
+              {/each}
+            </tbody>
+          </table>
+        </div>
+        <p class="hint">Mixen: {MIXES.map((m) => `${m.name}: ${'★'.repeat(game.mixStars[m.id] ?? 0) || '–'}`).join(' · ')}</p>
+      </section>
     {:else if tab === 'instellingen'}
       <section class="panel">
         <h2>Volgorde van de tafels</h2>
@@ -381,11 +545,14 @@
     color: var(--ui-soft);
     font-weight: 700;
   }
-  .two {
+  .duo {
     display: grid;
-    grid-template-columns: auto 1fr;
+    grid-template-columns: 1fr 1fr;
     gap: 16px;
     align-items: start;
+  }
+  .duo > * {
+    min-width: 0;
   }
   .panel {
     padding: 16px 20px;
@@ -404,21 +571,95 @@
     color: var(--ui-soft);
     font-weight: 600;
   }
-  .heat {
-    display: grid;
-    grid-template-columns: 34px repeat(10, 30px);
-    gap: 3px;
-    font: 700 0.85rem var(--font);
+  table.sums {
+    width: 100%;
+    min-width: 600px;
+    border-collapse: separate;
+    border-spacing: 4px;
+    table-layout: fixed;
   }
-  .head {
-    display: grid;
-    place-items: center;
+  .sums th {
+    font: 700 1rem var(--font);
     color: var(--ui-soft);
+    text-align: center;
+    padding: 2px;
   }
-  .cell {
-    width: 30px;
-    height: 30px;
-    border-radius: 6px;
+  .sums thead th:not(.corner) {
+    color: var(--ui-ink, inherit);
+  }
+  .sums .corner,
+  .sums tbody th {
+    width: 46px;
+    font-size: 0.85rem;
+  }
+  .sums td {
+    padding: 0;
+  }
+  .sum {
+    all: unset;
+    box-sizing: border-box;
+    display: block;
+    width: 100%;
+    padding: 8px 2px;
+    border-radius: 8px;
+    text-align: center;
+    font: 700 0.9rem var(--font);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    cursor: pointer;
+    color: var(--fg);
+    background: var(--bg, var(--lv));
+    border: 2px dashed var(--edge, transparent);
+    text-shadow: var(--shade, none);
+  }
+  .sum.on,
+  .sum:focus-visible {
+    outline: 3px solid var(--ui-ink, #3f3229);
+    outline-offset: 2px;
+  }
+  /* De vier niveaus verschillen niet alleen in kleur, maar ook in licht/donker en patroon,
+     zodat je ze ook uit elkaar houdt als rood en groen moeilijk te onderscheiden zijn:
+     donkergroen, licht oranje, rood met strepen, en bijna wit met een gestippelde rand. */
+  .weet {
+    --lv: #11643a;
+    --fg: #fff;
+    --shade: 0 1px 1px rgba(0, 0, 0, 0.35);
+  }
+  .rekent {
+    --lv: #ffa21f;
+    --fg: #3f3229;
+  }
+  .nog-niet {
+    --lv: #e5383b;
+    --bg: repeating-linear-gradient(135deg, #e5383b 0 6px, #f47a76 6px 10px);
+    --fg: #fff;
+    --shade: 0 1px 2px rgba(80, 0, 0, 0.7);
+  }
+  .nieuw {
+    --lv: #f5f2ee;
+    --fg: #a89a8a;
+    --edge: #bfb2a4;
+  }
+  .picked {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    margin-top: 12px;
+    padding: 10px 14px;
+    border-radius: 14px;
+    background: var(--ui-sand);
+  }
+  .picked strong {
+    font: 700 1.15rem var(--font);
+  }
+  .picked span {
+    display: flex;
+    align-items: center;
+    font-weight: 600;
+  }
+  .picked small {
+    color: var(--ui-soft);
+    font-weight: 600;
   }
   .legend {
     display: flex;
@@ -431,43 +672,247 @@
   }
   .legend i {
     display: inline-block;
-    width: 14px;
-    height: 14px;
+    width: 18px;
+    height: 18px;
     margin-right: 5px;
     border-radius: 4px;
     vertical-align: -2px;
   }
-  .hard {
-    margin: 0;
-    padding-left: 1.4em;
-    columns: 2;
+  .hint.small {
+    margin: 6px 0 0;
+    font-size: 0.9rem;
   }
-  .hard li {
-    margin: 2px 0;
+  .scroll + .hint {
+    margin: 10px 0 0;
   }
-  .hard span {
-    margin-left: 8px;
-    color: var(--ui-soft);
+  .goal {
+    margin: 4px 0 14px;
+    padding: 10px 14px;
+    border-radius: 14px;
+    background: var(--ui-sand);
     font-weight: 600;
+    line-height: 1.4;
   }
+  /* brede tabellen: op een smal scherm opzij te schuiven */
+  .scroll {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+  .dot {
+    display: inline-block;
+    flex-shrink: 0;
+    box-sizing: border-box;
+    width: 16px;
+    height: 16px;
+    margin-right: 6px;
+    border-radius: 4px;
+    vertical-align: -2px;
+    background: var(--bg, var(--lv));
+    border: 1.5px dashed var(--edge, transparent);
+  }
+  table.overview,
   table.steps {
     border-collapse: collapse;
     width: 100%;
     font-size: 0.95rem;
   }
+  .overview th,
+  .overview td,
   .steps th,
   .steps td {
-    padding: 4px 6px;
+    padding: 6px 8px;
     text-align: center;
     border-bottom: 1px solid #eee3d4;
+  }
+  .overview thead th,
+  .steps thead th {
+    vertical-align: bottom;
+    font-size: 0.85rem;
+    line-height: 1.2;
+    color: var(--ui-soft);
+    -webkit-hyphens: manual;
+    hyphens: manual;
+  }
+  .overview thead .dot {
+    display: block;
+    margin: 0 auto 4px;
+  }
+  .overview tbody th,
+  .steps tbody th {
+    font: 700 1.05rem var(--font);
+  }
+  .overview td {
+    font-weight: 700;
     white-space: nowrap;
+  }
+  .overview td.num {
+    font: 700 1.1rem var(--font);
+  }
+  .overview td.zero,
+  .overview td.no {
+    color: var(--ui-soft);
+    font-weight: 600;
+  }
+  .overview td.zero {
+    opacity: 0.6;
+  }
+  .overview td.yes {
+    color: var(--ui-sage-d);
+  }
+  .bolt {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+  }
+  .levels {
+    list-style: none;
+    margin: 12px 0 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    line-height: 1.35;
+  }
+  .levels li {
+    display: flex;
+    align-items: baseline;
+    gap: 0 4px;
+    flex-wrap: wrap;
+  }
+  .levels .dot {
+    align-self: center;
+  }
+  .hard {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+    gap: 8px;
+  }
+  .hard li {
+    padding: 8px 12px;
+    border-radius: 14px;
+    background: var(--ui-sand);
+  }
+  .pair {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 2px 10px;
+  }
+  .pair strong {
+    font: 700 1.1rem var(--font);
+  }
+  .pair em {
+    font-style: normal;
+    font-size: 0.85rem;
+    font-weight: 700;
+    color: var(--ui-soft);
+    white-space: nowrap;
+  }
+  .hard small {
+    display: block;
+    margin-top: 3px;
+    font-size: 0.88rem;
+    font-weight: 600;
+    line-height: 1.35;
+  }
+  .tips {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    counter-reset: tip;
+  }
+  .tips li {
+    position: relative;
+    padding: 10px 14px 10px 48px;
+    border-radius: 14px;
+    background: var(--ui-sand);
+    font-weight: 600;
+    line-height: 1.35;
+  }
+  .tips li::before {
+    counter-increment: tip;
+    content: counter(tip);
+    position: absolute;
+    left: 12px;
+    top: 9px;
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    background: var(--ui-sage);
+    color: #fff;
+    font: 700 0.95rem/26px var(--font);
+    text-align: center;
+  }
+  .days {
+    display: flex;
+    align-items: flex-end;
+    gap: 4px;
+  }
+  .day {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+  /* een beetje lucht tussen de weken */
+  .day.monday:not(:first-child) {
+    margin-left: 10px;
+  }
+  .col {
+    width: 100%;
+    height: 96px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-end;
+  }
+  .n {
+    min-height: 1.2em;
+    font: 700 0.85rem var(--font);
+  }
+  .bar {
+    width: 100%;
+    max-width: 26px;
+    border-radius: 6px 6px 2px 2px;
+    background: var(--ui-sage);
+  }
+  .bar.empty {
+    border-radius: 2px;
+    background: #e2d4bf;
+  }
+  .wd {
+    margin-top: 5px;
+    font-size: 0.85rem;
+    font-weight: 700;
+    color: var(--ui-soft);
+  }
+  .day small {
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: var(--ui-soft);
+  }
+  .day.today .wd,
+  .day.today small {
+    color: var(--ui-ink);
+  }
+  .week {
+    margin: 12px 0 0;
+    font-weight: 700;
   }
   .steps td {
     color: #d99a1e;
+    white-space: nowrap;
   }
-  .steps td:last-child {
-    color: var(--ui-ink);
-    font-weight: 700;
+  .steps td.muted {
+    color: #c9b8a4;
   }
   .presets,
   .toggles {
@@ -545,7 +990,7 @@
     color: var(--ui-sage-d);
   }
   @media (max-width: 1000px) {
-    .two {
+    .duo {
       grid-template-columns: 1fr;
     }
     .stats {

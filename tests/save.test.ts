@@ -4,16 +4,19 @@ import { emptySave, parseSave, pickNewer } from '../src/lib/save';
 describe('parseSave', () => {
   it('zet Omgekeerd terug in een bestand met vier stappen (versie 4)', () => {
     const v4 = parseSave({ v: 4, steps: { '4': [3, 2, 3, 2] } })!;
-    expect(v4.steps).toEqual({ '4': [3, 2, 3, 0, 2] });
+    expect(v4.steps).toEqual({ '4': [3, 2, 0, 3, 0, 2] });
     expect(v4.v).toBe(3);
     // Daarna wordt het niet nog eens omgezet.
     expect(parseSave(JSON.parse(JSON.stringify(v4)))!.steps).toEqual(v4.steps);
-    // Gewone bestanden met vijf stappen blijven zoals ze zijn.
-    expect(parseSave({ v: 3, steps: { '6': [2, 1, 1, 1, 3] } })!.steps).toEqual({ '6': [2, 1, 1, 1, 3] });
+    // Bestanden met vijf stappen (tot dec 2026) krijgen Slim rekenen erbij, zonder sterren.
+    const five = parseSave({ v: 3, steps: { '6': [2, 1, 1, 1, 3] } })!;
+    expect(five.steps).toEqual({ '6': [2, 1, 0, 1, 1, 3] });
+    // Met zes stappen blijft het zoals het is.
+    expect(parseSave(JSON.parse(JSON.stringify(five)))!.steps).toEqual(five.steps);
   });
   it('vult ontbrekende velden aan en negeert rommel', () => {
     const s = parseSave({ coins: 12, bestStars: { '3': 2, '11': 3, x: 1, '4': 9 }, hearts: -5 });
-    expect(s).toMatchObject({ coins: 12, hearts: 0, steps: { '3': [1, 1, 2, 0, 0] }, sound: true, v: 3 });
+    expect(s).toMatchObject({ coins: 12, hearts: 0, steps: { '3': [1, 1, 0, 2, 0, 0] }, sound: true, v: 3 });
     expect(Object.keys(s!.steps)).toEqual(['3']);
   });
   it('leest voortgang, sommen en instellingen en negeert rommel', () => {
@@ -26,9 +29,10 @@ describe('parseSave', () => {
       pending: ['owl', 'draak'],
       animals: [{ id: 'a1', species: 'kitten', name: 'Mimi', area: 'woonkamer', love: 7 }],
     })!;
-    expect(s.steps).toEqual({ '7': [3, 2, 3, 0, 0] });
+    expect(s.steps).toEqual({ '7': [3, 2, 0, 3, 0, 0] });
     expect(s.diplomas).toEqual([7]);
-    expect(s.facts).toEqual({ '3x7': { box: 4, last: 5, ms: 2000 } });
+    // Oude sommen: één dag goed als hij al eens goed was.
+    expect(s.facts).toEqual({ '3x7': { box: 4, last: 5, ms: 2000, days: 1, lastDay: '1970-01-01' } });
     expect(s.settings.order).toHaveLength(10);
     expect(s.settings).toMatchObject({ hidden: [9], houseName: 'Het Dierenhuis', music: true });
     // Oud uiltje blijft; het nieuwe diplomadier van tafel 7 komt er alsnog bij.
@@ -57,6 +61,25 @@ describe('parseSave', () => {
     expect(again.pending).toEqual(s.pending);
     expect(again.decor.wolkenbed).toBe(1);
     expect(again.areas.filter((a) => a === 'regenbooghuis')).toHaveLength(1);
+  });
+  it('leest bliksemdiploma\'s, oefendagen per som en rondes per dag', () => {
+    const log: Record<string, unknown> = { '2026-12-18': 3, '2026-12-19': 2, gisteren: 4, '2026-12-17': -1 };
+    for (let d = 1; d <= 95; d++) log[`2026-0${1 + Math.floor(d / 31)}-${String((d % 28) + 1).padStart(2, '0')}`] = 1;
+    const s = parseSave({
+      diplomas: [3, 4],
+      bolts: [3, 5, 'x'],
+      facts: { '6x7': { box: 3, last: 9, ms: 3000, days: 4, lastDay: '2026-12-18' }, '2x7': { box: 0, last: 0, ms: 0 } },
+      log,
+    })!;
+    expect(s.bolts).toEqual([3]);
+    expect(s.facts['6x7']).toEqual({ box: 3, last: 9, ms: 3000, days: 4, lastDay: '2026-12-18' });
+    expect(s.facts['2x7']).toEqual({ box: 0, last: 0, ms: 0, days: 0, lastDay: '' });
+    expect(s.log['2026-12-18']).toBe(3);
+    expect(s.log['2026-12-19']).toBe(2);
+    expect(s.log.gisteren).toBeUndefined();
+    expect(s.log['2026-12-17']).toBeUndefined();
+    expect(Object.keys(s.log).length).toBeLessThanOrEqual(90);
+    expect(emptySave()).toMatchObject({ bolts: [], log: {} });
   });
   it('geeft null bij geen object', () => {
     expect(parseSave(null)).toBeNull();

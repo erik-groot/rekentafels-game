@@ -1,6 +1,6 @@
 import type { AreaId, DecorId, Species } from './catalog';
 import * as goals from './goals';
-import { applyResult, recordAnswer, type Level, type Question } from './learn';
+import { applyResult, boltReady, dayOf, isHelpedKind, isSpeedRound, recordAnswer, type AnswerNews, type Level, type Question } from './learn';
 import { REWARD } from './rewards';
 import { emptySave, parseSave, pickNewer, type SaveData, type Settings } from './save';
 import * as village from './village';
@@ -108,10 +108,13 @@ export function addCoins(n: number) {
   persist();
 }
 
-/** Na elk eerste antwoord op een som: beheersing bijwerken. */
-export function noteAnswer(q: Question, correct: boolean, ms: number) {
-  recordAnswer(game.facts, q, correct, ms, Date.now());
+/** Na elk eerste antwoord op een som: beheersing bijwerken. Sommen van Slim rekenen reken je
+ *  met hulp uit: die tellen niet mee. */
+export function noteAnswer(q: Question, correct: boolean, ms: number): AnswerNews {
+  if (isHelpedKind(q.kind)) return { stuck: false, remembered: false };
+  const news = recordAnswer(game.facts, q, correct, ms, Date.now());
   persist();
+  return news;
 }
 
 export interface RoundOutcome {
@@ -122,14 +125,20 @@ export interface RoundOutcome {
   diploma: boolean;
   /** verdiende diplomagebouwen */
   areas: AreaId[];
+  /** tafels met een nieuw bliksemdiploma */
+  bolts: number[];
+  /** Vlot: hoeveel bliksemsnel de vorige keer (null: eerste keer) */
+  prevFast: number | null;
 }
 
 /** Einde van een ronde: sterren, bonus, diploma en verdiende dieren. */
-export function completeRound(level: Level, stars: number, mistakes: number, bonus: number): RoundOutcome {
+export function completeRound(level: Level, stars: number, mistakes: number, bonus: number, fast = 0): RoundOutcome {
   const { newStars, diploma } = applyResult(game, level, stars, mistakes);
   const starCoins = newStars * REWARD.newStar;
   game.coins += bonus + starCoins;
   game.rounds += 1;
+  const today = dayOf(Date.now());
+  game.log[today] = (game.log[today] ?? 0) + 1;
   let animal: Species | null = null;
   let areas: AreaId[] = [];
   if (diploma && level.type === 'diploma') {
@@ -137,8 +146,21 @@ export function completeRound(level: Level, stars: number, mistakes: number, bon
     areas = goals.grantDiplomaAreas(game);
   }
   if (level.type === 'mix' && stars >= 1) animal = goals.grantMixAnimal(game, level.id);
+  // Vlot: vergelijk met je eigen vorige keer, nooit met een klok.
+  let prevFast: number | null = null;
+  if (level.type === 'step' && isSpeedRound(level)) {
+    const key = String(level.table);
+    prevFast = game.lastFast[key] ?? null;
+    game.lastFast[key] = fast;
+  }
+  // Bliksemdiploma: alle sommen van een tafel zitten stevig en vlot. Dat kan na elke ronde.
+  const bolts = game.diplomas.filter((t) => !game.bolts.includes(t) && boltReady(game, t));
+  if (bolts.length) {
+    game.bolts.push(...bolts);
+    game.coins += bolts.length * REWARD.bolt;
+  }
   persist();
-  return { newStars, starCoins, animal, diploma, areas };
+  return { newStars, starCoins, animal, diploma, areas, bolts, prevFast };
 }
 
 export function petAnimal(id: string): boolean {

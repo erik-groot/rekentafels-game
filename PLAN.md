@@ -18,7 +18,9 @@ Een rekenspel voor de iPad (groep 4) waarin je met tafelsommen muntjes verdient 
 
 ### 2.1 Stappen per tafel
 Elke tafel (1 t/m 10) begint met een **uitleg**, daarna kun je vrij **oefenen**, en dan volgen
-4 officiële stappen op weg naar het diploma. Elke officiële stap haal je met 1 tot 3 sterren.
+5 officiële stappen op weg naar het diploma (4 bij de tafels van 1 en 10, die Slim rekenen
+overslaan). Elke stap levert 1 tot 3 sterren op; **gehaald** is een stap met 2 sterren (hooguit
+2 foutjes), Vlot met 1. Pas dan gaat de volgende stap open. Wat al eens sterren had, blijft open.
 
 **Uitleg** (sinds dec 2026, in plaats van "Snappen"): een korte les van vijf stapjes die je zelf
 aantikt, met een knop om voor te lezen (stem van de iPad).
@@ -37,11 +39,42 @@ officiële stap.
 | Stap | Naam | Wat | Voorbeeld |
 |---|---|---|---|
 | 1 | **Op volgorde** | De tafel van boven naar beneden | 1×4, 2×4, 3×4 … |
-| 2 | **Door elkaar** | Dezelfde tafel, willekeurige volgorde | 7×4, 2×4, 9×4 … |
-| 3 | **Omgekeerd** | Ontbrekend getal (een opstapje naar delen) | ? × 4 = 28 |
-| 4 | **Vlot** | Door elkaar en snel (een bliksemster bij antwoord binnen ~4 s) | geen aftellende klok, alleen een bonus |
+| 2 | **Slim rekenen** | Een som uitrekenen met een som die je al weet (sinds dec 2026) | "Je weet 5 × 7 = 35. Hoeveel is 6 × 7?" |
+| 3 | **Door elkaar** | Dezelfde tafel, willekeurige volgorde, met een knop "Hoe dan?" | 7×4, 2×4, 9×4 … |
+| 4 | **Omgekeerd** | Ontbrekend getal (een opstapje naar delen) | ? × 4 = 28 |
+| 5 | **Vlot** | Door elkaar en snel (een bliksemster bij antwoord binnen ~4 s), met "Hoe dan?" | geen klok; je ziet je eigen vorige keer |
 
-**Tafeldiploma:** de hele tafel door elkaar, foutloos. Dat levert een grote beloning op (zie §3).
+**Slim rekenen** (zoals Pluspunt en De wereld in getallen, en het onderzoek naar afgeleide
+strategieën in `reports/Tafels echt begrijpen in groep 4.md`): 10 sommen.
+- 6 **afleidsommen** voor 3, 4, 6, 7, 8 en 9 groepjes, met een rechthoek van stippen in twee
+  stukken: vanuit 2× (plus een groepje, of verdubbelen), 4× (verdubbelen), 5× (plus) of 10×
+  (een groepje eraf).
+- 2 keer **zelf splitsen**: tik tussen twee rijen, het spel laat beide stukken zien, jij telt op.
+- 2 keer **omdraaien**: "Je weet 2 × 7 = 14. Hoeveel is 7 × 2?", met een plaatje dat een
+  kwartslag draait.
+- Deze sommen tellen niet mee voor de beheersing per som (je rekent ze met hulp uit).
+
+**"Hoe dan?"** (Door elkaar en Vlot): na 3 seconden te tikken. Je ziet de steunsom en de
+rechthoek, niet het antwoord. Een goed antwoord met hulp brengt de som niet in een hoger bakje.
+
+**Na een fout:**
+- De rechthoek gesplitst zoals de strategie, met één zin per aantal groepjes ("5 × 7 = 35.
+  Nog één groepje van 7 erbij: 35 + 7 = 42."). Bij 7 × 2 draai je om naar 2 × 7.
+- Bij plus in plaats van keer, of één groepje ernaast, een extra zin.
+- De som komt **meteen** terug, met de zin klein erbij (telt niet als extra fout), en aan het
+  eind van de ronde nog eens.
+- Zat de som al (bakje 3 of 4), dan eerst alleen het goede antwoord, met de uitleg achter
+  "Hoe dan?".
+- **Goed maar traag** (meer dan 6 s, bakje 0 t/m 2): "Zo gaat hij sneller: 5 × 7 = 35, plus 7."
+  Hooguit 2 keer per ronde.
+
+**Tafeldiploma:** gaat open als alle stappen gehaald zijn én elke som van de tafel in bakje 2
+of hoger zit en op 2 verschillende dagen in één keer goed was. De ronde: de 10 sommen van de
+tafel, 2 afleidsommen zonder plaatje en 2 keer omgekeerd (bij 1 en 10: 4 keer omgekeerd), alles
+in één keer goed, zonder tijdslimiet. Dat levert een grote beloning op (zie §3).
+
+**Bliksemdiploma:** komt vanzelf als na het diploma elke som in bakje 3 of hoger zit, op 3 dagen
+goed was en gemiddeld binnen 4 seconden gaat. Dan weet je de tafel echt uit je hoofd.
 
 **Vrij oefenen** (sinds dec 2026): naast de stappen heeft elke tafel twee oefenvormen die altijd
 open zijn. Ze leveren geen sterren op, tellen niet mee voor het diploma of voor de beheersing per
@@ -74,7 +107,13 @@ Het voelt als een kaart met eilandjes of paadjes door de opvang: elk level is ee
 ### 2.4 Slim herhalen (onder de motorkap)
 - Elk van de 100 sommen (1×1 t/m 10×10) heeft een eigen **beheersingsniveau** (Leitner-bakjes 0 t/m 4) en een gemiddelde antwoordtijd.
 - Een ronde bestaat voor ~70% uit sommen van het gekozen level en voor ~30% uit herhaling van sommen die ze nog lastig vindt of lang niet heeft gezien.
-- Een fout antwoord komt in dezelfde ronde nog één keer terug.
+- Een fout antwoord komt meteen terug en aan het eind van de ronde nog één keer.
+- Per som telt het spel ook op hoeveel **verschillende dagen** hij in één keer goed was: zo zie
+  je of hij na een nacht slapen nog zit. Dat is nodig voor het diploma (2 dagen) en het
+  bliksemdiploma (3 dagen).
+- Het ouderscherm toont per tafel wat ze uit het hoofd weet, wat ze uitrekent en wat nog niet
+  goed gaat, de lastigste sommen als paar (6 × 7 en 7 × 6) met de slimme manier, tips voor thuis
+  en het aantal rondes per dag.
 - `3×7` en `7×3` tellen apart, maar het spel laat zien dat ze bij elkaar horen ("omdraaisom").
 
 ---
@@ -91,19 +130,27 @@ Hoe de munt heet, kan je kind zelf kiezen. Dat is maar één instelling.
 ### 3.2 Beloningen (bijgesteld na de eerste testronde, december 2026)
 | Gebeurtenis | Beloning |
 |---|---|
-| Goed antwoord | 1 muntje |
+| Goed antwoord | 1 muntje (niet in een stap die al 3 sterren heeft) |
 | Bliksemantwoord (< ~4 s), alleen bij **Vlot** en het **Meesterlevel** | +1 muntje |
 | Ronde klaar | +3 |
 | Ronde foutloos | +5 en een confetti-moment |
 | Reeks van 5 goed op rij | +2 |
 | Nieuwe ster bij een stap | +5 |
+| Een som gaat naar bakje 3 ("Deze zit!") | +2 |
+| Een som is goed na minstens 2 dagen niet gezien ("Onthouden!") | +3 |
+| (deze twee samen hooguit 10 per ronde) | |
 | **Tafeldiploma** | +25 en een **bijzonder diplomadier** dat je niet kunt kopen |
+| **Bliksemdiploma** | +15 en een bliksem bij de tafel |
 | **3, 6 en 10 diploma's** | een **diplomagebouw** in het dorp (Regenbooghuis, Sterrenwacht, Kasteel), met een cadeau erin |
 | Eerste ster op de grote mix / het meesterlevel | eenhoorntje / draakje |
 | Uitleg klaar | +5, +5 extra als de sommen meteen goed waren, en de eerste keer +15 |
 | Oefenrondje klaar (Slepen of Meerkeuze) | +5, en +5 extra als het foutloos was (geen muntjes per som, geen reeksen) |
 
 Dag- en weekdoelen (cadeaukistjes, verrassingseieren) zijn op verzoek **niet** gebouwd.
+
+Sinds eind dec 2026 belonen we **leerwinst** in plaats van aantallen: een stap die al 3 sterren
+heeft, geeft alleen nog de +3 voor het afmaken (en de muntjes voor Deze zit! en Onthouden!).
+Zo is een makkelijke ronde herhalen niet meer de snelste weg naar muntjes.
 
 Een gewone ronde levert nu zo'n 15 à 25 muntjes op (eerst ongeveer het dubbele). Prijzen:
 spullen 15 tot 110 muntjes (ongeveer 2,5× zo duur als eerst), dieren 45 tot 150 (ongeveer 1,4×),
