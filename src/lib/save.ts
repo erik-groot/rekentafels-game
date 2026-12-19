@@ -96,6 +96,8 @@ export interface SaveData {
   bolts: number[];
   /** gespeelde rondes per dag (YYYY-MM-DD), voor het ouderscherm */
   log: Record<string, number>;
+  /** bliksemsnelle sommen in de laatste Vlot-ronde, per tafel (zo vergelijk je met jezelf) */
+  lastFast: Record<string, number>;
   mixStars: Record<string, number>;
   /** beheersing per som, sleutel "3x7" */
   facts: Record<string, FactStat>;
@@ -149,6 +151,7 @@ export function emptySave(): SaveData {
     diplomas: [],
     bolts: [],
     log: {},
+    lastFast: {},
     mixStars: {},
     facts: {},
     pending: [],
@@ -359,6 +362,10 @@ export function parseSave(raw: unknown): SaveData | null {
     }
   }
 
+  const lastFast: Record<string, number> = {};
+  if (isObj(raw.lastFast))
+    for (const [k, val] of Object.entries(raw.lastFast)) if (isTable(Number(k))) lastFast[k] = Math.min(30, int(val, 0));
+
   const mixStars: Record<string, number> = {};
   if (isObj(raw.mixStars))
     for (const [k, val] of Object.entries(raw.mixStars)) if (/^[a-z0-9]{1,12}$/.test(k)) mixStars[k] = Math.min(3, int(val, 0));
@@ -410,6 +417,7 @@ export function parseSave(raw: unknown): SaveData | null {
     diplomas,
     bolts,
     log,
+    lastFast,
     mixStars,
     facts,
     pending,

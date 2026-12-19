@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { deriveFrom, exampleGroups, lessonQuiz, mistakeNote, spoken, strategyFor, trickFor } from '../src/lib/lesson';
+import { deriveFrom, exampleGroups, hintFor, lessonQuiz, mistakeNote, pictureFor, spoken, strategyFor, trickFor } from '../src/lib/lesson';
 import { TABLES } from '../src/lib/learn';
 
 /** Reken een regel als "6 + 6 = 12" of "60 − 6 = 54" na. */
@@ -81,6 +81,32 @@ describe('strategie per som', () => {
     expect(deriveFrom(8, 7).from).toBe(4);
     expect(deriveFrom(3, 7).from).toBe(2);
     expect(deriveFrom(4, 7).from).toBe(2);
+    // Ook bij de tafel van 2 vanuit het aantal groepjes (niet omdraaien).
+    expect(deriveFrom(7, 2)).toEqual({ from: 5, hint: 'Nog 2 groepjes van 2 erbij.' });
+  });
+  it('"Hoe dan?" geeft de steunsom, maar nooit het antwoord', () => {
+    expect(hintFor(6, 7)).toEqual({ known: '5 × 7 = 35', hint: 'Nog 1 groepje van 7 erbij.' });
+    expect(hintFor(7, 2)).toEqual({ known: null, hint: 'Draai om: 2 × 7. Het dubbele van 7: 7 + 7.' });
+    expect(hintFor(6, 5)).toEqual({ known: '10 × 6 = 60', hint: 'Draai om: 5 × 6. Neem de helft.' });
+    for (let a = 1; a <= 10; a++)
+      for (let b = 2; b <= 10; b++) {
+        const h = hintFor(a, b);
+        if (a * b <= 10) continue; // 2 × 2, 1 × 7: daar staat het getal zelf al
+        expect(`${h.known ?? ''} ${h.hint}`, `${a} × ${b}`).not.toContain(`= ${a * b}`);
+      }
+  });
+  it('het plaatje splitst de rechthoek zoals de strategie', () => {
+    expect(pictureFor(6, 7)).toEqual({ rows: 6, cols: 7, parts: [5, 1], ghost: 0, labels: ['5 × 7 = 35', '+ 1 × 7'] });
+    expect(pictureFor(8, 7, { reveal: true }).labels).toEqual(['4 × 7 = 28', '4 × 7 = 28']);
+    expect(pictureFor(9, 7)).toMatchObject({ parts: [9], ghost: 1 });
+    // Omgedraaid: 7 × 2 tekenen we als 2 rijen van 7.
+    expect(pictureFor(7, 2)).toMatchObject({ rows: 2, cols: 7, parts: [2] });
+    expect(pictureFor(7, 2, { groups: true })).toMatchObject({ rows: 7, cols: 2, parts: [5, 2] });
+    for (let a = 1; a <= 10; a++)
+      for (let b = 1; b <= 10; b++) {
+        const p = pictureFor(a, b);
+        expect(p.parts.reduce((x, y) => x + y, 0)).toBe(p.rows);
+      }
   });
   it('herkent plus in plaats van keer, en één groepje ernaast', () => {
     expect(mistakeNote(6, 7, 13)).toBe('Let op: dit is keer, niet plus. 6 × 7 betekent 6 groepjes van 7.');

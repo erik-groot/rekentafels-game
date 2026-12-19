@@ -15,6 +15,7 @@ export const REWARD = {
   stuck: 2, // een som gaat naar bakje 3: "Deze zit!"
   remembered: 3, // goed na minstens 2 dagen niet gezien: "Onthouden!"
   derived: 1, // per goed uitgerekende som in Slim rekenen
+  gainMax: 10, // hooguit zoveel leerwinst-muntjes per ronde (na een paar dagen weg zit er veel tegelijk)
   // Vrij oefenen (Slepen, Meerkeuze): geen muntjes per som, wel aan het eind.
   // Samen hooguit 10, ongeveer de helft van een gewone ronde.
   practiceDone: 5,

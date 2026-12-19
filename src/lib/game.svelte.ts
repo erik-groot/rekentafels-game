@@ -1,6 +1,6 @@
 import type { AreaId, DecorId, Species } from './catalog';
 import * as goals from './goals';
-import { applyResult, boltReady, dayOf, isHelpedKind, recordAnswer, type AnswerNews, type Level, type Question } from './learn';
+import { applyResult, boltReady, dayOf, isHelpedKind, isSpeedRound, recordAnswer, type AnswerNews, type Level, type Question } from './learn';
 import { REWARD } from './rewards';
 import { emptySave, parseSave, pickNewer, type SaveData, type Settings } from './save';
 import * as village from './village';
@@ -127,10 +127,12 @@ export interface RoundOutcome {
   areas: AreaId[];
   /** tafels met een nieuw bliksemdiploma */
   bolts: number[];
+  /** Vlot: hoeveel bliksemsnel de vorige keer (null: eerste keer) */
+  prevFast: number | null;
 }
 
 /** Einde van een ronde: sterren, bonus, diploma en verdiende dieren. */
-export function completeRound(level: Level, stars: number, mistakes: number, bonus: number): RoundOutcome {
+export function completeRound(level: Level, stars: number, mistakes: number, bonus: number, fast = 0): RoundOutcome {
   const { newStars, diploma } = applyResult(game, level, stars, mistakes);
   const starCoins = newStars * REWARD.newStar;
   game.coins += bonus + starCoins;
@@ -144,6 +146,13 @@ export function completeRound(level: Level, stars: number, mistakes: number, bon
     areas = goals.grantDiplomaAreas(game);
   }
   if (level.type === 'mix' && stars >= 1) animal = goals.grantMixAnimal(game, level.id);
+  // Vlot: vergelijk met je eigen vorige keer, nooit met een klok.
+  let prevFast: number | null = null;
+  if (level.type === 'step' && isSpeedRound(level)) {
+    const key = String(level.table);
+    prevFast = game.lastFast[key] ?? null;
+    game.lastFast[key] = fast;
+  }
   // Bliksemdiploma: alle sommen van een tafel zitten stevig en vlot. Dat kan na elke ronde.
   const bolts = game.diplomas.filter((t) => !game.bolts.includes(t) && boltReady(game, t));
   if (bolts.length) {
@@ -151,7 +160,7 @@ export function completeRound(level: Level, stars: number, mistakes: number, bon
     game.coins += bolts.length * REWARD.bolt;
   }
   persist();
-  return { newStars, starCoins, animal, diploma, areas, bolts };
+  return { newStars, starCoins, animal, diploma, areas, bolts, prevFast };
 }
 
 export function petAnimal(id: string): boolean {

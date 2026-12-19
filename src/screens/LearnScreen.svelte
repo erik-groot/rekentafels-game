@@ -1,8 +1,9 @@
 <script lang="ts">
-  // Oefenkaart: per tafel eerst de uitleg, dan twee vrije oefenvormen, dan vier stappen en het
-  // diploma. Plus de gemengde levels.
+  // Oefenkaart: per tafel eerst de uitleg, dan twee vrije oefenvormen, dan vijf stappen (vier bij
+  // de tafels van 1 en 10) en het diploma, met daarboven het bliksemdiploma. Plus de gemengde levels.
   import AnimalSprite from '../art/AnimalSprite.svelte';
   import Coins from '../components/Coins.svelte';
+  import Bolt from '../components/icons/Bolt.svelte';
   import UiIcon from '../components/icons/UiIcon.svelte';
   import Star from '../components/icons/Star.svelte';
   import Sheet from '../components/Sheet.svelte';
@@ -11,14 +12,20 @@
   import { game } from '../lib/game.svelte';
   import {
     diplomaUnlocked,
+    factsLeft,
     LESSON_STEP,
     levelTitle,
     MIXED_STEP,
     MIXES,
     mixUnlocked,
     nextLevel,
+    PASS_STARS,
     PRACTICE,
+    prevStep,
     STEPS,
+    stepPassed,
+    stepsFor,
+    stepsPassed,
     stepStars,
     stepUnlocked,
     tableStars,
@@ -51,9 +58,13 @@
     return `Eerst "Door elkaar" bij tafel ${missing.join(', ')}`;
   }
 
-  const stepHint = (i: number) => (i - 1 === LESSON_STEP ? 'Bekijk eerst de uitleg' : `Eerst een ster bij "${STEPS[i - 1].name}"`);
-  // De officiële stappen (alles behalve de uitleg), met hun echte index.
-  const diplomaSteps = STEPS.map((st, i) => ({ st, i })).filter(({ i }) => i !== LESSON_STEP);
+  function stepHint(t: number, i: number) {
+    const before = prevStep(t, i);
+    if (before === LESSON_STEP) return 'Bekijk eerst de uitleg';
+    return `Eerst ${PASS_STARS[before]} sterren bij "${STEPS[before].name}"`;
+  }
+  // De officiële stappen van deze tafel (alles behalve de uitleg), met hun echte index.
+  const diplomaSteps = (t: number) => stepsFor(t).filter((i) => i !== LESSON_STEP).map((i) => ({ st: STEPS[i], i }));
 </script>
 
 <div class="learn">
@@ -73,8 +84,10 @@
         <p class="kicker">Volgende oefening</p>
         <h2>{levelTitle(next)}</h2>
         <p class="desc">
-          {#if next.type === 'step'}{STEPS[next.step].desc}
-          {:else if next.type === 'diploma'}Alles in één keer goed? Dan krijg je het diploma én een bijzonder diertje!
+          {#if next.type === 'step'}{stepPassed(game, next.table, next.step)
+              ? 'Nog even oefenen voor je diploma. Morgen weer, dan zitten de sommen er echt in.'
+              : STEPS[next.step].desc}
+          {:else if next.type === 'diploma'}Alles in één keer goed? Neem rustig de tijd. Dan krijg je het diploma én een bijzonder diertje!
           {:else}Sommen uit verschillende tafels door elkaar.{/if}
         </p>
       </div>
@@ -86,10 +99,14 @@
         {#each tables as t (t)}
           {@const total = tableStars(game, t)}
           <button class="table" class:next={t === nextTable} onclick={() => (sfx.pop(), (open = t))}>
-            {#if game.diplomas.includes(t)}<span class="medal" title="diploma"><UiIcon name="medal" size={22} /></span>{/if}
+            {#if game.diplomas.includes(t)}
+              <span class="medal" title={game.bolts.includes(t) ? 'bliksemdiploma' : 'diploma'}>
+                {#if game.bolts.includes(t)}<Bolt size={22} />{:else}<UiIcon name="medal" size={22} />{/if}
+              </span>
+            {/if}
             <span class="num">{t}</span>
-            <span class="pips" aria-label="{total} van {STEPS.length * 3} sterren">
-              {#each STEPS as _, i (i)}
+            <span class="pips" aria-label="{total} van {stepsFor(t).length * 3} sterren">
+              {#each stepsFor(t) as i (i)}
                 <i class="pip s{stepStars(game, t, i)}"></i>
               {/each}
             </span>
@@ -128,6 +145,7 @@
     {@const animal = DIPLOMA_ANIMAL[t]}
     {@const hasDiploma = game.diplomas.includes(t)}
     {@const lessonDone = stepStars(game, t, LESSON_STEP) >= 1}
+    {@const left = factsLeft(game, t).length}
     <Sheet title="Tafel van {t}" onclose={() => (open = null)}>
       <h3 class="part">Uitleg</h3>
       <button class="lesson" class:fresh={!lessonDone} onclick={() => start({ type: 'step', table: t, step: LESSON_STEP })}>
@@ -154,14 +172,18 @@
       </div>
       <h3 class="part">Op weg naar je diploma</h3>
       <ol class="steps">
-        {#each diplomaSteps as { st, i }, n (i)}
+        {#each diplomaSteps(t) as { st, i }, n (i)}
           {@const ok = stepUnlocked(game, t, i)}
           {@const stars = stepStars(game, t, i)}
           <li class:locked={!ok}>
             <span class="idx">{n + 1}</span>
             <div class="what">
               <strong>{st.name}</strong>
-              <small>{ok ? st.desc : stepHint(i)}</small>
+              <small>
+                {#if !ok}{stepHint(t, i)}
+                {:else if stars > 0 && !stepPassed(game, t, i)}{st.desc}. Haal {PASS_STARS[i]} sterren om verder te gaan.
+                {:else}{st.desc}{/if}
+              </small>
             </div>
             <span class="stars">{#each [1, 2, 3] as s (s)}<Star size={26} on={stars >= s} />{/each}</span>
             {#if ok}
@@ -179,9 +201,18 @@
             <strong>Diploma</strong>
             <small>
               {#if hasDiploma}Gehaald! {speciesDef(animal).label} woont bij je.
-              {:else if diplomaUnlocked(game, t)}De hele tafel in één keer goed. Je verdient een {speciesDef(animal).label.toLowerCase()}!
-              {:else}Bekijk de uitleg en haal bij elke stap een ster.{/if}
+              {:else if diplomaUnlocked(game, t)}Alle sommen in één keer goed, zonder haast. Je verdient een {speciesDef(animal).label.toLowerCase()}!
+              {:else if stepsPassed(game, t)}Nog {left} {left === 1 ? 'som moet' : 'sommen moeten'} morgen nog een keer goed gaan.
+              {:else}Haal bij elke stap 2 sterren, en oefen de sommen op 2 verschillende dagen.{/if}
             </small>
+            {#if hasDiploma}
+              <small class="bolt-line">
+                <Bolt size={18} />
+                {game.bolts.includes(t)
+                  ? `Bliksemdiploma! Je weet de tafel van ${t} uit je hoofd.`
+                  : 'Bliksemdiploma: weet je alle sommen vlot, een paar dagen achter elkaar? Dan krijg je hem vanzelf.'}
+              </small>
+            {/if}
           </div>
           <span class="reward" class:secret={!hasDiploma}><AnimalSprite species={animal} width={64} still /></span>
           {#if diplomaUnlocked(game, t)}
@@ -211,6 +242,12 @@
     gap: 4px 10px;
     margin: 4px 4px 10px;
     font: 700 1.2rem var(--font);
+  }
+  .bolt-line {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    margin-top: 4px;
   }
   .part small {
     color: var(--ui-soft);
