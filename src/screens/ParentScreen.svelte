@@ -5,6 +5,7 @@
   import { game, PROFILE, restoreSave, SERVER_SYNC, toggleSound, updateSettings } from '../lib/game.svelte';
   import {
     factKey,
+    factLevel,
     hasSmartStep,
     LESSON_STEP,
     MIXES,
@@ -17,6 +18,7 @@
     TABLES,
     tableStars,
   } from '../lib/learn';
+  import { strategyFor } from '../lib/lesson';
   import { hardestPairs, LEVEL_LABEL, recentDays, tableLevels, weekSentence } from '../lib/parent';
 
   let { onback }: { onback: () => void } = $props();
@@ -73,15 +75,18 @@
   const days = $derived(recentDays(game.log, now));
   const dayScale = $derived(Math.max(3, ...days.map((d) => d.n)));
   const barHeight = (n: number) => (n ? Math.max(6, Math.round((n / dayScale) * 72)) : 3);
-  const cellColor = (a: number, b: number) => {
+  // Alle sommen: groen = uit het hoofd, oranje = rekent het uit, rood = nog niet goed, grijs = geen info.
+  const cellLevel = (a: number, b: number) => factLevel(game.facts[factKey(a, b)]);
+  /** "bakje 2, gemiddeld 4,2 s, op 2 dagen goed" */
+  function factInfo(a: number, b: number): string {
     const f = game.facts[factKey(a, b)];
-    if (!f) return '#ece3d6';
-    return ['#e9896f', '#f1ad7c', '#f4d27a', '#b8d79a', '#7fbf8e'][f.box];
-  };
-  const cellTitle = (a: number, b: number) => {
-    const f = game.facts[factKey(a, b)];
-    return f ? `${a} × ${b}: bakje ${f.box}, gemiddeld ${(f.ms / 1000).toFixed(1)} s` : `${a} × ${b}: nog niet geoefend`;
-  };
+    if (!f) return 'nog niet geoefend';
+    const secs = f.ms ? `, gemiddeld ${(f.ms / 1000).toFixed(1).replace('.', ',')} s` : '';
+    const d = f.days ?? 0;
+    return `${LEVEL_LABEL[factLevel(f)]}: bakje ${f.box}${secs}, op ${d} ${d === 1 ? 'dag' : 'dagen'} in één keer goed`;
+  }
+  // De aangetikte som (op de iPad is er geen muis om overheen te gaan).
+  let picked: { a: number; b: number } | null = $state(null);
 
   // --- instellingen ---
   const isSchool = $derived(game.settings.order.join() === SCHOOL_ORDER.join());
@@ -235,28 +240,55 @@
         <p class="hint small">Elke som zit in een bakje van 0 tot 4. Goed: een bakje hoger. Fout: terug naar bakje 0.</p>
       </section>
 
-      <div class="two">
-        <section class="panel">
-          <h2>Alle sommen</h2>
-          <p class="hint">Rij = aantal groepjes, kolom = de tafel. Kleur = hoe goed de som zit.</p>
-          <div class="heat" role="table">
-            <span></span>
-            {#each TABLES as b (b)}<span class="head">{b}</span>{/each}
-            {#each TABLES as a (a)}
-              <span class="head">{a}×</span>
-              {#each TABLES as b (b)}
-                <span class="cell" style="background:{cellColor(a, b)}" title={cellTitle(a, b)}></span>
+      <section class="panel">
+        <h2>Alle sommen</h2>
+        <p class="hint">Elke kolom is een tafel. Tik op een som voor meer uitleg.</p>
+        <div class="scroll">
+          <table class="sums">
+            <thead>
+              <tr>
+                <th scope="col" class="corner">tafel</th>
+                {#each TABLES as b (b)}<th scope="col">{b}</th>{/each}
+              </tr>
+            </thead>
+            <tbody>
+              {#each TABLES as a (a)}
+                <tr>
+                  <th scope="row">{a} ×</th>
+                  {#each TABLES as b (b)}
+                    {@const lv = cellLevel(a, b)}
+                    <td>
+                      <button
+                        class="sum {lv}"
+                        class:on={picked?.a === a && picked?.b === b}
+                        title="{a} × {b}: {factInfo(a, b)}"
+                        aria-label="{a} × {b}: {factInfo(a, b)}"
+                        onclick={() => (picked = picked?.a === a && picked?.b === b ? null : { a, b })}>{a} × {b}</button
+                      >
+                    </td>
+                  {/each}
+                </tr>
               {/each}
-            {/each}
+            </tbody>
+          </table>
+        </div>
+        <div class="legend">
+          <span><i class="dot weet"></i>uit het hoofd</span>
+          <span><i class="dot rekent"></i>rekent het uit</span>
+          <span><i class="dot nog-niet"></i>nog niet goed</span>
+          <span><i class="dot nieuw"></i>nog geen info</span>
+        </div>
+        {#if picked}
+          {@const p = picked}
+          <div class="picked">
+            <strong>{p.a} × {p.b} = {p.a * p.b}</strong>
+            <span><i class="dot {cellLevel(p.a, p.b)}"></i>{factInfo(p.a, p.b)}</span>
+            <small>Slim uitrekenen: {strategyFor(p.a, p.b).text}</small>
           </div>
-          <div class="legend">
-            <span><i style="background:#ece3d6"></i>niet geoefend</span>
-            <span><i style="background:#e9896f"></i>lastig</span>
-            <span><i style="background:#f4d27a"></i>gaat beter</span>
-            <span><i style="background:#7fbf8e"></i>zit goed</span>
-          </div>
-        </section>
+        {/if}
+      </section>
 
+      <div class="duo">
         <section class="panel">
           <h2>Lastigste sommen</h2>
           {#if hardest.length}
@@ -273,17 +305,15 @@
             <p class="hint">Nog niets lastigs gevonden. Goed bezig!</p>
           {/if}
         </section>
-      </div>
-
-      <div class="duo">
         <section class="panel">
           <h2>Zo help je thuis</h2>
           <ol class="tips">
             {#each TIPS as tip (tip)}<li>{tip}</li>{/each}
           </ol>
         </section>
+      </div>
 
-        <section class="panel">
+      <section class="panel">
           <h2>Rondes per dag</h2>
           {#if hasLog}
             <p class="hint">De laatste 14 dagen.</p>
@@ -305,8 +335,7 @@
           {:else}
             <p class="hint">Nog geen rondes gespeeld.</p>
           {/if}
-        </section>
-      </div>
+      </section>
 
       <section class="panel">
         <h2>Stappen in het spel</h2>
@@ -516,17 +545,12 @@
     color: var(--ui-soft);
     font-weight: 700;
   }
-  .two,
   .duo {
     display: grid;
-    grid-template-columns: auto 1fr;
+    grid-template-columns: 1fr 1fr;
     gap: 16px;
     align-items: start;
   }
-  .duo {
-    grid-template-columns: 1fr 1fr;
-  }
-  .two > *,
   .duo > * {
     min-width: 0;
   }
@@ -547,21 +571,84 @@
     color: var(--ui-soft);
     font-weight: 600;
   }
-  .heat {
-    display: grid;
-    grid-template-columns: 34px repeat(10, 30px);
-    gap: 3px;
-    font: 700 0.85rem var(--font);
+  table.sums {
+    width: 100%;
+    min-width: 600px;
+    border-collapse: separate;
+    border-spacing: 4px;
+    table-layout: fixed;
   }
-  .head {
-    display: grid;
-    place-items: center;
+  .sums th {
+    font: 700 1rem var(--font);
     color: var(--ui-soft);
+    text-align: center;
+    padding: 2px;
   }
-  .cell {
-    width: 30px;
-    height: 30px;
-    border-radius: 6px;
+  .sums thead th:not(.corner) {
+    color: var(--ui-ink, inherit);
+  }
+  .sums .corner,
+  .sums tbody th {
+    width: 46px;
+    font-size: 0.85rem;
+  }
+  .sums td {
+    padding: 0;
+  }
+  .sum {
+    all: unset;
+    box-sizing: border-box;
+    display: block;
+    width: 100%;
+    padding: 8px 2px;
+    border-radius: 8px;
+    text-align: center;
+    font: 700 0.9rem var(--font);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    cursor: pointer;
+    background: var(--lv);
+    border: 2px solid transparent;
+  }
+  .sum.on,
+  .sum:focus-visible {
+    border-color: var(--ui-ink, #5b3a29);
+  }
+  .sum.nieuw {
+    color: #a89a8a;
+  }
+  .weet {
+    --lv: #8fd19e;
+  }
+  .rekent {
+    --lv: #f6b26b;
+  }
+  .nog-niet {
+    --lv: #ee8a7a;
+  }
+  .nieuw {
+    --lv: #e7e0d7;
+  }
+  .picked {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    margin-top: 12px;
+    padding: 10px 14px;
+    border-radius: 14px;
+    background: var(--ui-sand);
+  }
+  .picked strong {
+    font: 700 1.15rem var(--font);
+  }
+  .picked span {
+    display: flex;
+    align-items: center;
+    font-weight: 600;
+  }
+  .picked small {
+    color: var(--ui-soft);
+    font-weight: 600;
   }
   .legend {
     display: flex;
@@ -609,17 +696,8 @@
     border-radius: 4px;
     vertical-align: -1px;
   }
-  .dot.weet {
-    background: #7fbf8e;
-  }
-  .dot.rekent {
-    background: #f4d27a;
-  }
-  .dot.nog-niet {
-    background: #e9896f;
-  }
-  .dot.nieuw {
-    background: #ece3d6;
+  .dot {
+    background: var(--lv);
   }
   table.overview,
   table.steps {
@@ -901,7 +979,6 @@
     color: var(--ui-sage-d);
   }
   @media (max-width: 1000px) {
-    .two,
     .duo {
       grid-template-columns: 1fr;
     }
