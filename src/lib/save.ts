@@ -1,7 +1,7 @@
 // Het spelbestand. Alles wat bewaard moet blijven staat hierin.
 import { AREAS, DECOR, SPECIES, areaDef, decorDef, fitsArea, snapDecor, type AreaId, type DecorId, type Species } from './catalog';
 import { catchUpDiplomaRewards } from './goals';
-import { SCHOOL_ORDER, STEPS, TABLES, type FactStat } from './learn';
+import { SCHOOL_ORDER, STEPS, TABLES, dayOf, type FactStat } from './learn';
 import {
   ACCESSORIES,
   COOKIES,
@@ -88,9 +88,14 @@ export interface SaveData {
   placed: Partial<Record<AreaId, PlacedDecor[]>>;
 
   // --- leren ---
-  /** sterren per stap per tafel: steps["7"] = [3, 2, 0, 0, 0] (Uitleg, Op volgorde, Door elkaar, Omgekeerd, Vlot) */
+  /** sterren per stap per tafel: steps["7"] = [3, 2, 0, 0, 0, 0]
+   *  (Uitleg, Op volgorde, Slim rekenen, Door elkaar, Omgekeerd, Vlot) */
   steps: Record<string, number[]>;
   diplomas: number[];
+  /** tafels met een bliksemdiploma (alles uit je hoofd) */
+  bolts: number[];
+  /** gespeelde rondes per dag (YYYY-MM-DD), voor het ouderscherm */
+  log: Record<string, number>;
   mixStars: Record<string, number>;
   /** beheersing per som, sleutel "3x7" */
   facts: Record<string, FactStat>;
@@ -142,6 +147,8 @@ export function emptySave(): SaveData {
     },
     steps: {},
     diplomas: [],
+    bolts: [],
+    log: {},
     mixStars: {},
     facts: {},
     pending: [],
@@ -318,23 +325,39 @@ export function parseSave(raw: unknown): SaveData | null {
   // Leervoortgang. Versie 1 en 2 hadden alleen "beste sterren per tafel" (dat was
   // de tafel door elkaar): die tellen als stap 3, en de stappen ervoor als gehaald.
   // Een kort uitgeprobeerde versie 4 had vier stappen (zonder Omgekeerd): daar
-  // komt Omgekeerd weer tussen, zonder sterren.
+  // komt Omgekeerd weer tussen, zonder sterren. Tot dec 2026 waren er vijf stappen:
+  // Slim rekenen (stap 2) kwam erbij, zonder sterren.
   const steps: Record<string, number[]> = {};
   const fourSteps = raw.v === 4;
   if (isObj(raw.steps)) {
     for (const [k, row] of Object.entries(raw.steps)) {
       if (!isTable(Number(k)) || !Array.isArray(row)) continue;
-      const cells = fourSteps ? [row[0], row[1], row[2], 0, row[3]] : row;
+      const cells = fourSteps
+        ? [row[0], row[1], 0, row[2], 0, row[3]]
+        : row.length === STEPS.length
+          ? row
+          : [row[0], row[1], 0, row[2], row[3], row[4]];
       steps[k] = STEPS.map((_, i) => Math.min(3, int(cells[i], 0)));
     }
   } else if (isObj(raw.bestStars)) {
     for (const [k, val] of Object.entries(raw.bestStars)) {
       const n = int(val, 0);
-      if (isTable(Number(k)) && n >= 1 && n <= 3) steps[k] = [1, 1, n, 0, 0];
+      if (isTable(Number(k)) && n >= 1 && n <= 3) steps[k] = [1, 1, 0, n, 0, 0];
     }
   }
 
   const diplomas = Array.isArray(raw.diplomas) ? [...new Set((raw.diplomas as unknown[]).filter(isTable))] : [];
+  const bolts = Array.isArray(raw.bolts) ? [...new Set((raw.bolts as unknown[]).filter(isTable))].filter((t) => diplomas.includes(t)) : [];
+
+  // Rondes per dag: alleen geldige dagen, de laatste 90.
+  const log: Record<string, number> = {};
+  if (isObj(raw.log)) {
+    const days = Object.keys(raw.log).filter((d) => /^\d{4}-\d{2}-\d{2}$/.test(d)).sort().slice(-90);
+    for (const d of days) {
+      const n = int(raw.log[d], 0);
+      if (n > 0) log[d] = n;
+    }
+  }
 
   const mixStars: Record<string, number> = {};
   if (isObj(raw.mixStars))
@@ -343,7 +366,14 @@ export function parseSave(raw: unknown): SaveData | null {
   const facts: Record<string, FactStat> = {};
   if (isObj(raw.facts))
     for (const [k, val] of Object.entries(raw.facts))
-      if (FACT_KEY.test(k) && isObj(val)) facts[k] = { box: Math.min(4, int(val.box, 0)), last: num(val.last, 0), ms: num(val.ms, 0) };
+      if (FACT_KEY.test(k) && isObj(val)) {
+        const box = Math.min(4, int(val.box, 0));
+        const last = num(val.last, 0);
+        // Van voor dec 2026 weten we niet op hoeveel dagen het goed ging: één dag als hij al eens goed was.
+        const days = typeof val.days === 'number' ? int(val.days, 0) : box > 0 && last > 0 ? 1 : 0;
+        const lastDay = typeof val.lastDay === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(val.lastDay) ? val.lastDay : days > 0 && last > 0 ? dayOf(last) : '';
+        facts[k] = { box, last, ms: num(val.ms, 0), days, lastDay };
+      }
 
   const pending = Array.isArray(raw.pending) ? (raw.pending as unknown[]).filter((s): s is Species => SPECIES_IDS.has(s as string)) : [];
 
@@ -378,6 +408,8 @@ export function parseSave(raw: unknown): SaveData | null {
     placed,
     steps,
     diplomas,
+    bolts,
+    log,
     mixStars,
     facts,
     pending,

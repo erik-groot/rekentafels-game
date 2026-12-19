@@ -1,6 +1,8 @@
 // Beloningen staan op één plek, zodat we ze makkelijk kunnen bijstellen.
 // Na de eerste testronde (dec 2026) omlaag gezet: een gewone ronde levert nu
 // zo'n 15 à 25 muntjes op, een eerste keer met nieuwe sterren rond de 30.
+// Sinds eind dec 2026 belonen we leerwinst: een som die vast gaat zitten of die na een paar
+// dagen nog zit. Een stap die al 3 sterren heeft, geeft geen muntjes per som meer.
 export const REWARD = {
   correct: 1,
   fast: 1, // bliksembonus, alleen bij Vlot en het Meesterlevel
@@ -9,6 +11,10 @@ export const REWARD = {
   perfect: 5,
   newStar: 5, // per nieuwe ster bij een stap of mix
   diploma: 25, // plus een bijzonder dier (en soms een bijzondere kamer)
+  bolt: 15, // bliksemdiploma: de hele tafel uit je hoofd
+  stuck: 2, // een som gaat naar bakje 3: "Deze zit!"
+  remembered: 3, // goed na minstens 2 dagen niet gezien: "Onthouden!"
+  derived: 1, // per goed uitgerekende som in Slim rekenen
   // Vrij oefenen (Slepen, Meerkeuze): geen muntjes per som, wel aan het eind.
   // Samen hooguit 10, ongeveer de helft van een gewone ronde.
   practiceDone: 5,
@@ -31,8 +37,15 @@ export function starsFor(mistakes: number): 1 | 2 | 3 {
   return 1;
 }
 
-export function roundBonus(mistakes: number): number {
+/** Bonus aan het eind. In een stap die al 3 sterren had, alleen het afmaken. */
+export function roundBonus(mistakes: number, mastered = false): number {
+  if (mastered) return REWARD.roundDone;
   return REWARD.roundDone + (mistakes === 0 ? REWARD.perfect : 0);
+}
+
+/** Extra muntjes voor leerwinst bij één som. */
+export function learnCoins(news: { stuck: boolean; remembered: boolean }): number {
+  return (news.stuck ? REWARD.stuck : 0) + (news.remembered ? REWARD.remembered : 0);
 }
 
 /** Muntjes voor een oefenrondje (Slepen of Meerkeuze). */

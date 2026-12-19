@@ -90,6 +90,79 @@ export function trickFor(b: number): Trick {
   }
 }
 
+/** Hoe je een som slim uitrekent vanuit een som die je al weet (een steunsom: 1×, 2×, 5× of 10×).
+ *  We gaan uit van het aantal groepjes, zoals Pluspunt en De wereld in getallen ("1× meer,
+ *  1× minder"). Is het aantal groepjes lastig maar de tafel makkelijk (7 × 2), dan draaien we om. */
+export interface Strategy {
+  /** de uitleg in één of twee zinnen, met de uitkomst */
+  text: string;
+  /** kort, als tip na een traag goed antwoord */
+  short: string;
+  /** zoveel groepjes is de steunsom (bij afleiden vanuit het aantal groepjes) */
+  from?: number;
+  /** van de steunsom naar de som: groepjes erbij, verdubbelen, of groepjes eraf */
+  how?: 'plus' | 'double' | 'minus';
+  /** uitgelegd als b × a */
+  flipped?: boolean;
+}
+
+const EASY = [1, 2, 5, 10];
+
+/** Strategie voor a groepjes van b, vanuit het aantal groepjes. */
+function byGroups(a: number, b: number): Strategy {
+  const r = (n: number) => n * b;
+  const one = (n: number) => (n === 1 ? 'groepje' : 'groepjes');
+  if (b === 1) return { text: `${a} ${one(a)} van 1 is gewoon ${a}.`, short: `${a} ${one(a)} van 1 is ${a}` };
+  switch (a) {
+    case 1:
+      return { text: `1 groepje van ${b} is gewoon ${b}.`, short: `1 groepje van ${b} is ${b}` };
+    case 2:
+      return { text: `Het dubbele van ${b}: ${b} + ${b} = ${r(2)}.`, short: `het dubbele: ${b} + ${b}` };
+    case 3:
+      return { text: `2 × ${b} = ${r(2)}. Nog één groepje van ${b} erbij: ${r(2)} + ${b} = ${r(3)}.`, short: `2 × ${b} = ${r(2)}, plus ${b}`, from: 2, how: 'plus' };
+    case 4:
+      return { text: `2 × ${b} = ${r(2)}. Verdubbel: ${r(2)} + ${r(2)} = ${r(4)}.`, short: `2 × ${b} = ${r(2)}, verdubbel`, from: 2, how: 'double' };
+    case 5:
+      return { text: `10 × ${b} = ${r(10)}. De helft is ${r(5)}.`, short: `de helft van 10 × ${b} = ${r(10)}` };
+    case 6:
+      return { text: `5 × ${b} = ${r(5)}. Nog één groepje van ${b} erbij: ${r(5)} + ${b} = ${r(6)}.`, short: `5 × ${b} = ${r(5)}, plus ${b}`, from: 5, how: 'plus' };
+    case 7:
+      return { text: `5 × ${b} = ${r(5)} en 2 × ${b} = ${r(2)}. Samen ${r(7)}.`, short: `5 × ${b} = ${r(5)}, plus 2 × ${b}`, from: 5, how: 'plus' };
+    case 8:
+      return { text: `4 × ${b} = ${r(4)}. Verdubbel: ${r(4)} + ${r(4)} = ${r(8)}.`, short: `4 × ${b} = ${r(4)}, verdubbel`, from: 4, how: 'double' };
+    case 9:
+      return { text: `10 × ${b} = ${r(10)}. Eén groepje van ${b} eraf: ${r(10)} − ${b} = ${r(9)}.`, short: `10 × ${b} = ${r(10)}, min ${b}`, from: 10, how: 'minus' };
+    default:
+      return { text: `Zet een 0 achter de ${b}: ${r(10)}.`, short: `een 0 achter de ${b}` };
+  }
+}
+
+/** De strategie voor a × b (a groepjes van b). */
+export function strategyFor(a: number, b: number): Strategy {
+  if (!EASY.includes(a) && EASY.includes(b) && b !== 1) {
+    const s = byGroups(b, a);
+    return { text: `Draai om: ${b} × ${a}. ${s.text}`, short: `draai om: ${b} × ${a}, ${s.short}`, flipped: true };
+  }
+  return byGroups(a, b);
+}
+
+/** De steunsom en de hint bij een afleidsom (Slim rekenen): "Je weet 5 × 7 = 35". */
+export function deriveFrom(a: number, b: number): { from: number; hint: string } {
+  const s = strategyFor(a, b);
+  const from = s.from ?? (a > 5 ? 5 : 2);
+  const diff = Math.abs(a - from);
+  const groups = `${diff} ${diff === 1 ? 'groepje' : 'groepjes'} van ${b}`;
+  const hint = s.how === 'double' ? `Twee keer zoveel groepjes: verdubbel ${from * b}.` : s.how === 'minus' ? `${groups} eraf.` : `Nog ${groups} erbij.`;
+  return { from, hint };
+}
+
+/** Welke fout is dit? Plus in plaats van keer, of één groepje ernaast. */
+export function mistakeNote(a: number, b: number, given: number): string | null {
+  if (given === a + b && a + b !== a * b) return `Let op: dit is keer, niet plus. ${a} × ${b} betekent ${a} groepjes van ${b}.`;
+  if (given > 0 && (given === (a - 1) * b || given === (a + 1) * b)) return `Je zat er één groepje van ${b} naast.`;
+  return null;
+}
+
 /** Een paar sommen om het zelf te proberen, met plaatjes (niet het voorbeeld uit de uitleg). */
 export function lessonQuiz(b: number, n = 4, rng: Rng = Math.random): Question[] {
   const ex = exampleGroups(b);
