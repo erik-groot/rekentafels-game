@@ -8,7 +8,7 @@
   import { completeRound, game, type RoundOutcome } from '../lib/game.svelte';
   import { answerOf, buildRound, levelTitle, type Level, type Question } from '../lib/learn';
   import { shuffle } from '../lib/round';
-  import { practiceBonus, praise } from '../lib/rewards';
+  import { practiceBonus, praise, REWARD } from '../lib/rewards';
   import { sfx } from '../lib/sound';
 
   let { level, onhome, onnext }: { level: Level & { type: 'practice' }; onhome: () => void; onnext: (l: Level) => void } = $props();
@@ -79,7 +79,7 @@
   function finish() {
     const bonus = practiceBonus(mistakes);
     const outcome = completeRound(level, 0, mistakes, bonus);
-    result = { ...outcome, stars: 0, bonus, earned: bonus, correct: sums.length, fast: 0, mistakes };
+    result = { ...outcome, stars: 0, bonus, earned: bonus + outcome.bolts.length * REWARD.bolt, correct: sums.length, fast: 0, mistakes };
   }
 
   /** De som die het dichtst bij dit punt ligt (een beetje ernaast mag). */

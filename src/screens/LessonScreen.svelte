@@ -11,7 +11,7 @@
   import { completeRound, game, type RoundOutcome } from '../lib/game.svelte';
   import { choiceOptions, LESSON_STEP, type Level, type Question } from '../lib/learn';
   import { exampleGroups, lessonQuiz, spoken, trickFor } from '../lib/lesson';
-  import { practiceBonus, praise } from '../lib/rewards';
+  import { practiceBonus, praise, REWARD } from '../lib/rewards';
   import { canSpeak, sfx, speak, stopSpeaking } from '../lib/sound';
   import { onDestroy } from 'svelte';
 
@@ -165,7 +165,7 @@
     stopSpeaking();
     const bonus = practiceBonus(mistakes);
     const outcome = completeRound(level, 3, mistakes, bonus);
-    result = { ...outcome, stars: 3, bonus, earned: bonus + outcome.starCoins, correct: quiz.length, fast: 0, mistakes };
+    result = { ...outcome, stars: 3, bonus, earned: bonus + outcome.starCoins + outcome.bolts.length * REWARD.bolt, correct: quiz.length, fast: 0, mistakes };
   }
 
   function again() {
