@@ -607,27 +607,38 @@
     font-variant-numeric: tabular-nums;
     white-space: nowrap;
     cursor: pointer;
-    background: var(--lv);
-    border: 2px solid transparent;
+    color: var(--fg);
+    background: var(--bg, var(--lv));
+    border: 2px dashed var(--edge, transparent);
+    text-shadow: var(--shade, none);
   }
   .sum.on,
   .sum:focus-visible {
-    border-color: var(--ui-ink, #5b3a29);
+    outline: 3px solid var(--ui-ink, #3f3229);
+    outline-offset: 2px;
   }
-  .sum.nieuw {
-    color: #a89a8a;
-  }
+  /* De vier niveaus verschillen niet alleen in kleur, maar ook in licht/donker en patroon,
+     zodat je ze ook uit elkaar houdt als rood en groen moeilijk te onderscheiden zijn:
+     donkergroen, licht oranje, rood met strepen, en bijna wit met een gestippelde rand. */
   .weet {
-    --lv: #8fd19e;
+    --lv: #11643a;
+    --fg: #fff;
+    --shade: 0 1px 1px rgba(0, 0, 0, 0.35);
   }
   .rekent {
-    --lv: #f6b26b;
+    --lv: #ffa21f;
+    --fg: #3f3229;
   }
   .nog-niet {
-    --lv: #ee8a7a;
+    --lv: #e5383b;
+    --bg: repeating-linear-gradient(135deg, #e5383b 0 6px, #f47a76 6px 10px);
+    --fg: #fff;
+    --shade: 0 1px 2px rgba(80, 0, 0, 0.7);
   }
   .nieuw {
-    --lv: #e7e0d7;
+    --lv: #f5f2ee;
+    --fg: #a89a8a;
+    --edge: #bfb2a4;
   }
   .picked {
     display: flex;
@@ -661,8 +672,8 @@
   }
   .legend i {
     display: inline-block;
-    width: 14px;
-    height: 14px;
+    width: 18px;
+    height: 18px;
     margin-right: 5px;
     border-radius: 4px;
     vertical-align: -2px;
@@ -690,14 +701,14 @@
   .dot {
     display: inline-block;
     flex-shrink: 0;
-    width: 12px;
-    height: 12px;
+    box-sizing: border-box;
+    width: 16px;
+    height: 16px;
     margin-right: 6px;
     border-radius: 4px;
-    vertical-align: -1px;
-  }
-  .dot {
-    background: var(--lv);
+    vertical-align: -2px;
+    background: var(--bg, var(--lv));
+    border: 1.5px dashed var(--edge, transparent);
   }
   table.overview,
   table.steps {
