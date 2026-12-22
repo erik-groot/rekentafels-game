@@ -438,6 +438,7 @@
   }
   .tab {
     flex: 1;
+    min-height: 44px;
     padding: 8px 10px;
     border-radius: 12px;
     font: 600 1rem var(--font);

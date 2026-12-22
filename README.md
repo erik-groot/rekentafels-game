@@ -46,7 +46,10 @@ Handige adressen:
 - **Plakboek en paspoort:** alle dieren verzamelen, een naam geven, en in het paspoort zien wat een
   dier lekker vindt, draagt, kan en heeft gehaald.
 - **Voor ouders** (tandwiel, achter een som): voortgang, lastige sommen, tafelvolgorde,
-  geluid/muziek en back-ups (de server bewaart 30 dagen een dagelijkse kopie).
+  geluid/muziek en back-ups (de server bewaart 30 dagen een
+  dagelijkse kopie, en een extra kopie voordat er iets overschreven wordt). Terugzetten kan ongedaan gemaakt worden.
+- **Apparaten:** gemaakt voor iPad en computer. Op een telefoon komt eerst een melding dat het spel daar
+  beter op werkt.
 
 ## Opbouw
 
@@ -60,5 +63,5 @@ Handige adressen:
 | `src/components/` | Knoppen, panelen, cijfertoetsenbord en andere UI-onderdelen |
 | `src/screens/` | Huis, dorp, kamer, winkel, oefenen, rekenscherm, plakboek, ouderscherm en stijlgids |
 | `src/screens/village/` | Eén scherm per dorpsactiviteit, binnen `ActivityShell` (kop, winkelier, maatjes) |
-| `server/` | Kleine Node-server: serveert de app en bewaart een back-up |
+| `server/` | Kleine Node-server: serveert de app en bewaart de voortgang (`app.js`: de regels, `index.js`: starten) |
 | `scripts/` | Installeren en uitrollen op macOS, iconen maken |

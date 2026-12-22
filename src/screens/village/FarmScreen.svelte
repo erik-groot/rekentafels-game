@@ -87,7 +87,8 @@
         onclick={() => pick(c, i)}
         onkeydown={() => {}}
       >
-        <circle cx="50" cy="50" r="62" fill="transparent" />
+        <!-- tikvlak: op de iPad minstens 44 px, hoe klein de tekening ook is -->
+        <circle cx="50" cy="50" r={Math.max(62, 35 / p.s)} fill="transparent" />
         <g class="lift"><Produce what={c} /></g>
       </g>
     {/if}

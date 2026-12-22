@@ -58,6 +58,11 @@ Weer uitzetten: `tailscale serve --https=8446 off`.
 Na de eerste keer werkt de app ook **offline**, dus ook als Tailscale even uit staat. De voortgang
 staat op de iPad zelf en wordt automatisch als back-up naar de Mac Mini gestuurd zodra die bereikbaar is.
 
+Speel je op meer apparaten, dan houdt de server met een versienummer bij welke voortgang het nieuwst is.
+Een apparaat dat nog openstond kan die niet overschrijven. Hebben twee apparaten los van elkaar gespeeld,
+dan blijft het huis van de server staan, wordt het geleerde samengevoegd en komen de verdiende muntjes erbij.
+De versie die niet doorging, blijft als extra kopie bewaard (ouderscherm, tabblad Back-up).
+
 ## Updates uitrollen
 
 ```bash

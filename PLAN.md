@@ -280,8 +280,8 @@ mandje. Een dier leert pas een nieuw kunstje als het je beter kent.
 | Graphics | **SVG-componenten** en CSS/Web Animations | Scherp op Retina, kleine bestanden, makkelijk te animeren en in te kleuren |
 | Opvangscène | DOM/SVG met gelaagde scène (lucht, achtergrond, verblijf, dieren) | Ruim snel genoeg. PixiJS alleen als het later nodig blijkt |
 | Geluid | Web Audio API en korte geluidseffecten | Muntjes, "goed!", dierengeluidjes. Muziek optioneel en uit te zetten |
-| Opslag | **IndexedDB** op de iPad, plus **back-up/sync naar de Mac Mini** | iOS kan opslag van websites opruimen. De server-back-up voorkomt dat haar opvang kwijtraakt |
-| Server | Kleine Node-server (Hono) die de app serveert en `/api/save` met SQLite | Eén proces op de Mac Mini, ook voor het ouderdashboard |
+| Opslag | **localStorage** op de iPad, plus **back-up/sync naar de Mac Mini** | iOS kan opslag van websites opruimen. De server-back-up voorkomt dat haar opvang kwijtraakt. Een versienummer voorkomt dat een oud apparaat nieuwere voortgang overschrijft (`src/lib/sync.ts`, `server/app.js`) |
+| Server | Kleine Node-server (Hono) die de app serveert en `/api/save` met JSON-bestanden | Eén proces op de Mac Mini, ook voor het ouderdashboard |
 | PWA | `vite-plugin-pwa`: manifest, service worker, offline, liggende modus, schermvullend | Op het beginscherm voelt het als een echte app |
 | Testen | Vitest voor de rekenkern en beloningen, Playwright voor iPad-schermafmetingen | De leerlogica moet kloppen |
 
@@ -323,6 +323,7 @@ Vóór de rest bouwen we eerst een **stijlproef**: drie babydieren, één verbli
 | **6. Ouderdeel** ✅ | Ouderscherm (achter een volwassenensom): tafelvolgorde, heatmap van lastige sommen, back-up/herstel | Je ziet waar ze staat |
 | **7. Polish** ✅ | Geluid, muziek, welkomstuitleg, staande weergave, lazy laden. Nog te doen: testen op de echte iPad | Af en mooi |
 | **8. Het dorp om te doen** ✅ | Huis = wonen (uitbouw, zolder, erf, geen woonregels), wandelgroepje, mandje en voeren, Dorpspas, een activiteit in elk dorpsgebouw (§3.4), paspoort, aantikbare spullen | Je kunt in het dorp echt iets doen |
+| **9. Na de grote test (dec 2026)** ✅ | Veilig bewaren op meer apparaten, geen voorstel op slot, sommenscherm rechtop, aankoop ongedaan maken, muis en toetsenbord, melding op telefoons. Zie `reports/App test december 2026/`. Bewust niet: iPhone-indeling, toetsenbord in het getekende huis, echte gewichten bij de dierenarts | Bevindingen verwerkt; echte iPad nog nakijken |
 
 Na fase 3 is er al een spel dat ze echt kan spelen. Daarna kunnen we in kleine stappen uitbreiden en bijsturen op wat zij leuk vindt.
 

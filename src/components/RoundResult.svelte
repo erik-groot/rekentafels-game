@@ -334,7 +334,12 @@
     justify-content: center;
     flex-wrap: wrap;
     gap: 16px;
-    margin-top: 26px;
+    /* Bij een lange uitslag (diploma) blijven de knoppen in beeld terwijl de rest schuift. */
+    position: sticky;
+    bottom: -22px;
+    margin-top: 14px;
+    padding: 12px 0 14px;
+    background: inherit;
   }
   .confetti {
     position: fixed;
