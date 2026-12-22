@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { emptySave, parseSave, pickNewer } from '../src/lib/save';
+import { emptySave, parseSave, isSaveFile } from '../src/lib/save';
 
 describe('parseSave', () => {
   it('zet Omgekeerd terug in een bestand met vier stappen (versie 4)', () => {
@@ -143,14 +143,16 @@ describe('parseSave', () => {
   });
 });
 
-describe('pickNewer', () => {
-  it('kiest de nieuwste versie', () => {
-    const a = { ...emptySave(), updatedAt: 10, coins: 1 };
-    const b = { ...emptySave(), updatedAt: 20, coins: 2 };
-    expect(pickNewer(a, b)).toBe(b);
-    expect(pickNewer(b, a)).toBe(b);
-    expect(pickNewer(null, a)).toBe(a);
-    expect(pickNewer(null, null).coins).toBe(0);
+describe('isSaveFile', () => {
+  it('weigert elk ander JSON-bestand', () => {
+    for (const x of [null, [], 'hoi', {}, { name: 'pakket', version: '1.0.0' }, { updatedAt: 1, coins: 2 }, { ...emptySave(), v: 9 }, { ...emptySave(), coins: '5' }])
+      expect(isSaveFile(x)).toBe(false);
+  });
+  it('herkent back-ups van alle versies', () => {
+    expect(isSaveFile(emptySave())).toBe(true);
+    expect(isSaveFile({ v: 1, updatedAt: 5, coins: 25, hearts: 0, rounds: 3, bestStars: {}, sound: true })).toBe(true);
+    expect(isSaveFile({ v: 2, updatedAt: 5, coins: 25, areas: ['woonkamer'], animals: [] })).toBe(true);
+    expect(isSaveFile({ v: 4, updatedAt: 5, coins: 25, steps: { '4': [3, 2, 1, 0] } })).toBe(true);
   });
 });
 

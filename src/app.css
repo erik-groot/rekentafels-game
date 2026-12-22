@@ -73,6 +73,12 @@ button {
   touch-action: manipulation;
 }
 
+/* Met het toetsenbord: goed te zien waar je bent (bij aanraken verschijnt dit niet) */
+:focus-visible {
+  outline: 4px solid var(--ui-navy);
+  outline-offset: 3px;
+}
+
 /* Chunky knop met een "3D-rand" die inzakt bij indrukken */
 .btn {
   --c: var(--pink);
@@ -166,7 +172,7 @@ button {
    --------------------------------------------------------------- */
 :root {
   --ui-ink: #3f3229;
-  --ui-soft: #7a6a5e;
+  --ui-soft: #6b5c50; /* op zand en papier: >= 4.5:1 */
   --ui-paper: #fffcf6;
   --ui-sand: #f4ecdd;
   --ui-coral: #d86f53; /* wit erop: >= 3:1 */

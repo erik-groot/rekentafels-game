@@ -2,7 +2,7 @@
   import { onMount } from 'svelte';
   import { registerSW } from 'virtual:pwa-register';
   import { areaDef, type AreaId } from './lib/catalog';
-  import { game, syncFromServer } from './lib/game.svelte';
+  import { game, startSync, sync } from './lib/game.svelte';
   import type { Level } from './lib/learn';
   import { sfx, startMusic, stopMusic, unlockAudio } from './lib/sound';
   import AlbumScreen from './screens/AlbumScreen.svelte';
@@ -35,7 +35,7 @@
   let applyUpdate: (() => void) | undefined;
 
   onMount(() => {
-    void syncFromServer();
+    const stopSync = startSync();
     if ('serviceWorker' in navigator && import.meta.env.PROD) {
       const update = registerSW({ onNeedRefresh: () => (updateReady = true) });
       applyUpdate = () => void update(true);
@@ -46,6 +46,7 @@
     const noGesture = (e: Event) => e.preventDefault();
     document.addEventListener('gesturestart', noGesture);
     return () => {
+      stopSync();
       window.removeEventListener('hashchange', onHash);
 
       document.removeEventListener('gesturestart', noGesture);
@@ -62,6 +63,14 @@
     const onVis = () => (document.visibilityState === 'hidden' ? stopMusic() : on && startMusic());
     document.addEventListener('visibilitychange', onVis);
     return () => document.removeEventListener('visibilitychange', onVis);
+  });
+
+  // Een ander apparaat of tabblad was verder: een kamer of dier op dit scherm kan dan weg zijn.
+  let taken = sync.taken;
+  $effect(() => {
+    if (sync.taken === taken) return;
+    taken = sync.taken;
+    if (screen.name === 'room' || screen.name === 'activity' || screen.name === 'album') screen = { name: 'house' };
   });
 
   const house = () => (screen = { name: 'house' });

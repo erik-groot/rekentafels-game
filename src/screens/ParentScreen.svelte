@@ -1,12 +1,14 @@
 <script lang="ts">
   // Ouderscherm, achter een "volwassenensom": voortgang, instellingen en back-ups.
+  import { tick } from 'svelte';
   import Bolt from '../components/icons/Bolt.svelte';
   import UiIcon from '../components/icons/UiIcon.svelte';
-  import { game, PROFILE, restoreSave, SERVER_SYNC, toggleSound, updateSettings } from '../lib/game.svelte';
+  import { canUndoRestore, game, PROFILE, restoreSave, SERVER_SYNC, toggleSound, undoRestore, updateSettings } from '../lib/game.svelte';
   import {
     factKey,
     factLevel,
     hasSmartStep,
+    dayOf,
     LESSON_STEP,
     MIXES,
     SCHOOL_ORDER,
@@ -16,9 +18,9 @@
     stepsFor,
     stepStars,
     TABLES,
-    tableStars,
   } from '../lib/learn';
   import { strategyFor } from '../lib/lesson';
+  import { isSaveFile } from '../lib/save';
   import { hardestPairs, LEVEL_LABEL, recentDays, tableLevels, weekSentence } from '../lib/parent';
 
   let { onback }: { onback: () => void } = $props();
@@ -41,7 +43,9 @@
 
   // --- voortgang ---
   const now = Date.now();
-  const totalStars = $derived(TABLES.reduce((s, t) => s + tableStars(game, t), 0) + Object.values(game.mixStars).reduce((a, b) => a + b, 0));
+  // Zonder de uitleg: die staat hieronder als vinkje, niet als sterren.
+  const tableStars = (t: number) => STEPS.reduce((s, _, i) => s + (i === LESSON_STEP ? 0 : stepStars(game, t, i)), 0);
+  const totalStars = $derived(TABLES.reduce((s, t) => s + tableStars(t), 0) + Object.values(game.mixStars).reduce((a, b) => a + b, 0));
   const seen = $derived(Object.keys(game.facts).length);
   const mastered = $derived(Object.values(game.facts).filter((f) => f.box >= 3).length);
   // De tafels in de volgorde van de ouder, zonder de tafels die uit staan.
@@ -91,6 +95,17 @@
   // --- instellingen ---
   const isSchool = $derived(game.settings.order.join() === SCHOOL_ORDER.join());
   let houseName = $state(game.settings.houseName);
+  let nameSaved = $state(false);
+  // Na het terugzetten van een back-up (of een ander apparaat) hoort hier de nieuwe naam te staan.
+  $effect(() => {
+    houseName = game.settings.houseName;
+  });
+  function saveName() {
+    updateSettings({ houseName: houseName.trim() || 'Het Dierenhuis' });
+    houseName = game.settings.houseName;
+    nameSaved = true;
+  }
+  const lastOn = (t: number) => game.settings.hidden.length === 9 && !game.settings.hidden.includes(t);
   function toggleTable(t: number) {
     const hidden = game.settings.hidden.includes(t) ? game.settings.hidden.filter((x) => x !== t) : [...game.settings.hidden, t];
     if (hidden.length < 10) updateSettings({ hidden });
@@ -102,11 +117,42 @@
     if (j < 0 || j >= order.length) return;
     [order[i], order[j]] = [order[j], order[i]];
     updateSettings({ order });
+    // Bovenaan of onderaan gekomen: die knop kan niet verder, dus de focus naar de andere.
+    const li = (document.activeElement as HTMLElement | null)?.closest('li');
+    void tick().then(() => {
+      if (li && (j === 0 || j === order.length - 1)) li.querySelector<HTMLElement>('button:not(:disabled)')?.focus();
+    });
   }
 
   // --- back-up ---
   let note = $state('');
-  let backups: { date: string; size: number }[] | null = $state(null);
+  let canUndo = $state(canUndoRestore());
+  interface Copy {
+    date: string;
+    why: 'terugzetten' | 'minder' | 'ander' | 'oud' | null;
+    rounds: number;
+    diplomas: number;
+    coins: number;
+  }
+  let backups: Copy[] | null = $state(null);
+  const WHY = {
+    terugzetten: 'vlak voor het terugzetten',
+    minder: 'vlak voor een versie met minder voortgang',
+    ander: 'van een ander apparaat',
+    oud: 'vlak voor een oude versie van het spel',
+  };
+  const count = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+  /** "42 rondes, 2 diploma's, 900 muntjes" */
+  const contents = (s: { rounds?: unknown; diplomas?: unknown; coins?: unknown }) => {
+    const n = (x: unknown) => (Array.isArray(x) ? x.length : typeof x === 'number' ? x : 0);
+    return `${count(n(s.rounds), 'ronde', 'rondes')}, ${count(n(s.diplomas), 'diploma', "diploma's")}, ${count(n(s.coins), 'muntje', 'muntjes')}`;
+  };
+  /** "2026-12-22" of "2026-12-22T101530123-…" → "22 december 2026, 10:15" */
+  function copyLabel(id: string): string {
+    const [y, m, d] = id.slice(0, 10).split('-').map(Number);
+    const day = new Date(y, m - 1, d).toLocaleDateString('nl-NL', { day: 'numeric', month: 'long', year: 'numeric' });
+    return id[10] === 'T' ? `${day}, ${id.slice(11, 13)}:${id.slice(13, 15)}` : day;
+  }
   let fileInput: HTMLInputElement | undefined = $state();
 
   function download() {
@@ -114,7 +160,7 @@
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `tafelspel-${PROFILE}-${new Date().toISOString().slice(0, 10)}.json`;
+    a.download = `tafelspel-${PROFILE}-${dayOf(Date.now())}.json`;
     a.click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
     note = 'Back-up gedownload.';
@@ -125,12 +171,28 @@
     if (!file) return;
     try {
       const data = JSON.parse(await file.text());
-      if (!confirm('Deze back-up terugzetten? De huidige voortgang wordt vervangen.')) return;
-      note = restoreSave(data) ? 'Back-up teruggezet.' : 'Dit bestand is geen geldige back-up.';
+      if (!isSaveFile(data)) note = NOT_A_SAVE;
+      else if (askRestore(data, 'In dit bestand')) restored(restoreSave(data), 'Back-up teruggezet.');
     } catch {
-      note = 'Dit bestand is geen geldige back-up.';
+      note = NOT_A_SAVE;
+    } finally {
+      // Ook na "Annuleren": anders kun je hetzelfde bestand niet nog eens kiezen.
+      if (fileInput) fileInput.value = '';
     }
-    if (fileInput) fileInput.value = '';
+  }
+
+  const NOT_A_SAVE = 'Dit bestand is geen back-up van dit spel. Er is niets veranderd.';
+  const askRestore = (data: object, where: string) =>
+    confirm(`${where}: ${contents(data)}.\nNu in het spel: ${contents(game)}.\n\nTerugzetten? De huidige voortgang wordt vervangen.`);
+  function restored(ok: boolean, text: string) {
+    note = ok ? text : 'Terugzetten is niet gelukt. Er is niets veranderd.';
+    canUndo = canUndoRestore();
+    // Even wachten tot de server het heeft: dan staat de nieuwe kopie ook in de lijst.
+    if (ok && SERVER_SYNC) setTimeout(() => void loadBackups(), 2500);
+  }
+  function undo() {
+    if (!confirm('Terug naar de voortgang van vlak voor het terugzetten?')) return;
+    restored(undoRestore(), 'De voortgang van voor het terugzetten staat er weer.');
   }
 
   async function loadBackups() {
@@ -143,18 +205,20 @@
     }
   }
 
-  async function restoreFrom(date: string) {
-    if (!confirm(`De back-up van ${date} terugzetten? De huidige voortgang wordt vervangen.`)) return;
+  async function restoreFrom({ date }: Copy) {
+    const label = copyLabel(date);
     try {
       const res = await fetch(`/api/backups/${PROFILE}/${date}`, { cache: 'no-store' });
-      note = res.ok && restoreSave(await res.json()) ? `Back-up van ${date} teruggezet.` : 'Terugzetten is niet gelukt.';
+      const data = res.ok ? await res.json() : null;
+      if (!isSaveFile(data)) return restored(false, '');
+      if (askRestore(data, `Back-up van ${label}`)) restored(restoreSave(data), `Back-up van ${label} teruggezet.`);
     } catch {
       note = 'De server is niet bereikbaar.';
     }
   }
 
   $effect(() => {
-    if (SERVER_SYNC && unlocked && tab === 'backup' && backups === null) void loadBackups();
+    if (SERVER_SYNC && unlocked && tab === 'backup') void loadBackups();
   });
 </script>
 
@@ -164,9 +228,9 @@
     <h1>Voor ouders</h1>
     {#if unlocked}
       <nav>
-        <button class="tab" class:active={tab === 'voortgang'} onclick={() => (tab = 'voortgang')}>Voortgang</button>
-        <button class="tab" class:active={tab === 'instellingen'} onclick={() => (tab = 'instellingen')}>Instellingen</button>
-        <button class="tab" class:active={tab === 'backup'} onclick={() => (tab = 'backup')}>Back-up</button>
+        <button class="tab" class:active={tab === 'voortgang'} aria-pressed={tab === 'voortgang'} onclick={() => (tab = 'voortgang')}>Voortgang</button>
+        <button class="tab" class:active={tab === 'instellingen'} aria-pressed={tab === 'instellingen'} onclick={() => (tab = 'instellingen')}>Instellingen</button>
+        <button class="tab" class:active={tab === 'backup'} aria-pressed={tab === 'backup'} onclick={() => (tab = 'backup')}>Back-up</button>
       </nav>
     {/if}
   </header>
@@ -177,10 +241,11 @@
         <p>Even checken of je een volwassene bent:</p>
         <label>
           <span class="q">{ga} × {gb} =</span>
-          <input bind:value={gate} inputmode="numeric" pattern="[0-9]*" autocomplete="off" />
+          <!-- svelte-ignore a11y_autofocus -->
+          <input bind:value={gate} autofocus inputmode="numeric" pattern="[0-9]*" autocomplete="off" />
         </label>
         <button class="ui-btn navy" type="submit">Verder</button>
-        {#if gateWrong}<p class="err">Dat klopt niet, probeer het nog eens.</p>{/if}
+        <p class="err" role="status">{gateWrong ? 'Dat klopt niet, probeer het nog eens.' : ''}</p>
       </form>
     {:else if tab === 'voortgang'}
       <section class="stats">
@@ -278,6 +343,7 @@
           <span><i class="dot nog-niet"></i>nog niet goed</span>
           <span><i class="dot nieuw"></i>nog geen info</span>
         </div>
+        <div class="picked-dock" role="status">
         {#if picked}
           {@const p = picked}
           <div class="picked">
@@ -286,6 +352,7 @@
             <small>Slim uitrekenen: {strategyFor(p.a, p.b).text}</small>
           </div>
         {/if}
+        </div>
       </section>
 
       <div class="duo">
@@ -296,7 +363,7 @@
             <ul class="hard">
               {#each hardest as h (h.key)}
                 <li>
-                  <span class="pair"><strong>{h.label}</strong><em><i class="dot {h.level}"></i>{LEVEL_LABEL[h.level]}</em></span>
+                  <span class="pair"><strong>{h.label}</strong><em><i class="dot {h.level}"></i>{h.a === h.b ? '' : `${h.a} × ${h.b}: `}{LEVEL_LABEL[h.level]}</em></span>
                   <small>{h.strategy}</small>
                 </li>
               {/each}
@@ -363,7 +430,7 @@
     {:else if tab === 'instellingen'}
       <section class="panel">
         <h2>Volgorde van de tafels</h2>
-        <p class="hint">Het spel stelt de tafels in deze volgorde voor. Zet tafels die ze op school nog niet heeft even uit.</p>
+        <p class="hint">Het spel stelt de tafels in deze volgorde voor. Zet tafels die op school nog niet aan de beurt zijn even uit: ze komen dan ook niet in de mixen en de herhaling. Eén tafel blijft altijd aan.</p>
         <div class="presets">
           <button class="ui-btn" class:on={isSchool} onclick={() => updateSettings({ order: [...SCHOOL_ORDER] })}>Zoals op school: 1, 2, 10, 5, 3, 4, 6–9</button>
           <button class="ui-btn" class:on={game.settings.order.join() === TABLES.join()} onclick={() => updateSettings({ order: [...TABLES] })}>Gewoon 1 t/m 10</button>
@@ -373,9 +440,9 @@
             <li class:off={game.settings.hidden.includes(t)}>
               <strong>Tafel van {t}</strong>
               <span class="arrows">
-                <button class="ui-btn icon" disabled={i === 0} onclick={() => move(t, -1)} aria-label="eerder">↑</button>
-                <button class="ui-btn icon" disabled={i === 9} onclick={() => move(t, 1)} aria-label="later">↓</button>
-                <button class="ui-btn" onclick={() => toggleTable(t)}>{game.settings.hidden.includes(t) ? 'Uit' : 'Aan'}</button>
+                <button class="ui-btn icon" disabled={i === 0} onclick={() => move(t, -1)} aria-label="tafel van {t} eerder">↑</button>
+                <button class="ui-btn icon" disabled={i === 9} onclick={() => move(t, 1)} aria-label="tafel van {t} later">↓</button>
+                <button class="ui-btn" disabled={lastOn(t)} aria-pressed={!game.settings.hidden.includes(t)} aria-label="tafel van {t}: {game.settings.hidden.includes(t) ? 'uit' : 'aan'}" onclick={() => toggleTable(t)}>{game.settings.hidden.includes(t) ? 'Uit' : 'Aan'}</button>
               </span>
             </li>
           {/each}
@@ -383,13 +450,14 @@
       </section>
       <section class="panel">
         <h2>Overig</h2>
-        <label class="field">
-          <span>Naam van het huis</span>
+        <form class="field" onsubmit={(e) => (e.preventDefault(), saveName())}>
+          <label for="house-name">Naam van het huis</label>
           <span class="row">
-            <input bind:value={houseName} maxlength="24" />
-            <button class="ui-btn sage" onclick={() => updateSettings({ houseName: houseName.trim() || 'Het Dierenhuis' })}>Opslaan</button>
+            <input id="house-name" bind:value={houseName} oninput={() => (nameSaved = false)} maxlength="24" autocomplete="off" />
+            <button class="ui-btn sage" type="submit">Opslaan</button>
+            <span class="saved" role="status">{nameSaved ? '✓ Opgeslagen' : ''}</span>
           </span>
-        </label>
+        </form>
         <div class="toggles">
           <button class="ui-btn" class:on={game.sound} onclick={toggleSound}>Geluidjes {game.sound ? 'aan' : 'uit'}</button>
           <button class="ui-btn" class:on={game.settings.music} onclick={() => updateSettings({ music: !game.settings.music })}>Muziekje {game.settings.music ? 'aan' : 'uit'}</button>
@@ -398,8 +466,8 @@
     {:else}
       <section class="panel">
         {#if SERVER_SYNC}
-          <h2>Back-up op deze iPad</h2>
-          <p class="hint">De voortgang staat op de iPad én wordt automatisch op de Mac Mini bewaard. Hier kun je ook zelf een bestand bewaren of terugzetten.</p>
+          <h2>Back-up op dit apparaat</h2>
+          <p class="hint">De voortgang staat op dit apparaat én wordt automatisch op de Mac Mini bewaard. Hier kun je ook zelf een bestand bewaren of terugzetten.</p>
         {:else}
           <h2>Back-up op dit apparaat</h2>
           <p class="hint">
@@ -412,25 +480,31 @@
           <button class="ui-btn navy" onclick={download}><UiIcon name="download" size={22} /> Back-up downloaden</button>
           <button class="ui-btn" onclick={() => fileInput?.click()}><UiIcon name="upload" size={22} /> Bestand terugzetten</button>
           <input bind:this={fileInput} type="file" accept="application/json,.json" hidden onchange={upload} />
+          {#if canUndo}<button class="ui-btn" onclick={undo}>Terugzetten ongedaan maken</button>{/if}
         </div>
+        <p class="note" role="status">{note}</p>
       </section>
       {#if SERVER_SYNC}
         <section class="panel">
-          <h2>Dagkopieën op de server</h2>
+          <h2>Kopieën op de server</h2>
+          <p class="hint">Van elke dag één, en een extra kopie voordat er iets overschreven wordt.</p>
           {#if backups === null}
             <p class="hint">Laden…</p>
           {:else if backups.length === 0}
-            <p class="hint">Nog geen dagkopieën gevonden.</p>
+            <p class="hint">Nog geen kopieën gevonden.</p>
           {:else}
             <ul class="backups">
               {#each backups as b (b.date)}
-                <li><span>{b.date}</span><small>{Math.round(b.size / 1024)} kB</small><button class="ui-btn" onclick={() => restoreFrom(b.date)}>Terugzetten</button></li>
+                <li>
+                  <span>{copyLabel(b.date)}{#if b.why}<em>{WHY[b.why]}</em>{/if}</span>
+                  <small>{contents(b)}</small>
+                  <button class="ui-btn" aria-label="back-up van {copyLabel(b.date)} terugzetten" onclick={() => restoreFrom(b)}>Terugzetten</button>
+                </li>
               {/each}
             </ul>
           {/if}
         </section>
       {/if}
-      {#if note}<p class="note">{note}</p>{/if}
     {/if}
   </main>
 </div>
@@ -524,6 +598,7 @@
   }
   .err {
     margin: 0;
+    min-height: 1.4em;
     color: var(--ui-coral-d);
   }
   .stats {
@@ -600,7 +675,8 @@
     box-sizing: border-box;
     display: block;
     width: 100%;
-    padding: 8px 2px;
+    min-height: 44px;
+    padding: 11px 2px;
     border-radius: 8px;
     text-align: center;
     font: 700 0.9rem var(--font);
@@ -637,10 +713,16 @@
   }
   .nieuw {
     --lv: #f5f2ee;
-    --fg: #a89a8a;
+    --fg: #6f6054;
     --edge: #bfb2a4;
   }
+  /* Blijft onderaan in beeld staan, ook als je boven in de tabel een som aantikt. */
+  .picked-dock {
+    position: sticky;
+    bottom: 0;
+  }
   .picked {
+    box-shadow: 0 -4px 16px rgba(63, 50, 41, 0.18);
     display: flex;
     flex-direction: column;
     gap: 2px;
@@ -752,9 +834,6 @@
   .overview td.no {
     color: var(--ui-soft);
     font-weight: 600;
-  }
-  .overview td.zero {
-    opacity: 0.6;
   }
   .overview td.yes {
     color: var(--ui-sage-d);
@@ -908,11 +987,11 @@
     font-weight: 700;
   }
   .steps td {
-    color: #d99a1e;
+    color: #94600a;
     white-space: nowrap;
   }
   .steps td.muted {
-    color: #c9b8a4;
+    color: var(--ui-soft);
   }
   .presets,
   .toggles {
@@ -946,19 +1025,25 @@
     gap: 6px;
   }
   .arrows .ui-btn {
-    min-height: 2.6rem;
+    min-height: 44px;
   }
   .arrows .ui-btn.icon {
-    width: 2.6rem;
+    width: 44px;
   }
-  .field span:first-child {
+  .field label {
     display: block;
     margin-bottom: 6px;
     font-weight: 700;
     color: var(--ui-soft);
   }
+  .saved {
+    align-self: center;
+    font-weight: 700;
+    color: var(--ui-sage-d);
+  }
   .row {
     display: flex;
+    flex-wrap: wrap;
     gap: 8px;
     margin-bottom: 12px;
   }
@@ -981,9 +1066,18 @@
   .backups span {
     font-weight: 700;
   }
+  .backups em {
+    display: block;
+    font-style: normal;
+    font-size: 0.9rem;
+    color: var(--ui-soft);
+  }
   .backups small {
     flex: 1;
     color: var(--ui-soft);
+  }
+  .note:empty {
+    display: none;
   }
   .note {
     font-weight: 700;

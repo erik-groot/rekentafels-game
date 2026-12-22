@@ -1,11 +1,12 @@
 <script lang="ts">
   // Paneel dat van onderen omhoog schuift.
   import type { Snippet } from 'svelte';
+  import { modal } from '../lib/modal';
   let { title, onclose, children }: { title: string; onclose: () => void; children: Snippet } = $props();
 </script>
 
 <div class="backdrop" role="presentation" onclick={(e) => e.target === e.currentTarget && onclose()}>
-  <div class="sheet">
+  <div class="sheet" role="dialog" aria-modal="true" aria-label={title} use:modal={onclose}>
     <header>
       <h2>{title}</h2>
       <button class="ui-btn icon" onclick={onclose} aria-label="sluiten">

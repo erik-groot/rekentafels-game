@@ -2,6 +2,7 @@
   // Korte uitleg bij de allereerste start (3 kaartjes), met een naam voor het eerste diertje.
   import AnimalSprite from '../art/AnimalSprite.svelte';
   import { game, markOnboarded, renameAnimal } from '../lib/game.svelte';
+  import { modal } from '../lib/modal';
   import { sfx } from '../lib/sound';
   import Coin from './icons/Coin.svelte';
   import Star from './icons/Star.svelte';
@@ -22,7 +23,7 @@
 </script>
 
 <div class="backdrop">
-  <div class="card">
+  <div class="card" role="dialog" aria-modal="true" aria-label="Welkom" use:modal={undefined}>
     {#if page === 0}
       <div class="art"><AnimalSprite species={first?.species ?? 'kitten'} width={150} happy /></div>
       <h2>Welkom in {game.settings.houseName}!</h2>
@@ -38,7 +39,7 @@
     {:else}
       <div class="art"><AnimalSprite species={first?.species ?? 'kitten'} width={130} /></div>
       <h2>Hoe heet jouw kitten?</h2>
-      <input bind:value={name} maxlength="16" autocomplete="off" spellcheck="false" onkeydown={(e) => e.key === 'Enter' && next()} />
+      <input aria-label="naam van je kitten" bind:value={name} maxlength="16" autocomplete="off" spellcheck="false" onkeydown={(e) => e.key === 'Enter' && next()} />
       <p>Met je muntjes koop je nieuwe dieren, spullen en kamers. Tik in het huis op een dier om het te aaien.</p>
     {/if}
     <div class="dots">{#each [0, 1, 2] as i (i)}<i class:on={page === i}></i>{/each}</div>

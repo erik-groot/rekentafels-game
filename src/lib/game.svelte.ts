@@ -2,7 +2,8 @@ import type { AreaId, DecorId, Species } from './catalog';
 import * as goals from './goals';
 import { applyResult, boltReady, dayOf, isHelpedKind, isSpeedRound, recordAnswer, type AnswerNews, type Level, type Question } from './learn';
 import { REWARD } from './rewards';
-import { emptySave, parseSave, pickNewer, type SaveData, type Settings } from './save';
+import { emptySave, isSaveFile, parseSave, type SaveData, type Settings } from './save';
+import { mergeSaves } from './sync';
 import * as village from './village';
 import * as world from './world';
 
@@ -17,89 +18,259 @@ const API = `/api/save/${PROFILE}`;
 // apparaat zelf, en heeft iedereen die het spel opent dus vanzelf een eigen opvang.
 export const SERVER_SYNC = import.meta.env.VITE_SYNC !== 'off';
 
-function loadLocal(): SaveData | null {
+// ---------- bewaren en gelijk lopen met de server ----------
+//
+// Elk apparaat (en elk tabblad) bewaart eerst lokaal. Naar de server gaat het met het
+// versienummer waarop dit apparaat verder speelde. Is de server intussen verder, dan was
+// er een ander apparaat bezig: dan nemen we diens huis over en voegen we het leren samen
+// (mergeSaves). Een apparaat dat nog openstond kan zo nooit nieuwere voortgang wissen.
+
+const SYNC_KEY = `${LOCAL_KEY}:sync`;
+const BEFORE_RESTORE_KEY = `${LOCAL_KEY}:voor-terugzetten`;
+
+interface SyncMeta {
+  device: string;
+  /** versie op de server waarop we verder spelen (null: nog nooit gezien) */
+  rev: number | null;
+  /** nog niet verstuurde wijzigingen */
+  dirty: boolean;
+  /** alle muntjes die hier ooit verdiend zijn, en tot hoever de server dat weet */
+  earned: number;
+  acked: number;
+  /** een back-up teruggezet: die wint altijd */
+  force: boolean;
+  /** bestand van voor deze manier van bewaren: één keer wint nog de nieuwste */
+  legacy: boolean;
+}
+
+function readRaw(key: string): string | null {
   try {
-    const raw = localStorage.getItem(LOCAL_KEY);
+    return localStorage.getItem(key);
+  } catch {
+    return null;
+  }
+}
+function writeRaw(key: string, text: string): boolean {
+  try {
+    localStorage.setItem(key, text);
+    return true;
+  } catch {
+    return false; // opslag vol of geblokkeerd
+  }
+}
+function parseRaw(raw: string | null): SaveData | null {
+  try {
     return raw ? parseSave(JSON.parse(raw)) : null;
   } catch {
     return null;
   }
 }
 
+/** Precies wat we zelf het laatst bewaarden: staat er iets anders, dan schreef een ander tabblad. */
+let lastRaw = readRaw(LOCAL_KEY);
+
 function initial(): SaveData {
-  const s = loadLocal() ?? emptySave();
+  const s = parseRaw(lastRaw) ?? emptySave();
   if (DEMO && s.coins < 500) s.coins = 2000;
   return s;
 }
 
 export const game: SaveData = $state(initial());
 
-let pushTimer: ReturnType<typeof setTimeout> | undefined;
-let pending: SaveData | null = null;
+/** ready: de server heeft geantwoord (of we wachten niet langer). taken: hoe vaak een andere versie is overgenomen. */
+export const sync = $state({ ready: !SERVER_SYNC, taken: 0 });
 
-async function pushRemote(data: SaveData) {
+let memoryMeta: SyncMeta = {
+  device: `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 10)}`,
+  rev: null,
+  dirty: false,
+  earned: 0,
+  acked: 0,
+  force: false,
+  legacy: game.updatedAt > 0,
+};
+/** Altijd uit de opslag: tabbladen delen deze gegevens. */
+function getMeta(): SyncMeta {
   try {
-    await fetch(API, {
-      method: 'PUT',
-      keepalive: true,
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify(data),
-    });
+    const m = JSON.parse(readRaw(SYNC_KEY) ?? 'null') as SyncMeta | null;
+    if (m && typeof m.device === 'string') memoryMeta = m;
   } catch {
-    // Offline of server niet bereikbaar: de iPad heeft het nog lokaal,
-    // de volgende wijziging probeert het opnieuw.
+    /* onleesbaar: die in het geheugen klopt nog */
   }
+  return { ...memoryMeta };
+}
+function setMeta(patch: Partial<SyncMeta>) {
+  memoryMeta = { ...getMeta(), ...patch };
+  writeRaw(SYNC_KEY, JSON.stringify(memoryMeta));
+}
+
+let lastCoins = game.coins;
+
+/** Vervang het hele spel. Ook velden die het nieuwe bestand niet heeft (zoals `royal`) verdwijnen. */
+function replaceGame(next: SaveData) {
+  for (const k of Object.keys(game)) if (!(k in next)) delete (game as unknown as Record<string, unknown>)[k];
+  Object.assign(game, next);
+  lastCoins = game.coins;
+}
+
+function writeLocal() {
+  const text = JSON.stringify($state.snapshot(game));
+  if (writeRaw(LOCAL_KEY, text)) lastRaw = text;
+}
+
+let pushTimer: ReturnType<typeof setTimeout> | undefined;
+let pushing = false;
+
+function schedulePush(ms = 1500) {
+  if (!SERVER_SYNC) return;
+  clearTimeout(pushTimer);
+  pushTimer = setTimeout(() => void push(), ms);
 }
 
 /** Roep aan na elke wijziging: bewaart lokaal en (iets later) op de server, als die er is. */
 export function persist() {
-  game.updatedAt = Date.now();
-  const snapshot = $state.snapshot(game) as SaveData;
-  try {
-    localStorage.setItem(LOCAL_KEY, JSON.stringify(snapshot));
-  } catch {
-    /* opslag vol of geblokkeerd */
+  const gained = Math.max(0, game.coins - lastCoins);
+  const stored = readRaw(LOCAL_KEY);
+  if (stored !== lastRaw) {
+    // Een ander tabblad was ons voor: ga verder op wat daar bewaard is.
+    const other = parseRaw(stored);
+    if (other) {
+      replaceGame(mergeSaves(other, $state.snapshot(game) as SaveData, gained));
+      sync.taken++;
+    }
   }
+  lastCoins = game.coins;
+  game.updatedAt = Math.max(Date.now(), game.updatedAt + 1);
+  writeLocal();
   if (!SERVER_SYNC) return;
+  setMeta({ dirty: true, earned: getMeta().earned + gained });
+  schedulePush();
+}
+
+/** Verstuur wat nog niet op de server staat. `leaving`: de app gaat dicht, wacht nergens op. */
+async function push(leaving = false): Promise<void> {
+  if (!SERVER_SYNC || (pushing && !leaving)) return;
+  const meta = getMeta();
+  if (!meta.dirty) return;
   clearTimeout(pushTimer);
-  pending = snapshot;
-  pushTimer = setTimeout(flush, 1500);
+  pushing = true;
+  const sent = $state.snapshot(game) as SaveData;
+  let again: number | null = null;
+  try {
+    const res = await fetch(API, {
+      method: 'PUT',
+      keepalive: true,
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ ...sent, _base: meta.rev, _device: meta.device, ...(meta.force ? { _force: true } : {}) }),
+      signal: AbortSignal.timeout(15000),
+    });
+    if (res.ok) {
+      const { rev } = (await res.json()) as { rev: number };
+      const now = getMeta();
+      const changed = game.updatedAt !== sent.updatedAt;
+      setMeta({ rev: Math.max(rev, now.rev ?? 0), acked: Math.max(now.acked, meta.earned), dirty: changed, force: changed && now.force, legacy: false });
+      if (changed) again = 1500;
+    } else if (res.status === 409) {
+      const body = (await res.json()) as { rev: number; save: unknown };
+      const remote = parseSave(body.save);
+      if (remote) {
+        const now = getMeta();
+        replaceGame(mergeSaves(remote, $state.snapshot(game) as SaveData, now.earned - now.acked));
+        game.updatedAt = Math.max(Date.now(), remote.updatedAt + 1);
+        writeLocal();
+        // De verdiende muntjes zitten nu in het samengevoegde bestand, maar de server heeft dat
+        // nog niet: bij een volgende botsing tellen ze gewoon weer mee.
+        setMeta({ rev: body.rev, dirty: true, legacy: false });
+        sync.taken++;
+        again = 0;
+      }
+    } else again = 60_000;
+  } catch {
+    // Offline of server niet bereikbaar: het staat lokaal, straks nog eens.
+    again = 60_000;
+  } finally {
+    pushing = false;
+  }
+  if (again !== null) schedulePush(again);
 }
 
-function flush() {
-  clearTimeout(pushTimer);
-  if (pending) void pushRemote(pending);
-  pending = null;
+/** Neem de versie van de server of een ander tabblad over. */
+function takeOver(next: SaveData) {
+  replaceGame(next);
+  sync.taken++;
 }
 
-// App naar de achtergrond (of dicht)? Meteen de back-up versturen.
-if (typeof document !== 'undefined') {
-  document.addEventListener('visibilitychange', () => document.visibilityState === 'hidden' && flush());
-  window.addEventListener('pagehide', flush);
-}
-
-/** Bij het opstarten: haal de back-up op en neem de nieuwste versie. */
+/** Bij het opstarten, terugkomen of weer online zijn: loopt dit apparaat nog gelijk met de server? */
 export async function syncFromServer() {
   if (!SERVER_SYNC) return;
+  const meta = getMeta();
+  if (meta.dirty && !meta.legacy) return push();
+  const before = game.updatedAt;
   try {
-    const res = await fetch(API, { cache: 'no-store' });
+    const res = await fetch(API, { cache: 'no-store', signal: AbortSignal.timeout(15000) });
     if (res.status === 404) {
-      if (game.updatedAt > 0) await pushRemote($state.snapshot(game) as SaveData);
+      if (game.updatedAt > 0) {
+        setMeta({ dirty: true, rev: null, legacy: false });
+        await push();
+      }
       return;
     }
     if (!res.ok) return;
-    const remote = parseSave(await res.json());
-    const local = $state.snapshot(game) as SaveData;
-    const newer = pickNewer(local, remote);
-    if (newer !== local) {
-      Object.assign(game, newer);
-      localStorage.setItem(LOCAL_KEY, JSON.stringify(newer));
-    } else if (!remote || local.updatedAt > remote.updatedAt) {
-      await pushRemote(local);
+    const raw = await res.json();
+    const remote = parseSave(raw);
+    if (!remote) return;
+    // Intussen hier verder gespeeld? Dan regelt het versturen het (met samenvoegen als dat moet).
+    if (game.updatedAt !== before) return void schedulePush(0);
+    const rev = typeof raw._rev === 'number' ? raw._rev : 0;
+    if (meta.legacy && game.updatedAt >= remote.updatedAt) {
+      setMeta({ rev, dirty: game.updatedAt > remote.updatedAt, legacy: false });
+      await push();
+    } else {
+      if (meta.rev !== rev || meta.legacy) {
+        takeOver(remote);
+        writeLocal();
+      }
+      setMeta({ rev, dirty: false, acked: getMeta().earned, legacy: false });
     }
   } catch {
     /* offline */
   }
+}
+
+/** Eén keer bij het starten van de app. Geeft een functie terug om te stoppen. */
+export function startSync(): () => void {
+  // Niet eeuwig wachten met "Welkom" als de server traag of onbereikbaar is.
+  const patience = setTimeout(() => (sync.ready = true), 3000);
+  void syncFromServer().finally(() => (sync.ready = true));
+
+  /** Heeft een ander tabblad bewaard? Dan verder met die versie. */
+  const readTabs = () => {
+    const raw = readRaw(LOCAL_KEY);
+    if (raw === lastRaw) return;
+    const other = parseRaw(raw);
+    if (!other) return;
+    lastRaw = raw;
+    takeOver(other);
+  };
+  const onStorage = (e: StorageEvent) => e.key === LOCAL_KEY && readTabs();
+  const onVis = () => {
+    if (document.visibilityState === 'hidden') return void push(true);
+    readTabs();
+    void syncFromServer();
+  };
+  const onOnline = () => void syncFromServer();
+  const onHide = () => void push(true);
+  document.addEventListener('visibilitychange', onVis);
+  window.addEventListener('pagehide', onHide);
+  window.addEventListener('online', onOnline);
+  window.addEventListener('storage', onStorage);
+  return () => {
+    clearTimeout(patience);
+    document.removeEventListener('visibilitychange', onVis);
+    window.removeEventListener('pagehide', onHide);
+    window.removeEventListener('online', onOnline);
+    window.removeEventListener('storage', onStorage);
+  };
 }
 
 export function addCoins(n: number) {
@@ -184,15 +355,36 @@ export function markOnboarded() {
   persist();
 }
 
-/** Een back-up terugzetten (ouderscherm). */
+/** Een back-up terugzetten (ouderscherm). Wat er stond blijft bewaard, om het ongedaan te maken. */
 export function restoreSave(raw: unknown): boolean {
-  const data = parseSave(raw);
+  const data = isSaveFile(raw) ? parseSave(raw) : null;
   if (!data) return false;
-  Object.assign(game, data);
-  persist();
+  writeRaw(BEFORE_RESTORE_KEY, JSON.stringify($state.snapshot(game)));
+  replaceRestored(data);
   return true;
 }
 
+function replaceRestored(data: SaveData) {
+  lastRaw = readRaw(LOCAL_KEY); // terugzetten wint ook van een ander tabblad
+  const at = Math.max(Date.now(), game.updatedAt + 1);
+  replaceGame({ ...data, updatedAt: at });
+  if (SERVER_SYNC) setMeta({ force: true, acked: getMeta().earned });
+  persist();
+}
+
+/** Is er een versie van vlak voor het terugzetten? */
+export const canUndoRestore = () => parseRaw(readRaw(BEFORE_RESTORE_KEY)) !== null;
+export function undoRestore(): boolean {
+  const data = parseRaw(readRaw(BEFORE_RESTORE_KEY));
+  if (!data) return false;
+  replaceRestored(data);
+  try {
+    localStorage.removeItem(BEFORE_RESTORE_KEY);
+  } catch {
+    /* geeft niet */
+  }
+  return true;
+}
 
 function run(r: world.Result): world.Result {
   if (r.ok) persist();

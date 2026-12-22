@@ -10,7 +10,7 @@
   import Speaker from '../components/icons/Speaker.svelte';
   import UiIcon from '../components/icons/UiIcon.svelte';
   import { speciesDef, theName, type AreaDef, type AreaId } from '../lib/catalog';
-  import { DEMO, game, toggleSound } from '../lib/game.svelte';
+  import { DEMO, game, sync, toggleSound } from '../lib/game.svelte';
   import { sfx } from '../lib/sound';
   import { guests } from '../lib/world';
 
@@ -96,7 +96,7 @@
     <button class="ui-btn coral play" onclick={onplay}>Rekenen en verdienen</button>
   </footer>
 
-  {#if !game.onboarded}
+  {#if !game.onboarded && sync.ready}
     <Welcome />
   {/if}
 

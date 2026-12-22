@@ -442,8 +442,11 @@ export function parseSave(raw: unknown): SaveData | null {
   return out;
 }
 
-/** Kies de nieuwste van twee bestanden (lokaal op de iPad of back-up op de server). */
-export function pickNewer(local: SaveData | null, remote: SaveData | null): SaveData {
-  if (local && remote) return remote.updatedAt > local.updatedAt ? remote : local;
-  return local ?? remote ?? emptySave();
+/** Is dit echt een back-up van het spel? parseSave vult alles aan wat ontbreekt (goed voor oude
+ *  bestanden), dus zonder deze controle zou elk JSON-bestand een leeg spel worden. */
+export function isSaveFile(raw: unknown): boolean {
+  if (!isObj(raw)) return false;
+  const version = raw.v === undefined || (typeof raw.v === 'number' && raw.v >= 1 && raw.v <= 4);
+  const number = (x: unknown) => typeof x === 'number' && Number.isFinite(x);
+  return version && number(raw.updatedAt) && number(raw.coins) && (isObj(raw.steps) || isObj(raw.bestStars) || Array.isArray(raw.areas));
 }
