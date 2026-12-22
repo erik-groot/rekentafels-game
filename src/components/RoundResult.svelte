@@ -1,5 +1,6 @@
 <script lang="ts">
   import { onMount } from 'svelte';
+  import { modal } from '../lib/modal';
   import { sfx } from '../lib/sound';
   import AnimalSprite from '../art/AnimalSprite.svelte';
   import { speciesDef, theName, type AreaId, type Species } from '../lib/catalog';
@@ -26,6 +27,8 @@
     bolts = [],
     prevFast = null,
     mastered = false,
+    streakCoins = 0,
+    gainCoins = 0,
     level,
     species = 'kitten',
     next = null,
@@ -50,6 +53,9 @@
     prevFast?: number | null;
     /** de stap had al 3 sterren */
     mastered?: boolean;
+    /** muntjes voor vijf op rij, en voor sommen die beter zijn gaan zitten */
+    streakCoins?: number;
+    gainCoins?: number;
     level?: Level;
     species?: Species;
     next?: Level | null;
@@ -58,6 +64,19 @@
     onnext?: (l: Level) => void;
   } = $props();
 
+  // Waar de muntjes vandaan komen: samen precies `earned`.
+  const coinParts = $derived.by(() => {
+    const fixed: [string, number][] = [
+      ['goed op rij', streakCoins],
+      ['beter onthouden', gainCoins],
+      ['bonus', bonus],
+      [newStars === 1 ? 'nieuwe ster' : 'nieuwe sterren', starCoins],
+      ['diploma', diploma ? REWARD.diploma : 0],
+      ['bliksemdiploma', bolts.length * REWARD.bolt],
+    ];
+    const sums = earned - fixed.reduce((s, [, n]) => s + n, 0);
+    return ([['sommen', sums], ...fixed] as [string, number][]).filter(([, n]) => n > 0);
+  });
   // Bliksem telt alleen bij Vlot en het Meesterlevel.
   const speedRound = $derived(!!level && isSpeedRound(level));
   const isPractice = $derived(level?.type === 'practice');
@@ -121,7 +140,7 @@
       {/each}
     </div>
   {/if}
-  <div class="card" class:gold={diploma || !!animal || bolts.length > 0}>
+  <div class="card" class:gold={diploma || !!animal || bolts.length > 0} role="dialog" aria-modal="true" aria-label={title} use:modal={undefined}>
     <div class="mascot"><AnimalSprite species={animal ?? species} width={150} happy {bounce} /></div>
     <h2>{title}</h2>
     {#if level}<p class="what">{levelTitle(level)}</p>{/if}
@@ -186,10 +205,14 @@
       <Coin size={52} /> <strong>+{earned}</strong>
     </div>
     <div class="details">
-      <span>{correct} goed</span>
+      <span>{correct} goed{isPractice && bonus > 0 ? `, samen ${bonus} muntjes` : ''}</span>
       {#if fast > 0 && speedRound}<span><Bolt size={22} /> {fast} bliksem</span>{/if}
-      <span>bonus {bonus}</span>
     </div>
+    {#if coinParts.length > 1}
+      <div class="details" aria-label="waar je muntjes vandaan komen">
+        {#each coinParts as [what, n] (what)}<span><Coin size={20} /> {n} {what}</span>{/each}
+      </div>
+    {/if}
     {#if animal}<p class="hint">{speciesDef(animal).label} wacht in het huis op een plekje.</p>{/if}
     {#if diploma && nextArea}<p class="hint">Nog {nextArea.left} {nextArea.left === 1 ? 'diploma' : "diploma's"} tot {theName(nextArea.area.id)}.</p>{/if}
     <div class="actions">
@@ -218,10 +241,12 @@
     inset: 0;
     z-index: 30;
     display: grid;
-    place-items: center;
+    place-items: safe center;
+    /* boven ruimte voor het dier dat op de kaart zit; past het niet, dan schuift het */
+    padding: 116px 0 22px;
     background: rgba(91, 58, 41, 0.35);
     animation: fade 0.25s ease;
-    overflow: hidden;
+    overflow: hidden auto;
   }
   .card {
     position: relative;
@@ -256,7 +281,7 @@
   }
   .new {
     margin: 0 0 8px;
-    color: var(--pink-deep);
+    color: var(--pink-text);
     font-weight: 650;
     font-size: 1.2rem;
   }
@@ -310,6 +335,12 @@
     flex-wrap: wrap;
     gap: 16px;
     margin-top: 26px;
+  }
+  .confetti {
+    position: fixed;
+    inset: 0;
+    overflow: hidden;
+    pointer-events: none;
   }
   .confetti i {
     position: absolute;

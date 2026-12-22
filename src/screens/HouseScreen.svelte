@@ -6,11 +6,13 @@
   import BuildSheet from '../components/BuildSheet.svelte';
   import CompanionSheet from '../components/CompanionSheet.svelte';
   import Welcome from '../components/Welcome.svelte';
+  import ScrollArrows from '../components/ScrollArrows.svelte';
   import Coins from '../components/Coins.svelte';
   import Speaker from '../components/icons/Speaker.svelte';
   import UiIcon from '../components/icons/UiIcon.svelte';
   import { speciesDef, theName, type AreaDef, type AreaId } from '../lib/catalog';
   import { DEMO, game, sync, toggleSound } from '../lib/game.svelte';
+  import { sideways } from '../lib/sideways';
   import { sfx } from '../lib/sound';
   import { guests } from '../lib/world';
 
@@ -34,7 +36,7 @@
     onupdate?: () => void;
   } = $props();
 
-  let scroller: HTMLDivElement;
+  let scroller: HTMLDivElement | undefined = $state();
   let building: AreaDef | null = $state(null);
   let adopting = $state(false);
   let walking = $state(false);
@@ -43,7 +45,9 @@
 
   onMount(() => {
     // Start met het huis (x = 1300 van 3490) in het midden van het scherm.
-    requestAnimationFrame(() => (scroller.scrollLeft = (1300 / 3490) * scroller.scrollWidth - scroller.clientWidth / 2));
+    requestAnimationFrame(() => {
+      if (scroller) scroller.scrollLeft = (1300 / 3490) * scroller.scrollWidth - scroller.clientWidth / 2;
+    });
   });
 
   function area(a: AreaDef) {
@@ -54,9 +58,10 @@
 </script>
 
 <div class="house">
-  <div class="scroller" bind:this={scroller}>
+  <div class="scroller" bind:this={scroller} use:sideways>
     <HouseWorld save={game} onarea={area} />
   </div>
+  <ScrollArrows {scroller} />
 
   <header>
     <div class="ui-title">

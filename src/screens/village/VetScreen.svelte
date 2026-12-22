@@ -2,7 +2,7 @@
   // Dierenarts: een check-up (niemand is ooit ziek). Wegen op de balansweegschaal met
   // gewichtjes (licht rekenen, een opstapje naar delen), meten, naar het hartje luisteren,
   // in de oortjes en het mondje kijken, en een sticker voor in het paspoort.
-  import { untrack } from 'svelte';
+  import { onDestroy, untrack } from 'svelte';
   import { Tween } from 'svelte/motion';
   import { cubicOut } from 'svelte/easing';
   import AnimalSprite, { type Reaction } from '../../art/AnimalSprite.svelte';
@@ -10,6 +10,7 @@
   import { anchorOf } from '../../art/animals/Outfit.svelte';
   import type { AreaId } from '../../lib/catalog';
   import { checkup, game } from '../../lib/game.svelte';
+  import { countAlong } from '../../lib/countAlong';
   import type { OwnedAnimal } from '../../lib/save';
   import { sfx } from '../../lib/sound';
   import { choices, companionsOf, doneToday, knownTables, STICKERS, type StickerId } from '../../lib/village';
@@ -41,6 +42,8 @@
   let options: number[] = $state([]);
   let wrong: number[] = $state([]);
   let counted = $state(0);
+  const along = countAlong();
+  onDestroy(along.stop);
 
   // --- meten, hartje, kijken ---
   let height = $state(0);
@@ -100,18 +103,19 @@
   }
 
   function answer(n: number) {
+    along.stop();
     if (n !== weight) {
       sfx.wrong();
       wrong = [...wrong, n];
       say = 'Bijna! Tel de gewichtjes maar met me mee.';
       counted = 0;
-      const tick = () => {
+      along.start(() => {
         counted++;
         sfx.key();
-        if (counted < count) setTimeout(tick, 600);
-        else say = `${Array.from({ length: count }, (_, i) => (i + 1) * per).join(', ')}. Probeer het nog eens!`;
-      };
-      setTimeout(tick, 400);
+        if (counted < count) return true;
+        say = `${Array.from({ length: count }, (_, i) => (i + 1) * per).join(', ')}. Probeer het nog eens!`;
+        return false;
+      }, 600);
       return;
     }
     sfx.correct();
@@ -228,7 +232,7 @@
   {:else if pet && step === 'measure'}
     <button class="ruler-wrap" onclick={measure} aria-label="meten">
       <svg viewBox="0 0 420 420" class="ruler">
-        <rect x="270" y="20" width="70" height="390" rx="10" fill="#FBE7A6" stroke="#5B4636" stroke-width="4" />
+        <rect x="270" y="20" width="92" height="390" rx="10" fill="#FBE7A6" stroke="#5B4636" stroke-width="4" />
         {#each Array.from({ length: 13 }, (_, i) => i) as i (i)}
           <path d="M270 {400 - i * 30} h{i % 2 ? 18 : 34}" stroke="#5B4636" stroke-width="3" />
           {#if i % 2 === 0}<text x="322" y={406 - i * 30} class="tick">{i * 5}</text>{/if}

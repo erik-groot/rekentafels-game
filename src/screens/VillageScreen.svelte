@@ -2,6 +2,7 @@
   import { onMount } from 'svelte';
   import VillageWorld from '../art/scenes/VillageWorld.svelte';
   import BuildSheet from '../components/BuildSheet.svelte';
+  import ScrollArrows from '../components/ScrollArrows.svelte';
   import Coins from '../components/Coins.svelte';
   import CompanionSheet from '../components/CompanionSheet.svelte';
   import UiIcon from '../components/icons/UiIcon.svelte';
@@ -9,12 +10,13 @@
   import Walkers from '../components/Walkers.svelte';
   import { VILLAGE_AREAS, type AreaDef, type AreaId } from '../lib/catalog';
   import { game, petAnimal } from '../lib/game.svelte';
+  import { sideways } from '../lib/sideways';
   import { sfx } from '../lib/sound';
   import { companionsOf, passGiftsWaiting } from '../lib/village';
 
   let { onopen, onhome, onshop, onplay }: { onopen: (a: AreaId) => void; onhome: () => void; onshop: () => void; onplay: () => void } = $props();
 
-  let scroller: HTMLDivElement;
+  let scroller: HTMLDivElement | undefined = $state();
   let building: AreaDef | null = $state(null);
   const count = $derived(VILLAGE_AREAS.filter((a) => game.areas.includes(a.id)).length);
 
@@ -28,7 +30,7 @@
   let left = $state(false);
   let walkTimer: ReturnType<typeof setTimeout>;
   function scrolled() {
-    const x = scroller.scrollLeft;
+    const x = scroller!.scrollLeft;
     if (Math.abs(x - lastScroll) > 1) left = x < lastScroll;
     lastScroll = x;
     walking = true;
@@ -40,7 +42,9 @@
   let lastScroll = 0;
   onMount(() => {
     const saved = Number(sessionStorage.getItem('dorp-scroll') ?? 0);
-    requestAnimationFrame(() => (scroller.scrollLeft = saved));
+    requestAnimationFrame(() => {
+      if (scroller) scroller.scrollLeft = saved;
+    });
     return () => sessionStorage.setItem('dorp-scroll', String(lastScroll));
   });
 
@@ -52,9 +56,10 @@
 </script>
 
 <div class="village">
-  <div class="scroller" bind:this={scroller} onscroll={scrolled}>
+  <div class="scroller" bind:this={scroller} use:sideways onscroll={scrolled}>
     <VillageWorld save={game} onarea={area} {onhome} />
   </div>
+  <ScrollArrows {scroller} />
 
   <header>
     <div class="left">

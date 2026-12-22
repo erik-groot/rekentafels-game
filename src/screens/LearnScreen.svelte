@@ -17,6 +17,7 @@
     levelTitle,
     MIXED_STEP,
     MIXES,
+    mixOpen,
     mixUnlocked,
     nextLevel,
     PASS_STARS,
@@ -41,7 +42,7 @@
   let open: number | null = $state(null);
 
   const tables = $derived(game.settings.order.filter((t) => !game.settings.hidden.includes(t)));
-  const next = $derived(nextLevel(game, tables.length ? tables : game.settings.order));
+  const next = $derived(nextLevel(game, tables.length ? tables : game.settings.order, Date.now(), game.settings.hidden));
   const nextTable = $derived(next.type === 'mix' ? null : next.table);
 
   const nextArea = $derived(nextDiplomaArea(game));
@@ -53,6 +54,10 @@
   }
 
   function lockText(mix: MixDef): string {
+    if (mixUnlocked(game, mix)) {
+      const off = mix.tables.filter((t) => game.settings.hidden.includes(t));
+      return `Tafel ${off.join(', ')} ${off.length === 1 ? 'staat' : 'staan'} nu uit`;
+    }
     if (mix.master) return 'Eerst een ster bij de Grote mix';
     const missing = mix.tables.filter((t) => stepStars(game, t, MIXED_STEP) < 1);
     return `Eerst "Door elkaar" bij tafel ${missing.join(', ')}`;
@@ -117,7 +122,7 @@
     {:else}
       <div class="mixes">
         {#each MIXES as m (m.id)}
-          {@const ok = mixUnlocked(game, m)}
+          {@const ok = mixOpen(game, m, game.settings.hidden)}
           {@const stars = game.mixStars[m.id] ?? 0}
           <article class="mix" class:locked={!ok}>
             <div class="mix-head">

@@ -10,6 +10,8 @@ import {
   factKey,
   factLevel,
   factsLeft,
+  levelUnlocked,
+  mixDef,
   MIXES,
   mixUnlocked,
   nextLevel,
@@ -24,6 +26,7 @@ import {
   type FactStat,
   type Progress,
 } from '../src/lib/learn';
+import { shuffle } from '../src/lib/round';
 
 const empty = (): Progress => ({ steps: {}, diplomas: [], mixStars: {}, facts: {} });
 /** voorspelbaar "toeval" */
@@ -304,5 +307,53 @@ describe('vrij oefenen', () => {
     const opts = choiceOptions({ a: 7, b: 8, kind: 'normal' }, seeded(7));
     const neighbours = [48, 64, 49, 63];
     expect(opts.filter((n) => neighbours.includes(n)).length).toBeGreaterThanOrEqual(2);
+  });
+});
+
+describe('voorstellen blijven binnen wat open is', () => {
+  const done = (p: Progress, t: number) => {
+    p.steps[String(t)] = [3, 3, 3, 3, 3, 3];
+  };
+  it('alles van tafel 1 gedaan, diploma pas morgen: nooit het Meesterlevel', () => {
+    const p = empty();
+    done(p, 1);
+    for (let a = 1; a <= 10; a++) p.facts[factKey(a, 1)] = { box: 2, last: NOW, ms: 2000, days: 1, lastDay: dayOf(NOW) };
+    expect(nextLevel(p, [1], NOW)).toEqual({ type: 'step', table: 1, step: 3 });
+    // Zijn er meer tafels, dan gewoon door naar de volgende.
+    expect(nextLevel(p, [1, 2], NOW)).toEqual({ type: 'step', table: 2, step: 0 });
+  });
+  it('in duizenden standen: het voorstel is open en gebruikt geen tafel die uitstaat', () => {
+    const rng = seeded(11);
+    const rows = [[0, 0, 0, 0, 0, 0], [1, 0, 0, 0, 0, 0], [3, 2, 0, 0, 0, 0], [3, 3, 3, 2, 1, 0], [3, 3, 3, 3, 3, 3]];
+    for (let i = 0; i < 4000; i++) {
+      const p = empty();
+      for (let t = 1; t <= 10; t++) {
+        const k = Math.floor(rng() * 7);
+        p.steps[String(t)] = [...rows[Math.min(k, 4)]];
+        if (k < 4) continue;
+        const days = 1 + Math.floor(rng() * 2);
+        for (let a = 1; a <= 10; a++) p.facts[factKey(a, t)] = { box: 2, last: NOW, ms: 2000, days, lastDay: dayOf(rng() < 0.7 ? NOW : NOW - DAY) };
+        if (days === 2 && rng() < 0.7) p.diplomas.push(t);
+      }
+      for (const m of MIXES) if (rng() < 0.4) p.mixStars[m.id] = Math.floor(rng() * 4);
+      const hidden = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].filter(() => rng() < 0.3).slice(0, 9);
+      const order = shuffle([1, 2, 3, 4, 5, 6, 7, 8, 9, 10], rng).filter((t) => !hidden.includes(t));
+      const level = nextLevel(p, order, NOW, hidden);
+      expect(levelUnlocked(p, level)).toBe(true);
+      const used = level.type === 'mix' ? mixDef(level.id)!.tables : [level.table];
+      expect(used.filter((t) => hidden.includes(t))).toEqual([]);
+    }
+  });
+  it('een tafel die uitstaat komt niet terug als herhaling', () => {
+    const p = empty();
+    for (const t of [9, 10]) {
+      done(p, t);
+      for (let a = 1; a <= 10; a++) p.facts[factKey(a, t)] = { box: 0, last: 0, ms: 9000 };
+    }
+    for (let s = 1; s < 40; s++) {
+      const r = buildRound({ type: 'step', table: 10, step: 3 }, p, NOW, seeded(s), [1, 2, 3, 4, 5, 6, 7, 8, 9]);
+      expect(r).toHaveLength(10);
+      expect(r.every((q) => q.b === 10)).toBe(true);
+    }
   });
 });

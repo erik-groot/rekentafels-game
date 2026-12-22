@@ -41,7 +41,7 @@
   const dot = $derived(small || a + ghost > 6 || b > 8 ? 13 : 17);
 </script>
 
-<div class="array" style="--d:{dot}px" aria-label="{a} rijen van {b}">
+<div class="array" class:ones={b === 1} style="--d:{dot}px" aria-label="{a} rijen van {b}">
   {#if onsplit}
     <!-- Zelf splitsen: tussen elke twee rijen een tikbare lijn. -->
     <div class="block pickable">
@@ -131,6 +131,22 @@
     display: flex;
     gap: 4px;
   }
+  /* Groepjes van 1: elk stipje zijn eigen doosje, naast elkaar. */
+  .ones .stack .block {
+    flex-direction: row;
+    padding: 0;
+    background: none;
+    border: none;
+  }
+  .ones .stack .row {
+    padding: 6px;
+    border-radius: 12px;
+    background: var(--c);
+    border: 3px solid var(--ink);
+  }
+  .ones .stack .ghost .row {
+    border-style: dashed;
+  }
   .pickable .row {
     padding: 0 6px;
     border-radius: 8px;
@@ -160,8 +176,10 @@
     all: unset;
     display: grid;
     align-items: center;
-    height: 20px;
-    margin: -2px 0;
+    position: relative;
+    /* Goed te raken: het tikvlak loopt door tot halverwege de rijen erboven en eronder. */
+    height: 36px;
+    margin: calc(var(--d) / -2) 0;
     cursor: pointer;
     touch-action: manipulation;
   }
@@ -195,7 +213,7 @@
     font-variant-numeric: tabular-nums;
   }
   .ghost-label {
-    color: var(--peach-deep);
+    color: #a8501c;
   }
   @keyframes pop {
     from {

@@ -30,7 +30,9 @@
   import { deriveFrom, hintFor, mistakeNote, pictureFor, strategyFor } from '../lib/lesson';
   import { requeueIfWrong } from '../lib/round';
   import { coinsForAnswer, FAST_MS, learnCoins, practiceBonus, praise, REWARD, roundBonus, STREAK_EVERY } from '../lib/rewards';
+  import { modal } from '../lib/modal';
   import { sfx } from '../lib/sound';
+  import { onDestroy, onMount } from 'svelte';
 
   let { level, onhome, onnext }: { level: Level; onhome: () => void; onnext: (l: Level) => void } = $props();
 
@@ -54,7 +56,7 @@
   let earnedInRound = 0;
   let firstTotal = 0;
   let result:
-    | (RoundOutcome & { stars: number; bonus: number; earned: number; correct: number; fast: number; mistakes: number; mastered: boolean })
+    | (RoundOutcome & { stars: number; bonus: number; earned: number; correct: number; fast: number; mistakes: number; mastered: boolean; streakCoins: number; gainCoins: number })
     | null = $state(null);
   // Een stap die al 3 sterren had: geen muntjes per som, wel voor leerwinst.
   let mastered = false;
@@ -76,8 +78,17 @@
   let popupId = 0;
   // Stoppen vragen we eerst na, zodat een per ongeluk getikt kruisje de ronde niet weggooit.
   let quitting = $state(false);
+  // Na een goed antwoord vanzelf door. Staat stil zolang we vragen of je wilt stoppen.
+  let nextTimer: ReturnType<typeof setTimeout> | undefined;
+  onDestroy(() => {
+    clearTimeout(nextTimer);
+    for (const t of timers) clearTimeout(t);
+  });
+  let scroll: HTMLElement | undefined = $state();
 
   const q = $derived(queue[index]);
+  // Een hoge kaart (plaatje of uitleg): dan wijkt de mascotte.
+  const tall = $derived.by(() => !!q && (feedback === 'wrong' || helpOpen || ['groups', 'derive', 'split', 'flip'].includes(q.kind)));
   const title = $derived(levelTitle(level));
   const isDiploma = $derived(level.type === 'diploma');
   const speedy = $derived(level.type === 'step' && level.step === FAST_STEP);
@@ -111,7 +122,7 @@
   const mascot = $derived(game.animals[game.animals.length - 1]?.species ?? 'kitten');
 
   function start() {
-    queue = buildRound(level, game);
+    queue = buildRound(level, game, Date.now(), Math.random, game.settings.hidden);
     firstTotal = queue.length;
     marks = queue.map(() => 'todo');
     index = 0;
@@ -175,20 +186,36 @@
     // Nog niets beantwoord: gewoon terug.
     if (index === 0 && feedback === 'none' && typed === '') onhome();
     else if (practice) onhome(); // oefenen: er valt niets te verliezen
-    else quitting = true;
+    else {
+      clearTimeout(nextTimer);
+      quitting = true;
+    }
   }
 
   function keepPlaying() {
     quitting = false;
     // Tijd van het nadenken over stoppen telt niet mee voor de bliksem.
     if (feedback === 'none') startedAt = performance.now();
+    else if (feedback === 'correct') nextTimer = setTimeout(next, 700);
   }
+
+  /** De terugknop van de browser: eerst vragen, net als bij het kruisje. */
+  function onleave(e: Event) {
+    if (result || practice || (index === 0 && feedback === 'none' && typed === '')) return;
+    e.preventDefault();
+    clearTimeout(nextTimer);
+    quitting = true;
+  }
+
+  onMount(() => {
+    window.addEventListener('tafelsterug', onleave);
+    return () => window.removeEventListener('tafelsterug', onleave);
+  });
 
   function onkeydown(e: KeyboardEvent) {
     // Een knop met focus handelt Enter zelf af.
     if (e.target instanceof HTMLButtonElement) return;
-    if (quitting && e.key === 'Escape') keepPlaying();
-    else if (!quitting && feedback === 'wrong' && e.key === 'Enter') next();
+    if (!quitting && feedback === 'wrong' && e.key === 'Enter') next();
   }
 
   function digit(d: number) {
@@ -224,7 +251,7 @@
       bubble = praise();
       mascotBounce++;
       sfx.correct();
-      setTimeout(next, 900);
+      nextTimer = setTimeout(next, 900);
     } else if (correct) {
       feedback = 'correct';
       const fast = ms < FAST_MS && !q.helped;
@@ -259,7 +286,7 @@
         bubble = 'Goed zo!';
         wait = 3500;
       }
-      setTimeout(next, wait);
+      nextTimer = setTimeout(next, wait);
     } else {
       feedback = 'wrong';
       wrongGiven = Number(typed);
@@ -300,12 +327,15 @@
         fast: fastCount,
         mistakes,
         mastered,
+        streakCoins,
+        gainCoins,
       };
       return;
     }
     index++;
     typed = '';
     feedback = 'none';
+    scroll?.scrollTo({ top: 0 });
     if (queue[index]?.again) bubble = 'Nog een keer!';
     prepare();
   }
@@ -314,7 +344,9 @@
   const upcoming = $derived.by((): Level | null => {
     if (!result) return null;
     // Na het oefenen: verder op weg naar het diploma van deze tafel.
-    if (level.type === 'practice') return nextLevel(game, [level.table]);
+    const { order, hidden } = game.settings;
+    const visible = order.filter((t) => !hidden.includes(t));
+    if (level.type === 'practice') return nextLevel(game, [level.table, ...visible.filter((t) => t !== level.table)], Date.now(), hidden);
     if (level.type === 'step') {
       const t = level.table;
       const steps = stepsFor(t);
@@ -322,7 +354,7 @@
       if (after !== undefined && stepUnlocked(game, t, after)) return { type: 'step', table: t, step: after };
       if (after === undefined && diplomaUnlocked(game, t) && !game.diplomas.includes(t)) return { type: 'diploma', table: t };
     }
-    return nextLevel(game, game.settings.order.filter((t) => !game.settings.hidden.includes(t)));
+    return nextLevel(game, visible, Date.now(), hidden);
   });
 </script>
 
@@ -358,9 +390,10 @@
   </header>
 
   <main>
-    <section class="left">
+    <section class="left" class:tall>
       <div class="card" class:correct={feedback === 'correct'} class:wrong={feedback === 'wrong'} class:shake>
         <div class="table-tag" class:gold={isDiploma}>{title}</div>
+        <div class="scroll" bind:this={scroll}>
         {#if q}
           {#if known && feedback !== 'wrong'}
             <div class="known">Je weet: <strong>{known}</strong></div>
@@ -436,10 +469,11 @@
               {:else}
                 <button class="btn paper" onclick={() => (whyOpen = true)}>Hoe dan?</button>
               {/if}
-              <button class="btn sky big" onclick={next}>Verder</button>
             </div>
           {/if}
         {/if}
+        </div>
+        {#if feedback === 'wrong'}<button class="btn sky big go-on" onclick={next}>Verder</button>{/if}
         {#each popups as p (p.id)}
           <div class="popup" class:gain={p.gain}>{p.text}{#if p.fast}<Bolt size={30} />{/if}</div>
         {/each}
@@ -474,9 +508,14 @@
     </section>
   </main>
 
+  <p class="sr" role="status">
+    {#if q && feedback === 'correct'}Goed! {bubble}
+    {:else if q && feedback === 'wrong'}Nog niet goed. {q.a} keer {q.b} is {q.a * q.b}.{/if}
+  </p>
+
   {#if quitting}
     <div class="quit-backdrop">
-      <div class="quit" role="dialog" aria-modal="true" aria-labelledby="quit-title">
+      <div class="quit" role="dialog" aria-modal="true" aria-labelledby="quit-title" use:modal={keepPlaying}>
         <h2 id="quit-title">Stoppen met deze ronde?</h2>
         <p>Je muntjes hou je, maar de ronde telt dan niet mee.</p>
         <div class="quit-actions">
@@ -561,6 +600,7 @@
     flex: 1;
     display: grid;
     grid-template-columns: 1.25fr 1fr;
+    grid-template-rows: minmax(0, 1fr);
     align-items: center;
     gap: clamp(16px, 4vw, 48px);
     min-height: 0;
@@ -571,6 +611,10 @@
     flex-direction: column;
     align-items: center;
     gap: 8px;
+    min-height: 0;
+    max-height: 100%;
+    /* ruimte voor het naambordje boven en de schaduw onder de kaart */
+    padding: 22px 0 12px;
   }
   .right {
     display: flex;
@@ -584,9 +628,29 @@
     border: var(--line) solid var(--ink);
     border-radius: 40px;
     box-shadow: 0 10px 0 var(--ink);
-    padding: clamp(26px, 5vmin, 48px) clamp(16px, 3vmin, 32px);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    min-height: 0;
     text-align: center;
     transition: background 0.25s;
+  }
+  /* Past de uitleg niet, dan schuift hij in de kaart: de som, Verder en de toetsen blijven in beeld. */
+  .scroll {
+    width: 100%;
+    min-height: 0;
+    overflow: hidden auto;
+    overscroll-behavior: contain;
+    padding: clamp(26px, 5vmin, 48px) clamp(16px, 3vmin, 32px);
+    border-radius: inherit;
+    background: inherit;
+  }
+  .go-on {
+    flex-shrink: 0;
+    margin: 0 0 clamp(18px, 3.5vmin, 32px);
+  }
+  .card.wrong .scroll {
+    padding-bottom: 16px;
   }
   .card.correct {
     background: #e3f8ee;
@@ -611,6 +675,12 @@
     white-space: nowrap;
   }
   .sum {
+    position: sticky;
+    top: 0;
+    bottom: 0;
+    z-index: 1;
+    padding: 4px 0;
+    background: inherit;
     display: flex;
     justify-content: center;
     align-items: center;
@@ -678,7 +748,7 @@
   }
   .explain .note {
     font-weight: 650;
-    color: var(--pink-deep);
+    color: var(--pink-text);
   }
   .known {
     display: inline-block;
@@ -762,6 +832,7 @@
     white-space: nowrap;
   }
   .mascot {
+    flex-shrink: 0;
     position: relative;
     align-self: flex-start;
     margin-left: 4%;
@@ -861,9 +932,20 @@
   @media (max-aspect-ratio: 1/1) {
     main {
       grid-template-columns: 1fr;
-      align-content: center;
+      grid-template-rows: minmax(0, 1fr) auto;
+      gap: 14px;
+      padding-top: 8px;
     }
     .mascot {
+      display: none;
+    }
+    .scroll {
+      padding-block: 24px 14px;
+    }
+  }
+  /* Kaart met plaatje of uitleg op een liggende iPad: de mascotte zou half buiten beeld staan. */
+  @media (max-height: 900px) {
+    .tall .mascot {
       display: none;
     }
   }

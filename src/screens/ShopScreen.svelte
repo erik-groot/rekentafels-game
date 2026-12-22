@@ -6,12 +6,12 @@
   import Coin from '../components/icons/Coin.svelte';
   import UiIcon from '../components/icons/UiIcon.svelte';
   import Sheet from '../components/Sheet.svelte';
-  import Toast from '../components/Toast.svelte';
   import { areaDef, BIG_SPOTS, BASE_SPOTS, DECOR, DECOR_GROUPS, HOUSE_AREAS, SPECIES, theName, upgradePrice, VILLAGE_AREAS, type AreaDef, type AreaId, type DecorDef, type Place, type SpeciesDef } from '../lib/catalog';
-  import { buyAnimal, buyArea, buyDecor, buyUpgrade, game } from '../lib/game.svelte';
+  import { buyAnimal, buyArea, buyDecor, buyUpgrade, game, renameAnimal, undoPurchase } from '../lib/game.svelte';
+  import type { OwnedAnimal } from '../lib/save';
   import { sfx } from '../lib/sound';
   import { ACTIVITIES } from '../lib/village';
-  import { available, capacity, freeHomes } from '../lib/world';
+  import { available, capacity, freeHomes, type Purchase } from '../lib/world';
 
   type Tab = 'dieren' | 'binnen' | 'buiten' | 'kamers';
   let { onback, onplay }: { onback: () => void; onplay: () => void } = $props();
@@ -27,7 +27,16 @@
     if (sub) inside = sub;
     main?.scrollTo({ top: 0 });
   }
-  let toast = $state('');
+  /** Wat er net gekocht is, met nog even de kans om het terug te draaien. */
+  let bought: { text: string; purchase: Purchase | null } | null = $state(null);
+  let boughtTimer: ReturnType<typeof setTimeout>;
+  // Twee keer snel tikken koopt er maar één.
+  let restUntil = 0;
+  const resting = () => performance.now() < restUntil;
+  const rest = () => (restUntil = performance.now() + 700);
+  /** het nieuwe dier, om te bekijken en een naam te geven */
+  let newcomer: OwnedAnimal | null = $state(null);
+  let newName = $state('');
   let choosing: SpeciesDef | null = $state(null);
 
   const tabs: { id: Tab; label: string }[] = [
@@ -49,9 +58,26 @@
       .map((g) => ({ ...g, items: DECOR.filter((d) => !d.exclusive && d.place === p && d.group === g.id).sort((a, b) => a.price - b.price) }))
       .filter((g) => g.items.length);
 
-  function say(text: string) {
-    toast = '';
-    requestAnimationFrame(() => (toast = text));
+  function say(text: string, purchase: Purchase | null = null) {
+    bought = { text, purchase };
+    clearTimeout(boughtTimer);
+    boughtTimer = setTimeout(() => (bought = null), purchase ? 9000 : 2600);
+  }
+
+  function undo() {
+    const p = bought?.purchase;
+    if (!p) return;
+    const r = undoPurchase(p);
+    sfx.key();
+    say(r.ok ? 'Teruggebracht. Je hebt je muntjes terug.' : r.reason);
+  }
+
+  function welcomed() {
+    if (!newcomer) return;
+    const { id, name, area } = newcomer;
+    if (newName.trim()) renameAnimal(id, newName);
+    say(`${game.animals.find((a) => a.id === id)?.name ?? name} woont nu in ${theName(area)}!`, { kind: 'animal', id });
+    newcomer = null;
   }
 
   /** Elk dier mag overal thuis wonen: het telt alleen of er nog een plekje vrij is. */
@@ -69,38 +95,47 @@
   const villageToBuild = VILLAGE_AREAS.filter((a) => a.price > 0);
 
   function getUpgrade(a: AreaDef) {
-    if (buyUpgrade(a.id).ok) {
+    if (!resting() && buyUpgrade(a.id).ok) {
+      rest();
       sfx.fanfare();
-      say(`${theName(a.id, true)} is groter: nu ${BIG_SPOTS} plekjes!`);
+      say(`${theName(a.id, true)} is groter: nu ${BIG_SPOTS} plekjes!`, { kind: 'upgrade', area: a.id });
     }
   }
 
   function getAnimal(s: SpeciesDef) {
+    if (resting()) return;
     const homes = freeHomes(game, s.id);
-    if (homes.length > 1) choosing = s;
+    if (homes.length > 1) {
+      choosing = s;
+      // De tweede tik van een dubbeltik valt anders op een kamer.
+      restUntil = performance.now() + 400;
+    }
     else if (homes.length === 1) adopt(s, homes[0]);
   }
 
   function adopt(s: SpeciesDef, area: AreaId) {
-    if (buyAnimal(s.id, area).ok) {
+    if (!resting() && buyAnimal(s.id, area).ok) {
+      rest();
       choosing = null;
       sfx.fanfare();
-      const a = game.animals[game.animals.length - 1];
-      say(`${a.name} woont nu in ${theName(area)}!`);
+      newcomer = game.animals[game.animals.length - 1];
+      newName = newcomer.name;
     }
   }
 
   function getDecor(d: DecorDef) {
-    if (buyDecor(d.id).ok) {
+    if (!resting() && buyDecor(d.id).ok) {
+      rest();
       sfx.coin();
-      say(`${d.name} gekocht! Zet het neer met Inrichten.`);
+      say(`${d.name} gekocht! Zet het neer met Inrichten.`, { kind: 'decor', item: d.id });
     }
   }
 
   function getArea(id: AreaId) {
-    if (buyArea(id).ok) {
+    if (!resting() && buyArea(id).ok) {
+      rest();
       sfx.fanfare();
-      say(`${theName(id, true)} is gebouwd!`);
+      say(`${theName(id, true)} is gebouwd!`, { kind: 'area', area: id });
     }
   }
 </script>
@@ -256,7 +291,28 @@
     </Sheet>
   {/if}
 
-  {#if toast}<Toast text={toast} />{/if}
+  {#if newcomer}
+    {@const a = newcomer}
+    <Sheet title="Hoera, een {game.animals.length === 1 ? 'dier' : 'nieuw dier'}!" onclose={welcomed}>
+      <div class="newcomer">
+        <AnimalSprite species={a.species} width={170} happy />
+        <label>
+          Hoe heet je {SPECIES.find((s) => s.id === a.species)!.label.toLowerCase()}?
+          <input bind:value={newName} maxlength="16" autocomplete="off" spellcheck="false" onkeydown={(e) => e.key === 'Enter' && welcomed()} />
+        </label>
+        <button class="ui-btn coral" onclick={welcomed}>Welkom!</button>
+      </div>
+    </Sheet>
+  {/if}
+
+  <div class="bought-wrap" role="status">
+    {#if bought}
+      <div class="bought">
+        <span>{bought.text}</span>
+        {#if bought.purchase}<button class="ui-btn" onclick={undo}>Ongedaan maken</button>{/if}
+      </div>
+    {/if}
+  </div>
 </div>
 
 <style>
@@ -458,6 +514,54 @@
     right: max(20px, env(safe-area-inset-right));
     bottom: max(20px, env(safe-area-inset-bottom));
     font-size: 1.3rem;
+  }
+  .newcomer {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 14px 26px;
+  }
+  .newcomer label {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    font: 700 1.3rem var(--font);
+  }
+  .newcomer input {
+    width: 260px;
+    padding: 10px 16px;
+    border: 2px solid #e2d4bf;
+    border-radius: 16px;
+    background: #fff;
+    font: 700 1.5rem var(--font);
+    color: var(--ui-ink);
+    -webkit-user-select: text;
+    user-select: text;
+  }
+  .bought-wrap {
+    position: absolute;
+    left: max(20px, env(safe-area-inset-left));
+    bottom: max(20px, env(safe-area-inset-bottom));
+    max-width: calc(100% - 330px);
+  }
+  .bought {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px 16px;
+    min-height: 3.6rem;
+    padding: 8px 10px 10px 20px;
+    border-radius: 20px;
+    background: var(--ui-ink);
+    color: #fff;
+    font: 600 1.15rem var(--font);
+    box-shadow: var(--ui-shadow);
+  }
+  .bought .ui-btn {
+    min-height: 2.9rem;
+    font-size: 1.05rem;
+    box-shadow: none;
   }
   .homes {
     display: grid;

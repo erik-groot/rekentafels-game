@@ -394,6 +394,15 @@ function run(r: world.Result): world.Result {
 export const buyArea = (area: AreaId) => run(world.buyArea(game, area));
 export const buyDecor = (item: DecorId) => run(world.buyDecor(game, item));
 export const buyAnimal = (species: Species, area: AreaId) => run(world.buyAnimal(game, species, area));
+/** Net gekocht en toch niet? Muntjes terug. Dat telt niet als verdiend. */
+export function undoPurchase(p: world.Purchase): world.Result {
+  const r = world.refund(game, p);
+  if (r.ok) {
+    lastCoins += r.price ?? 0;
+    persist();
+  }
+  return r;
+}
 export function placeDecor(area: AreaId, item: DecorId, x: number, y: number, view?: world.View) {
   const r = world.placeDecor(game, area, item, x, y, view);
   if (r.ok) persist();

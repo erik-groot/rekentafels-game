@@ -232,9 +232,14 @@ export function levelTitle(level: Level): string {
   return mixDef(level.id)?.name ?? 'Mix';
 }
 
-/** Wat is een goede volgende oefening? Volgt de tafelvolgorde van de ouder. */
-export function nextLevel(p: Progress, order: number[] = SCHOOL_ORDER, now = Date.now()): Level {
+/** Mag deze mix nu? Niet als er een tafel in zit die de ouder heeft uitgezet. */
+export const mixOpen = (p: Progress, mix: MixDef, hidden: number[] = []) => mixUnlocked(p, mix) && !mix.tables.some((t) => hidden.includes(t));
+
+/** Wat is een goede volgende oefening? Volgt de tafelvolgorde van de ouder. Geeft altijd een
+ *  level dat open is; `hidden` zijn de tafels die uitstaan (die komen ook niet via een mix terug). */
+export function nextLevel(p: Progress, order: number[] = SCHOOL_ORDER, now = Date.now(), hidden: number[] = []): Level {
   const today = dayOf(now);
+  const open = (m: MixDef) => mixOpen(p, m, hidden);
   for (const table of order) {
     for (const step of stepsFor(table)) {
       if (!stepPassed(p, table, step)) return { type: 'step', table, step };
@@ -247,11 +252,17 @@ export function nextLevel(p: Progress, order: number[] = SCHOOL_ORDER, now = Dat
       continue;
     }
     // Na een diploma pas door naar een mix waarin deze tafel zit.
-    const mix = MIXES.find((m) => m.tables.includes(table) && mixUnlocked(p, m) && !(p.mixStars[m.id] ?? 0));
+    const mix = MIXES.find((m) => m.tables.includes(table) && open(m) && !(p.mixStars[m.id] ?? 0));
     if (mix) return { type: 'mix', id: mix.id };
   }
-  const mix = MIXES.find((m) => mixUnlocked(p, m) && (p.mixStars[m.id] ?? 0) < 3);
-  return mix ? { type: 'mix', id: mix.id } : { type: 'mix', id: 'meester' };
+  const mix = MIXES.find((m) => open(m) && (p.mixStars[m.id] ?? 0) < 3);
+  if (mix) return { type: 'mix', id: mix.id };
+  // Alles gedaan wat vandaag kan. Wacht er nog een tafel op zijn diploma (morgen verder)?
+  // Dan die nog eens door elkaar. Anders het moeilijkste wat open is.
+  const waiting = order.find((t) => !p.diplomas.includes(t));
+  const master = mixDef('meester')!;
+  if (waiting === undefined && open(master)) return { type: 'mix', id: master.id };
+  return { type: 'step', table: waiting ?? order[0] ?? SCHOOL_ORDER[0], step: MIXED_STEP };
 }
 
 // ---------- slim herhalen ----------
@@ -285,6 +296,7 @@ function pickWeighted<T>(items: T[], weight: (x: T) => number, n: number, rng: R
 
 /** Herhaalsommen uit tafels die ze al geoefend heeft (niet de huidige). */
 export function reviewFacts(p: Progress, exclude: number[], n: number, now: number, rng: Rng): Question[] {
+  // `exclude`: de tafel van deze ronde, en de tafels die uitstaan.
   const started = TABLES.filter((t) => !exclude.includes(t) && stepStars(p, t, MIXED_STEP) >= 1);
   const candidates: Question[] = [];
   for (const b of started)
@@ -313,7 +325,7 @@ export function smartRound(b: number, rng: Rng = Math.random): Question[] {
 }
 
 /** Bouw de sommen voor een ronde. */
-export function buildRound(level: Level, p: Progress, now = Date.now(), rng: Rng = Math.random): Question[] {
+export function buildRound(level: Level, p: Progress, now = Date.now(), rng: Rng = Math.random, hidden: number[] = []): Question[] {
   if (level.type === 'diploma') {
     // De hele tafel, plus 2 afleidsommen zonder plaatje en 2 sommen met een ontbrekend getal.
     const b = level.table;
@@ -347,7 +359,7 @@ export function buildRound(level: Level, p: Progress, now = Date.now(), rng: Rng
         return own('missing');
       default: {
         // Door elkaar en Vlot: ~70% deze tafel, ~30% herhaling van eerdere tafels.
-        const reviews = reviewFacts(p, [b], 3, now, rng);
+        const reviews = reviewFacts(p, [b, ...hidden], 3, now, rng);
         const weakFirst = pickWeighted(range10(), (a) => needScore(p.facts[factKey(a, b)], now), 10 - reviews.length, rng);
         return shuffle([...weakFirst.map((a): Question => ({ a, b, kind: 'normal' })), ...reviews], rng);
       }

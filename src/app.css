@@ -10,6 +10,7 @@
 
   --pink: #ffb5c5;
   --pink-deep: #f27b9b;
+  --pink-text: #c23a63; /* roze voor tekst: >= 4.5:1 op papier en crème */
   --mint: #a8e6cf;
   --mint-deep: #4fbf95;
   --sky: #bde3ff;
@@ -144,6 +145,16 @@ button {
   font-weight: 700;
   font-size: clamp(1.2rem, 3vmin, 1.7rem);
   font-variant-numeric: tabular-nums;
+}
+
+/* Alleen voor de schermlezer */
+.sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
 @keyframes bump {

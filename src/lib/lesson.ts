@@ -3,6 +3,7 @@
 // Puur (geen UI), zodat het goed te testen is.
 import type { Question } from './learn';
 import { shuffle, type Rng } from './round';
+import { groupsOf } from './text';
 
 /** Het voorbeeld in de uitleg: 3 groepjes (bij de tafel van 3: 4 groepjes, anders is omdraaien saai). */
 export const exampleGroups = (b: number) => (b === 3 ? 4 : 3);
@@ -184,6 +185,11 @@ export interface Picture {
 }
 export function pictureFor(a: number, b: number, opts: { reveal?: boolean; groups?: boolean } = {}): Picture {
   const s = opts.groups ? byGroups(a, b) : strategyFor(a, b);
+  // "Neem de helft": tien rijen, waarvan er vijf overblijven.
+  if ((s.flipped ? b : a) === 5 && b !== 1) {
+    const cols = s.flipped ? a : b;
+    return { rows: 5, cols, parts: [5], ghost: 5, labels: [opts.reveal ? `5 × ${cols} = ${5 * cols}` : 'de helft', 'de andere helft'] };
+  }
   if (s.flipped) return { rows: b, cols: a, parts: [b], ghost: 0, labels: [] };
   const eq = (n: number) => `${n} × ${b} = ${n * b}`;
   const rest = (n: number) => (opts.reveal ? eq(n) : `+ ${n} × ${b}`);
@@ -199,7 +205,7 @@ export function pictureFor(a: number, b: number, opts: { reveal?: boolean; group
 
 /** Welke fout is dit? Plus in plaats van keer, of één groepje ernaast. */
 export function mistakeNote(a: number, b: number, given: number): string | null {
-  if (given === a + b && a + b !== a * b) return `Let op: dit is keer, niet plus. ${a} × ${b} betekent ${a} groepjes van ${b}.`;
+  if (given === a + b && a + b !== a * b) return `Let op: dit is keer, niet plus. ${a} × ${b} betekent ${groupsOf(a, b)}.`;
   if (given > 0 && (given === (a - 1) * b || given === (a + 1) * b)) return `Je zat er één groepje van ${b} naast.`;
   return null;
 }

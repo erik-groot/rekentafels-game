@@ -10,6 +10,7 @@
   import { game, moveAnimal, renameAnimal } from '../lib/game.svelte';
   import { friendship, nextFriendship } from '../lib/goals';
   import { mixDef } from '../lib/learn';
+  import { count } from '../lib/text';
   import { sfx } from '../lib/sound';
   import { royalToday, trickDef, type TrickId } from '../lib/village';
   import { hasRoomFor } from '../lib/world';
@@ -131,7 +132,7 @@
             </span>
             <small>
               {#if next === null}Allerbeste vrienden!
-              {:else}Nog {next - open.love} hartjes tot het volgende niveau. Aaien, voeren, verzorgen en spelen geeft hartjes.{/if}
+              {:else}Nog {count(next - open.love, 'hartje', 'hartjes')} tot het volgende niveau. Aaien, voeren, verzorgen en spelen geeft hartjes.{/if}
             </small>
           </div>
           {#if homes.length}

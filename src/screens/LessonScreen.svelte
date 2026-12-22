@@ -13,6 +13,7 @@
   import { exampleGroups, lessonQuiz, spoken, trickFor } from '../lib/lesson';
   import { practiceBonus, praise, REWARD } from '../lib/rewards';
   import { canSpeak, sfx, speak, stopSpeaking } from '../lib/sound';
+  import { groupsOf, rowsOf } from '../lib/text';
   import { onDestroy } from 'svelte';
 
   let { table: b, onhome, onnext }: { table: number; onhome: () => void; onnext: (l: Level) => void } = $props();
@@ -64,7 +65,7 @@
       case 'flip':
         return {
           title: 'Omdraaien mag',
-          body: `${ex} rijtjes van ${b} zijn net zoveel als ${b} rijtjes van ${ex}. Dus ${ex} × ${b} is hetzelfde als ${b} × ${ex}. Zo ken je meteen sommen uit andere tafels!`,
+          body: `${rowsOf(ex, b)} zijn net zoveel als ${rowsOf(b, ex)}. Dus ${ex} × ${b} is hetzelfde als ${b} × ${ex}. Zo ken je meteen sommen uit andere tafels!`,
         };
       case 'trick':
         return { title: `Handig trucje: ${trick.title.toLowerCase()}`, body: trick.text };
@@ -93,7 +94,7 @@
     if (shown >= ex) return;
     shown++;
     sfx.pop();
-    say(shown === ex ? `${ex} groepjes van ${b} is ${ex * b}. Dus ${ex} keer ${b} is ${ex * b}.` : `${shown} groepjes van ${b} is ${shown * b}`);
+    say(shown === ex ? `${groupsOf(ex, b)} is ${ex * b}. Dus ${ex} keer ${b} is ${ex * b}.` : `${groupsOf(shown, b)} is ${shown * b}`);
   }
 
   function hop() {
@@ -109,7 +110,7 @@
   function flip() {
     flipped = !flipped;
     sfx.pop();
-    say(flipped ? `${b} rijtjes van ${ex} is ook ${ex * b}` : `${ex} rijtjes van ${b} is ${ex * b}`);
+    say(flipped ? `${rowsOf(b, ex)} is ook ${ex * b}` : `${rowsOf(ex, b)} is ${ex * b}`);
   }
 
   function nextTrickStep() {
@@ -156,7 +157,10 @@
       if (!tried.length) mistakes++;
       tried = [...tried, n];
       sfx.wrong();
-      quizNote = `Nog niet. Tel ${q.a} keer ${q.b} verder: ${Array.from({ length: Math.min(q.a, 3) }, (_, i) => (i + 1) * q.b).join(', ')}, …`;
+      quizNote =
+        b === 1
+          ? `Nog niet. In elk groepje zit er maar 1. Tel de groepjes maar!`
+          : `Nog niet. Tel de groepjes met sprongen van ${q.b}: ${[1, 2, 3].slice(0, q.a).map((i) => i * q.b).join(', ')}${q.a > 3 ? ', …' : '.'}`;
       say(quizNote);
     }
   }
@@ -229,7 +233,7 @@
             {#if kind === 'groups'}
               <GroupsVisual a={shown} b={b} />
               <p class="line">
-                {shown} {shown === 1 ? 'groepje' : 'groepjes'} van {b} = <strong>{shown * b}</strong>
+                {groupsOf(shown, b)} = <strong>{shown * b}</strong>
               </p>
               {#if shown < ex}
                 <button class="btn butter big" onclick={addGroup}>Nog een groepje</button>
@@ -269,7 +273,7 @@
                 {/each}
               </div>
               <p class="line">
-                {rows} {rows === 1 ? 'rijtje' : 'rijtjes'} van {cols} = <strong>{ex * b}</strong>
+                {rowsOf(rows, cols)} = <strong>{ex * b}</strong>
               </p>
               <button class="btn butter big" onclick={flip}>Draai om</button>
             {:else if kind === 'trick'}
@@ -464,7 +468,7 @@
   }
   .numline .plus {
     font: 700 24px var(--font);
-    fill: var(--pink-deep);
+    fill: var(--pink-text);
     text-anchor: middle;
   }
   .arc {

@@ -1,13 +1,22 @@
 // Voorleesboekjes voor de bibliotheek. Jouw maatjes spelen erin mee: {a}, {b} en {c}
 // worden hun namen. Elk boekje heeft een paar korte bladzijden met een plaatje (een verblijf).
-import type { AreaId } from './catalog';
+import type { AreaId, Species } from './catalog';
+
+export interface Page {
+  scene: AreaId;
+  text: string;
+  /** telbladzijde: deze dieren staan op het plaatje (in plaats van je maatjes) */
+  show?: { species: Species; n: number };
+  /** antwoord op de vraag in de tekst; komt pas na een tik, zodat je eerst zelf kunt tellen */
+  answer?: string;
+}
 
 export interface Book {
   id: string;
   title: string;
   /** kleur van de kaft */
   color: string;
-  pages: { scene: AreaId; text: string }[];
+  pages: Page[];
 }
 
 export const BOOKS: Book[] = [
@@ -77,9 +86,9 @@ export const BOOKS: Book[] = [
     color: '#E07A5F',
     pages: [
       { scene: 'erf', text: '{a}, {b} en {c} gaan op bezoek bij de boer.' },
-      { scene: 'erf', text: 'Elke kip legt twee eitjes. Er zijn drie kippen. Hoeveel eitjes? Zes!' },
-      { scene: 'weide', text: 'In de wei staan vier koeien. Elke koe heeft vier poten. Dat zijn er zestien!' },
-      { scene: 'weide', text: '{c} telt de schapen en valt bijna in slaap. Een, twee, drie... zzz.' },
+      { scene: 'erf', text: 'Kijk, drie kuikentjes! Elk kuikentje heeft twee pootjes. Hoeveel pootjes zijn dat samen?', show: { species: 'chick', n: 3 }, answer: 'Zes! Drie keer twee is zes.' },
+      { scene: 'weide', text: 'In de wei staan vier kalfjes. Elk kalfje heeft vier poten. Hoeveel poten zijn dat samen?', show: { species: 'calf', n: 4 }, answer: 'Zestien! Vier keer vier is zestien.' },
+      { scene: 'weide', text: '{c} telt de lammetjes en valt bijna in slaap. Een, twee, drie... zzz.', show: { species: 'lamb', n: 3 } },
       { scene: 'erf', text: 'Moe maar blij lopen ze naar huis. Wat kan {a} goed tellen!' },
     ],
   },

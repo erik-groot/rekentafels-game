@@ -4,11 +4,13 @@
   // samen, en je probeert het nog eens. Aan het eind altijd een medaille (goud als het foutloos was).
   import { cubicOut } from 'svelte/easing';
   import { Tween } from 'svelte/motion';
+  import { onDestroy } from 'svelte';
   import AnimalSprite, { type Reaction } from '../../art/AnimalSprite.svelte';
   import MatesRow from '../../components/MatesRow.svelte';
   import type { AreaId } from '../../lib/catalog';
   import { game, gym } from '../../lib/game.svelte';
   import type { OwnedAnimal } from '../../lib/save';
+  import { countAlong } from '../../lib/countAlong';
   import { sfx } from '../../lib/sound';
   import { companionsOf, knownTables } from '../../lib/village';
   import ActivityShell from './ActivityShell.svelte';
@@ -34,6 +36,8 @@
   let arcs: { from: number; to: number }[] = $state([]);
   let missed: number[] = $state([]);
   let counted = $state(0);
+  const along = countAlong();
+  onDestroy(along.stop);
   let medal: 'goud' | 'zilver' | null = $state(null);
 
   // springen: x in tegels, met een boogje erboven
@@ -114,16 +118,18 @@
     await hopTo(pos, 520);
     say = `Boing! Tel maar ${t} tegels mee vanaf ${pos}.`;
     counted = 0;
-    const tick = () => {
-      counted++;
-      sfx.key();
-      if (counted < t) setTimeout(tick, 380);
-      else {
+    along.start(
+      () => {
+        counted++;
+        sfx.key();
+        if (counted < t) return true;
         say = `${pos} en ${t} verder... Probeer het nog eens!`;
         busy = false;
-      }
-    };
-    setTimeout(tick, 300);
+        return false;
+      },
+      380,
+      300,
+    );
   }
 
   function finish() {

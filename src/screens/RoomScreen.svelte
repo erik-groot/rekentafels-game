@@ -117,8 +117,17 @@
   // --- slepen ---
   type Pending =
     | { mode: 'move'; p: PlacedDecor; dx: number; dy: number; sx: number; sy: number; started: boolean }
-    | { mode: 'new'; item: DecorId; sx: number; sy: number; started: boolean };
+    | { mode: 'new'; item: DecorId; sx: number; sy: number; started: boolean; /** al eens boven de kamer geweest */ out?: boolean };
   let pd: Pending | null = null;
+  /** alle spullen in de rugzak passen in beeld */
+  let list: HTMLElement | undefined = $state();
+  let fits = $state(false);
+  $effect(() => {
+    void items.length;
+    void roomW;
+    void view;
+    if (list) fits = list.scrollWidth <= list.clientWidth + 2;
+  });
 
   function listen(on: boolean) {
     if (on) {
@@ -164,7 +173,8 @@
         if (Math.hypot(dx, dy) < 8) return;
       } else {
         // In de rugzak: opzij vegen is scrollen, (schuin) omhoog trekken is slepen.
-        const up = -dy > 10 && -dy > Math.abs(dx) * 0.4;
+        // Past alles in beeld, dan valt er niets te scrollen en is opzij ook slepen.
+        const up = fits ? Math.hypot(dx, dy) > 10 : -dy > 10 && -dy > Math.abs(dx) * 0.4;
         if (!up) return Math.abs(dx) > 24 ? reset() : undefined;
       }
       pd.started = true;
@@ -174,13 +184,15 @@
     const item = pd.mode === 'move' ? pd.p.item : pd.item;
     const raw = rawPos(e);
     const v = visible();
+    const away = overTray(e.clientY);
+    if (pd.mode === 'new' && !away) pd.out = true;
     view = {
       id: pd.mode === 'move' ? pd.p.id : undefined,
       item,
       flip: pd.mode === 'move' ? pd.p.flip : undefined,
       ...raw,
       target: snapDecor(decorDef(item), raw.x, raw.y, v.minX, v.maxX),
-      away: overTray(e.clientY),
+      away,
     };
   }
 
@@ -200,6 +212,8 @@
         sfx.key();
         say(`${decorDef(p.p.item).name} zit weer in je rugzak`);
       }
+      // Plat gesleept en nooit boven de kamer geweest: dan zetten we het zelf neer, net als bij tikken.
+      if (p.mode === 'new' && !p.out) await placeNew(p.item);
       return;
     }
     const vis = visible();
@@ -384,7 +398,7 @@
             <button class="tab" class:active={tab === 'wall'} onclick={() => (tab = 'wall')}>Muur</button>
           </div>
         {/if}
-        <div class="list">
+        <div class="list" class:fits bind:this={list}>
           {#each items as d (d.id)}
             <button
               class="item"
@@ -557,6 +571,7 @@
     background: var(--ui-sand);
   }
   .tab {
+    min-height: 44px;
     padding: 10px 16px;
     border-radius: 12px;
     font: 600 1.1rem var(--font);
@@ -594,6 +609,9 @@
     -webkit-user-select: none;
     user-select: none;
     -webkit-touch-callout: none;
+  }
+  .fits .item {
+    touch-action: none;
   }
   .item span {
     max-width: 100%;

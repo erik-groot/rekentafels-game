@@ -1,13 +1,14 @@
 <script lang="ts">
   // IJssalon: kies een hoorntje of bakje, tik tot 3 bolletjes en een topping,
   // reken af (licht rekenen: groepjes muntjes) en geef het ijsje weg of bewaar het.
-  import { untrack } from 'svelte';
+  import { onDestroy, untrack } from 'svelte';
   import type { Reaction } from '../../art/AnimalSprite.svelte';
   import IceCream from '../../art/treats/IceCream.svelte';
   import Coin from '../../components/icons/Coin.svelte';
   import MatesRow from '../../components/MatesRow.svelte';
   import type { AreaId } from '../../lib/catalog';
   import { buyIceCream, feed, game } from '../../lib/game.svelte';
+  import { countAlong } from '../../lib/countAlong';
   import type { OwnedAnimal } from '../../lib/save';
   import { sfx } from '../../lib/sound';
   import { basketRoom, choices, companionsOf, FLAVORS, MAX_SCOOPS, SCOOP_PRICE, TOPPINGS, type Cone, type Flavor, type Topping } from '../../lib/village';
@@ -30,6 +31,8 @@
   let wrong: number[] = $state([]);
   /** samen tellen: zoveel groepjes zijn al geteld */
   let counted = $state(0);
+  const along = countAlong();
+  onDestroy(along.stop);
   let index = -1;
   let eaten = $state(false);
   let reacts: Record<string, Reaction> = $state({});
@@ -76,6 +79,7 @@
   }
 
   function pay(n: number) {
+    along.stop();
     if (n !== price) {
       sfx.wrong();
       wrong = [...wrong, n];
@@ -99,13 +103,13 @@
 
   function countTogether() {
     counted = 0;
-    const tick = () => {
+    along.start(() => {
       counted++;
       sfx.key();
-      if (counted < scoops.length) setTimeout(tick, 650);
-      else say = `${Array.from({ length: scoops.length }, (_, i) => (i + 1) * SCOOP_PRICE).join(', ')}. Probeer het nog eens!`;
-    };
-    setTimeout(tick, 400);
+      if (counted < scoops.length) return true;
+      say = `${Array.from({ length: scoops.length }, (_, i) => (i + 1) * SCOOP_PRICE).join(', ')}. Probeer het nog eens!`;
+      return false;
+    }, 650);
   }
 
   function give(a: OwnedAnimal) {

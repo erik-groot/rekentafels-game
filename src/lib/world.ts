@@ -124,6 +124,45 @@ export function buyAnimal(s: SaveData, species: Species, area: AreaId, name?: st
   return { ok: true };
 }
 
+/** Wat je net kocht, om het nog even terug te kunnen draaien. */
+export type Purchase =
+  | { kind: 'decor'; item: DecorId }
+  | { kind: 'animal'; id: string }
+  | { kind: 'area'; area: AreaId }
+  | { kind: 'upgrade'; area: AreaId };
+
+/** Een aankoop ongedaan maken: weg ermee en precies de muntjes terug. Alleen als hij nog niet in
+ *  gebruik is. Geeft de teruggegeven muntjes. */
+export function refund(s: SaveData, p: Purchase): Result & { price?: number } {
+  const back = (price: number) => {
+    s.coins += price;
+    return { ok: true as const, price };
+  };
+  if (p.kind === 'decor') {
+    if (available(s, p.item) < 1) return fail('Dit staat al in een kamer.');
+    s.decor[p.item] = s.decor[p.item]! - 1;
+    if (!s.decor[p.item]) delete s.decor[p.item];
+    return back(decorDef(p.item).price);
+  }
+  if (p.kind === 'animal') {
+    const i = s.animals.findIndex((a) => a.id === p.id);
+    if (i < 0) return fail('Dit dier woont hier niet meer.');
+    const [a] = s.animals.splice(i, 1);
+    s.companions = s.companions.filter((id) => id !== a.id);
+    return back(speciesDef(a.species).price);
+  }
+  if (p.kind === 'area') {
+    if (!s.areas.includes(p.area)) return fail('Dit is er niet meer.');
+    if (animalsIn(s, p.area).length || s.placed[p.area]?.length || s.upgraded.includes(p.area)) return fail('Hier woont of staat al iets.');
+    s.areas = s.areas.filter((a) => a !== p.area);
+    return back(areaDef(p.area).price);
+  }
+  if (!s.upgraded.includes(p.area)) return fail('Dit is er niet meer.');
+  if (animalsIn(s, p.area).length > BASE_SPOTS) return fail('Alle plekjes zijn al bezet.');
+  s.upgraded = s.upgraded.filter((a) => a !== p.area);
+  return back(upgradePrice(areaDef(p.area)));
+}
+
 /** Welk stuk van de scène (x) op het scherm te zien is; standaard alles. */
 export interface View {
   minX?: number;

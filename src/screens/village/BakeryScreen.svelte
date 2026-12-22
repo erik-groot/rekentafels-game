@@ -1,13 +1,14 @@
 <script lang="ts">
   // Bakkerij: kies een vorm, leg rij voor rij koekjes op de bakplaat (licht rekenen:
   // "3 rijen van 4"), de oven in, versieren, en de koekjes gaan in je mandje.
-  import { untrack } from 'svelte';
+  import { onDestroy, untrack } from 'svelte';
   import type { Reaction } from '../../art/AnimalSprite.svelte';
   import Cookie from '../../art/treats/Cookie.svelte';
   import MatesRow from '../../components/MatesRow.svelte';
   import type { AreaId } from '../../lib/catalog';
   import { bakeCookies, feed, game } from '../../lib/game.svelte';
   import type { OwnedAnimal } from '../../lib/save';
+  import { countAlong } from '../../lib/countAlong';
   import { sfx } from '../../lib/sound';
   import { basketRoom, choices, COOKIES, companionsOf, ICINGS, knownTables, TRAY_PRICE, type CookieShape, type Icing } from '../../lib/village';
   import ActivityShell from './ActivityShell.svelte';
@@ -24,6 +25,8 @@
   let options: number[] = $state([]);
   let wrong: number[] = $state([]);
   let counted = $state(0);
+  const along = countAlong();
+  onDestroy(along.stop);
   let mood = $state(0);
   let given = $state(false);
   let reacts: Record<string, Reaction> = $state({});
@@ -73,18 +76,19 @@
   }
 
   function answer(n: number) {
+    along.stop();
     if (n !== total) {
       sfx.wrong();
       wrong = [...wrong, n];
       say = 'Bijna! Laten we samen tellen, rij voor rij.';
       counted = 0;
-      const tick = () => {
+      along.start(() => {
         counted++;
         sfx.key();
-        if (counted < rows) setTimeout(tick, 700);
-        else say = `${Array.from({ length: rows }, (_, i) => (i + 1) * cols).join(', ')}. Probeer het nog eens!`;
-      };
-      setTimeout(tick, 400);
+        if (counted < rows) return true;
+        say = `${Array.from({ length: rows }, (_, i) => (i + 1) * cols).join(', ')}. Probeer het nog eens!`;
+        return false;
+      }, 700);
       return;
     }
     sfx.correct();

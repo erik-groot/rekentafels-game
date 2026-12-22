@@ -3,7 +3,9 @@
   import { registerSW } from 'virtual:pwa-register';
   import { areaDef, type AreaId } from './lib/catalog';
   import { game, startSync, sync } from './lib/game.svelte';
-  import type { Level } from './lib/learn';
+  import PhoneNotice from './components/PhoneNotice.svelte';
+  import { levelUnlocked, type Level } from './lib/learn';
+  import { isPhone } from './lib/phone';
   import { sfx, startMusic, stopMusic, unlockAudio } from './lib/sound';
   import AlbumScreen from './screens/AlbumScreen.svelte';
   import HouseScreen from './screens/HouseScreen.svelte';
@@ -41,17 +43,32 @@
       applyUpdate = () => void update(true);
     }
     const onHash = () => (screen = fromHash());
-
+    window.addEventListener('popstate', onBack);
     window.addEventListener('hashchange', onHash);
     const noGesture = (e: Event) => e.preventDefault();
     document.addEventListener('gesturestart', noGesture);
     return () => {
       stopSync();
       window.removeEventListener('hashchange', onHash);
-
+      window.removeEventListener('popstate', onBack);
       document.removeEventListener('gesturestart', noGesture);
     };
   });
+
+  // Op een telefoon eerst zeggen dat het spel beter werkt op een iPad of computer.
+  let phoneNotice = $state(isPhone());
+
+  // De terugknop van de browser (of terugvegen) gaat naar het huis in plaats van het spel uit.
+  // Buiten het huis staat er daarvoor altijd één extra stap in de geschiedenis.
+  $effect(() => {
+    if (screen.name !== 'house' && screen.name !== 'style' && !history.state?.inGame) history.pushState({ inGame: true }, '');
+  });
+  function onBack() {
+    if (screen.name === 'house' || screen.name === 'style') return;
+    // Midden in een ronde vraagt het sommenscherm eerst of je wilt stoppen.
+    if (!window.dispatchEvent(new Event('tafelsterug', { cancelable: true }))) return history.pushState({ inGame: true }, '');
+    screen = { name: 'house' };
+  }
 
   // Muziekje: alleen als het aan staat, en pas na de eerste aanraking (iOS).
   let touched = $state(false);
@@ -81,7 +98,8 @@
     screen = { name: 'learn' };
   };
   const back = (to: Screen) => (screen = to.name === 'shop' ? { name: 'house' } : to);
-  const play = (level: Level) => (screen = { name: 'play', level });
+  // Een level dat nog op slot zit begint nooit, waar het voorstel ook vandaan komt.
+  const play = (level: Level) => (screen = levelUnlocked(game, level) ? { name: 'play', level } : { name: 'learn' });
 </script>
 
 <svelte:window
@@ -91,7 +109,9 @@
   }}
 />
 
-{#if screen.name === 'house'}
+{#if phoneNotice}
+  <PhoneNotice onclose={() => (phoneNotice = false)} />
+{:else if screen.name === 'house'}
   <HouseScreen onopen={(area) => (screen = { name: 'room', area })} onshop={shop} onplay={learn} onalbum={() => (screen = { name: 'album' })} onparent={() => (screen = { name: 'parent' })} onvillage={village} {updateReady} onupdate={() => applyUpdate?.()} />
 {:else if screen.name === 'room'}
   {#key screen.area}

@@ -42,7 +42,7 @@
   const left = $derived(tiles.filter((t) => !t.used).length);
 
   function start() {
-    sums = buildRound(level, game);
+    sums = buildRound(level, game, Date.now(), Math.random, game.settings.hidden);
     tiles = shuffle(sums.map((q, i) => ({ id: i, value: answerOf(q), used: false })));
     filled = {};
     mistakes = 0;

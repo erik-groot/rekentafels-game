@@ -130,7 +130,8 @@
         {:else}
           <rect x={a.box.x} y={by} width={bw} height={bh} fill="#C9DDB4" opacity=".7" />
         {/if}
-        <rect x={a.box.x} y={by} width={bw} height={bh} fill="none" stroke={line} stroke-width="4" stroke-dasharray={isBuilt ? undefined : '16 12'} />
+        <!-- doorzichtig in plaats van "none": het plaatje eronder vangt geen tikken, deze wel -->
+        <rect x={a.box.x} y={by} width={bw} height={bh} fill="transparent" stroke={line} stroke-width="4" stroke-dasharray={isBuilt ? undefined : '16 12'} />
         <!-- poortje met naam -->
         <g stroke={line} stroke-width="4">
           <rect x={a.box.x + 20} y={by - 120} width="16" height="130" fill="#8C6A4E" />

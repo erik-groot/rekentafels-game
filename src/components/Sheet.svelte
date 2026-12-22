@@ -3,9 +3,11 @@
   import type { Snippet } from 'svelte';
   import { modal } from '../lib/modal';
   let { title, onclose, children }: { title: string; onclose: () => void; children: Snippet } = $props();
+  // De tweede tik van een dubbeltik op de knop die dit opent, mag het niet meteen weer sluiten.
+  const openedAt = performance.now();
 </script>
 
-<div class="backdrop" role="presentation" onclick={(e) => e.target === e.currentTarget && onclose()}>
+<div class="backdrop" role="presentation" onclick={(e) => e.target === e.currentTarget && performance.now() - openedAt > 400 && onclose()}>
   <div class="sheet" role="dialog" aria-modal="true" aria-label={title} use:modal={onclose}>
     <header>
       <h2>{title}</h2>

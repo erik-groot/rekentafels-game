@@ -6,6 +6,7 @@
   import Star from '../../components/icons/Star.svelte';
   import { BOOKS, pageText, type Book } from '../../lib/books';
   import type { AreaId } from '../../lib/catalog';
+  import type { OwnedAnimal } from '../../lib/save';
   import { game, readBook } from '../../lib/game.svelte';
   import { canSpeak, sfx, speak, stopSpeaking } from '../../lib/sound';
   import { companionsOf } from '../../lib/village';
@@ -21,23 +22,33 @@
   let say = $state('Kies maar een boekje. Ik lees het voor, en jouw dieren spelen erin mee!');
   let finished = $state(false);
 
-  const text = $derived(book ? pageText(book.pages[page].text, names) : '');
+  // Een telbladzijde: eerst de vraag, het antwoord na een tik.
+  let answered = $state(false);
+  const now = $derived(book?.pages[page]);
+  const text = $derived(now ? pageText(now.text, names) + (answered && now.answer ? ` ${now.answer}` : '') : '');
+  const cast = $derived<OwnedAnimal[]>(
+    now?.show
+      ? Array.from({ length: now.show.n }, (_, i) => ({ id: `boek${i}`, species: now.show!.species, name: '', area: now.scene, love: 0, lovedDay: '', lovedToday: 0 }))
+      : mates,
+  );
 
   function open(b: Book) {
     sfx.pop();
     book = b;
     page = 0;
+    answered = false;
     finished = false;
     say = `${b.title}. Tik op de pijl om verder te lezen.`;
     read();
   }
 
   function read() {
-    if (canSpeak && book) speak(pageText(book.pages[page].text, names));
+    if (canSpeak && book) speak(text);
   }
 
   function turn(d: number) {
     if (!book) return;
+    if (d > 0 && now?.answer && !answered) return showAnswer();
     const next = page + d;
     if (next < 0) return;
     sfx.key();
@@ -46,7 +57,14 @@
       return;
     }
     page = next;
+    answered = false;
     read();
+  }
+
+  function showAnswer() {
+    sfx.pop();
+    answered = true;
+    if (canSpeak) speak(now!.answer!);
   }
 
   function done() {
@@ -84,7 +102,7 @@
   {:else}
     <div class="book" style="--c:{book.color}">
       <div class="pic">
-        <AreaScene area={book.pages[page].scene} placed={game.placed[book.pages[page].scene] ?? []} animals={mates} range={[260, 1340]} preserve="xMidYMax slice" />
+        <AreaScene area={book.pages[page].scene} placed={game.placed[book.pages[page].scene] ?? []} animals={cast} range={[260, 1340]} preserve="xMidYMax slice" />
       </div>
       <div class="words">
         {#if finished}
@@ -96,7 +114,9 @@
           <button class="ui-btn icon" onclick={() => turn(-1)} disabled={page === 0 || finished} aria-label="vorige bladzijde">‹</button>
           <span class="num">{page + 1} / {book.pages.length}</span>
           {#if canSpeak && !finished}<button class="ui-btn" onclick={read}>Nog eens</button>{/if}
-          {#if finished}
+          {#if now?.answer && !answered}
+            <button class="ui-btn coral" onclick={showAnswer}>Weet je het? Kijk maar!</button>
+          {:else if finished}
             <button class="ui-btn coral" onclick={shelf}>Ander boekje</button>
           {:else}
             <button class="ui-btn coral icon" onclick={() => turn(1)} aria-label="volgende bladzijde">›</button>

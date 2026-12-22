@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { count } from '../lib/text';
   // Ouderscherm, achter een "volwassenensom": voortgang, instellingen en back-ups.
   import { tick } from 'svelte';
   import Bolt from '../components/icons/Bolt.svelte';
@@ -141,7 +142,6 @@
     ander: 'van een ander apparaat',
     oud: 'vlak voor een oude versie van het spel',
   };
-  const count = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
   /** "42 rondes, 2 diploma's, 900 muntjes" */
   const contents = (s: { rounds?: unknown; diplomas?: unknown; coins?: unknown }) => {
     const n = (x: unknown) => (Array.isArray(x) ? x.length : typeof x === 'number' ? x : 0);
